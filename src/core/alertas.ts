@@ -127,9 +127,11 @@ export function evaluarAlertas(
   rango: RangoFechas,
   pagos: readonly Pago[],
 ): Alerta[] {
+  const saldado = resumirPrestamo(cliente.prestamo, pagos, rango.hasta).saldado;
   const candidatas = [
     caidaDeVentas(ventas, rango),
-    coberturaBaja(ventas, cliente.prestamo.cuotaSemanal, rango.hasta),
+    // Con saldo cero no hay cuota que cubrir (D35).
+    saldado ? null : coberturaBaja(ventas, cliente.prestamo.cuotaSemanal, rango.hasta),
     diferenciaConciliacion(ventas, depositos, rango),
     pagosAtrasados(cliente, pagos, rango.hasta),
   ];

@@ -16,7 +16,7 @@ const dep = (fecha: string, monto: number, origen: Deposito['origen']): Deposito
   id: `d${seq++}`, clienteId: 'x', fecha, monto, origen,
 });
 const cliente = (cuotaSemanal: number): Cliente => ({
-  id: 'x', nombre: 'X', rubro: 'lavadero', prestamo: { montoOtorgado: 0, totalAPagar: 0, cuotaSemanal, fechaInicio: '2026-06-01' },
+  id: 'x', nombre: 'X', rubro: 'lavadero', prestamo: { montoOtorgado: 0, totalAPagar: cuotaSemanal * 20, cuotaSemanal, fechaInicio: '2026-06-01' }, // con saldo: sin pagos, sigue debiendo
 });
 const de = <T extends Alerta['tipo']>(alertas: Alerta[], tipo: T) =>
   alertas.filter((a): a is Extract<Alerta, { tipo: T }> => a.tipo === tipo);
@@ -62,6 +62,14 @@ test('cobertura: 3x exacto no alerta, justo debajo es Atención', () => {
 test('cobertura: 1,5x exacto es Atención, justo debajo es Riesgo', () => {
   assert.equal(cobertura(6_000)[0]!.severidad, 'atencion');
   assert.equal(cobertura(5_996)[0]!.severidad, 'riesgo');
+});
+
+test('cobertura: con saldo cero no alerta, aunque las ventas no cubran la cuota (D35)', () => {
+  const saldado = { montoOtorgado: 100_000, totalAPagar: 115_000, cuotaSemanal: 1000, fechaInicio: '2026-06-01' };
+  const pagos: Pago[] = [{ id: 'p', clienteId: 'x', fecha: '2026-09-01', monto: 115_000 }];
+  const ventasBajas = [v(hace(1), 100)]; // 0,025x: sin el saldo cero sería Riesgo
+  assert.equal(de(evaluarAlertas({ ...cliente(1000), prestamo: saldado }, ventasBajas, [], RANGO, pagos), 'cobertura_baja').length, 0);
+  assert.equal(de(evaluarAlertas({ ...cliente(1000), prestamo: saldado }, ventasBajas, [], RANGO, []), 'cobertura_baja').length, 1);
 });
 
 // ---------- Conciliación ----------

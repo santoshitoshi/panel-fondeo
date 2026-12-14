@@ -41,8 +41,13 @@ test('filaCartera: cliente sano con ventas 30 días, variación, cobertura y est
 });
 
 test('filaCartera: cobertura bajo 3x es Atención y bajo 1,5x es Riesgo', () => {
-  assert.equal(filaCartera(datos([v(hace(1), 8_000)], 1000)).estado, 'atencion'); // 2x
-  assert.equal(filaCartera(datos([v(hace(1), 1_000)], 1000)).estado, 'riesgo'); // 0,25x
+  // Con saldo: sin pagos, el préstamo sigue debiéndose (con saldo cero no hay alerta de cobertura, D35).
+  const conSaldo = (ventas: Venta[]): DatosCliente => {
+    const d = datos(ventas, 1000);
+    return { ...d, cliente: { ...d.cliente, prestamo: { ...d.cliente.prestamo, totalAPagar: 20_000, fechaInicio: '2026-12-10' } } }; // sin cuotas vencidas
+  };
+  assert.equal(filaCartera(conSaldo([v(hace(1), 8_000)])).estado, 'atencion'); // 2x
+  assert.equal(filaCartera(conSaldo([v(hace(1), 1_000)])).estado, 'riesgo'); // 0,25x
 });
 
 const fila = (clienteId: string, estado: Estado, cobertura: number): FilaCartera => ({
