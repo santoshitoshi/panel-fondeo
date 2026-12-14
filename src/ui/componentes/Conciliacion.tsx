@@ -1,4 +1,4 @@
-import type { Comparacion } from '../../core/conciliacion.ts';
+import { semanaMarcada, type Comparacion } from '../../core/conciliacion.ts';
 import type { InformeCliente } from '../../core/informe.ts';
 import { formatearCentavos, formatearFechaLarga, formatearPorcentaje } from '../../core/formato.ts';
 
@@ -20,10 +20,10 @@ export function Conciliacion({ conciliacion }: { conciliacion: InformeCliente['c
       {semanas.length === 0 ? <p className="vacio">Todavía no hay semanas cerradas.</p> : (
         <div className="tabla-scroll">
           <table className="tabla">
-            <thead><tr><th>Semana del</th><th className="num">Efectivo</th><th className="num">Tarjetas</th><th className="num">Total</th></tr></thead>
+            <thead><tr><th>Semana del</th><th className="num">Efectivo</th><th className="num">Tarjetas</th><th className="num">Total</th><th>Estado</th></tr></thead>
             <tbody>
               {semanas.map((s) => (
-                <tr key={s.lunes}><td>{formatearFechaLarga(s.lunes)}</td><Celda c={s.efectivo} /><Celda c={s.tarjetas} /><Celda c={s.total} /></tr>
+                <tr key={s.lunes}><td>{formatearFechaLarga(s.lunes)}</td><Celda c={s.efectivo} /><Celda c={s.tarjetas} /><Celda c={s.total} /><td>{semanaMarcada(s) ? <span className="pastilla pastilla-riesgo">Con diferencia</span> : <span className="pastilla pastilla-ok">Conciliada</span>}</td></tr>
               ))}
             </tbody>
           </table>

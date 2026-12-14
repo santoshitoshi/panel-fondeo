@@ -7,6 +7,7 @@ import { Renovacion } from '../../../ui/componentes/Renovacion.tsx';
 import { Alertas } from '../../../ui/componentes/Alertas.tsx';
 import { Conciliacion } from '../../../ui/componentes/Conciliacion.tsx';
 import { Ventas } from '../../../ui/componentes/Ventas.tsx';
+import { KpisVentas } from '../../../ui/componentes/KpisVentas.tsx';
 import { MediosYProducto } from '../../../ui/componentes/MediosYProducto.tsx';
 import { Prestamo } from '../../../ui/componentes/Prestamo.tsx';
 import { EstadoEtiqueta } from '../../../ui/componentes/EstadoEtiqueta.tsx';
@@ -34,8 +35,12 @@ export default async function Detalle({ params }: { params: Promise<{ id: string
         </div>
       </header>
 
-      <Alertas alertas={c.alertas} />
-      <Renovacion renovacion={c.renovacion} />
+      <KpisVentas c={c} />
+
+      <div className="dos-columnas dos-columnas-ancha">
+        <Alertas alertas={c.alertas} />
+        <Renovacion renovacion={c.renovacion} />
+      </div>
       <Ventas c={c} />
       <MediosYProducto c={c} />
       <Prestamo c={c} />

@@ -9,14 +9,21 @@ import {
   etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, explicarAlerta, formatearCentavos, formatearCobertura, formatearFechaLarga,
   formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia,
 } from '../../core/formato.ts';
-import { maximoDelEje } from '../../core/grafico.ts';
+import { maximoDelEje, promedioMovil, totalesPorCanal } from '../../core/grafico.ts';
+import { semanaMarcada } from '../../core/conciliacion.ts';
 
 type Doc = InstanceType<typeof PDFDocument>;
+
+const VENTANA_PROMEDIO = 7;
 
 const MARGEN = 40;
 const ANCHO = 595.28 - 2 * MARGEN;
 const BASE = 841.89 - MARGEN;
-const COLOR = { texto: '#1c1c1a', suave: '#6b6b66', borde: '#e3e3de', caja: '#2f5d8a', web: '#8fb8de' };
+// La misma paleta que la pantalla (D46): índigo para caja y tarjeta, violeta para web y online, celeste para efectivo.
+const COLOR = {
+  texto: '#1c1c1a', suave: '#6b6b66', borde: '#e3e3de', caja: '#4f46e5', web: '#a78bfa', promedio: '#1e1b4b',
+  medio: { efectivo: '#38bdf8', tarjeta: '#4f46e5', online: '#a78bfa' },
+};
 const COLOR_ESTADO: Record<Estado, { fuerte: string; suave: string }> = {
   ok: { fuerte: '#1f7a4d', suave: '#e6f3ec' },
   atencion: { fuerte: '#9a6700', suave: '#fbf0d9' },
@@ -118,16 +125,38 @@ function grafico(doc: Doc, serie: InformeCliente['serie']): void {
     doc.rect(x, y(p.caja), Math.max(0.8, paso - 0.6), y(0) - y(p.caja)).fill(COLOR.caja);
     doc.rect(x, y(p.caja + p.web), Math.max(0.8, paso - 0.6), y(p.caja) - y(p.caja + p.web)).fill(COLOR.web);
   });
+  // Promedio móvil encima de las barras.
+  const medias = promedioMovil(serie, VENTANA_PROMEDIO);
+  let trazando = false;
+  medias.forEach((m, i) => {
+    if (m === null) return;
+    const px = MARGEN + izq + (i + 0.5) * paso;
+    if (trazando) doc.lineTo(px, y(m)); else doc.moveTo(px, y(m));
+    trazando = true;
+  });
+  doc.lineWidth(1.2).lineJoin('round').strokeColor(COLOR.promedio).stroke();
   const fechas = [serie[0]!, serie[Math.floor(serie.length / 2)]!, serie[serie.length - 1]!].map((p) => formatearFechaLarga(p.fecha));
   const yf = arriba + alto + 4;
   doc.font('Helvetica').fontSize(7).fillColor(COLOR.suave);
   doc.text(fechas[0]!, MARGEN + izq, yf, { width: 120, lineBreak: false });
   doc.text(fechas[1]!, MARGEN + izq + (ANCHO - izq) / 2 - 60, yf, { width: 120, align: 'center', lineBreak: false });
   doc.text(fechas[2]!, MARGEN + ANCHO - 120, yf, { width: 120, align: 'right', lineBreak: false });
-  doc.rect(MARGEN + izq, yf + 14, 7, 7).fill(COLOR.caja);
-  doc.fillColor(COLOR.suave).text('Caja', MARGEN + izq + 11, yf + 14, { lineBreak: false });
-  doc.rect(MARGEN + izq + 50, yf + 14, 7, 7).fill(COLOR.web);
-  doc.fillColor(COLOR.suave).text('Web', MARGEN + izq + 61, yf + 14, { lineBreak: false });
+  // Leyenda con los totales de cada canal y la línea del promedio.
+  const totales = totalesPorCanal(serie);
+  const yl = yf + 14;
+  const caja = `Caja ${formatearCentavos(totales.caja)}`;
+  const web = `Web ${formatearCentavos(totales.web)}`;
+  const anchoDe = (t: string) => doc.widthOfString(t);
+  doc.font('Helvetica').fontSize(7.5);
+  let x = MARGEN + izq;
+  doc.circle(x + 3.5, yl + 3.5, 3.5).fill(COLOR.caja);
+  doc.fillColor(COLOR.suave).text(caja, x + 11, yl, { lineBreak: false });
+  x += 11 + anchoDe(caja) + 16;
+  doc.circle(x + 3.5, yl + 3.5, 3.5).fill(COLOR.web);
+  doc.fillColor(COLOR.suave).text(web, x + 11, yl, { lineBreak: false });
+  x += 11 + anchoDe(web) + 16;
+  doc.moveTo(x, yl + 3.5).lineTo(x + 12, yl + 3.5).lineWidth(1.4).strokeColor(COLOR.promedio).stroke();
+  doc.fillColor(COLOR.suave).text(`Promedio de ${VENTANA_PROMEDIO} días`, x + 17, yl, { lineBreak: false });
   doc.y = yf + 30;
 }
 
@@ -146,12 +175,29 @@ function ventas(doc: Doc, c: InformeCliente): void {
 
 function medios(doc: Doc, c: InformeCliente): void {
   titulo(doc, 'Medios de pago y producto', '90 días');
-  if (c.mezclaMedios === null || c.productoTop === null) return parrafo(doc, 'Sin ventas.', { suave: true });
-  grilla(doc, [
-    { etiqueta: 'Efectivo', valor: formatearPorcentaje(c.mezclaMedios.efectivo) },
-    { etiqueta: 'Tarjeta', valor: formatearPorcentaje(c.mezclaMedios.tarjeta) },
-    { etiqueta: 'Online', valor: formatearPorcentaje(c.mezclaMedios.online) },
-  ]);
+  if (c.mezclaMedios === null || c.montosMedios === null || c.productoTop === null) return parrafo(doc, 'Sin ventas.', { suave: true });
+  const { mezclaMedios: mezcla, montosMedios: montos } = c;
+  const lista = [
+    { clave: 'efectivo', etiqueta: 'Efectivo' },
+    { clave: 'tarjeta', etiqueta: 'Tarjeta' },
+    { clave: 'online', etiqueta: 'Online' },
+  ] as const;
+  // Barra de segmentos proporcional a los montos, con la paleta de la pantalla.
+  asegurar(doc, 80);
+  const total = lista.reduce((s, m) => s + montos[m.clave], 0);
+  const y = doc.y + 2;
+  const huecos = lista.filter((m) => montos[m.clave] > 0).length - 1;
+  let x = MARGEN;
+  for (const m of lista) {
+    if (montos[m.clave] === 0) continue;
+    const ancho = ((ANCHO - 3 * huecos) * montos[m.clave]) / total;
+    doc.roundedRect(x, y, ancho, 8, 3).fill(COLOR.medio[m.clave]);
+    x += ancho + 3;
+  }
+  doc.y = y + 16;
+  grilla(doc, lista.map((m) => ({
+    etiqueta: `${m.etiqueta} · ${formatearPorcentaje(mezcla[m.clave])}`, valor: formatearCentavos(montos[m.clave]), color: COLOR.texto,
+  })));
   grilla(doc, [{
     etiqueta: 'Producto más vendido', valor: c.productoTop.producto,
     nota: `${formatearPorcentaje(c.productoTop.participacion)} de las ventas · ${formatearCentavos(c.productoTop.monto)}`,
@@ -160,6 +206,7 @@ function medios(doc: Doc, c: InformeCliente): void {
 
 function prestamo(doc: Doc, c: InformeCliente): void {
   const p = c.estadoPrestamo;
+  asegurar(doc, 150); // el préstamo no se parte entre páginas
   titulo(doc, 'Préstamo');
   grilla(doc, [
     { etiqueta: 'Otorgado', valor: formatearCentavos(p.montoOtorgado), nota: `el ${formatearFechaLarga(p.fechaOtorgado)}` },
@@ -189,17 +236,17 @@ function estimaciones(doc: Doc, p: InformeCliente['proyeccion']): void {
 }
 
 function celdaConciliacion(c: Comparacion): { texto: string; color: string } {
-  const faltante = c.marcada && c.faltante !== null ? ` (faltó ${formatearPorcentaje(c.faltante)})` : '';
+  const faltante = c.marcada && c.faltante !== null ? `\nfaltó ${formatearPorcentaje(c.faltante)}` : '';
   return { texto: `${formatearCentavos(c.depositado)} de ${formatearCentavos(c.esperado)}${faltante}`, color: c.marcada ? COLOR_ESTADO.riesgo.fuerte : COLOR.texto };
 }
 
 function conciliacion(doc: Doc, c: InformeCliente['conciliacion']): void {
   titulo(doc, 'Conciliación', `depositado de lo esperado, últimas ${c.semanas.length} semanas cerradas`);
-  const columnas = [{ x: 0, ancho: 90 }, { x: 90, ancho: 140 }, { x: 230, ancho: 140 }, { x: 370, ancho: 145 }];
+  const columnas = [{ x: 0, ancho: 78 }, { x: 78, ancho: 120 }, { x: 198, ancho: 120 }, { x: 318, ancho: 120 }, { x: 438, ancho: 77 }];
   if (c.semanas.length > 0) {
     asegurar(doc, 24);
     const y0 = doc.y;
-    ['Semana del', 'Efectivo', 'Tarjetas', 'Total'].forEach((t, i) => {
+    ['Semana del', 'Efectivo', 'Tarjetas', 'Total', 'Estado'].forEach((t, i) => {
       doc.font('Helvetica').fontSize(8).fillColor(COLOR.suave).text(t, MARGEN + columnas[i]!.x, y0, { width: columnas[i]!.ancho - 6 });
     });
     doc.y = y0 + 14;
@@ -208,13 +255,17 @@ function conciliacion(doc: Doc, c: InformeCliente['conciliacion']): void {
     asegurar(doc, 20);
     const y = doc.y;
     doc.moveTo(MARGEN, y - 2).lineTo(MARGEN + ANCHO, y - 2).lineWidth(0.5).strokeColor(COLOR.borde).stroke();
-    doc.font('Helvetica').fontSize(8).fillColor(COLOR.texto).text(formatearFechaLarga(s.lunes), MARGEN, y, { width: 84 });
+    doc.font('Helvetica').fontSize(8).fillColor(COLOR.texto).text(formatearFechaLarga(s.lunes), MARGEN, y, { width: 72 });
     [s.efectivo, s.tarjetas, s.total].forEach((cmp, i) => {
       const { texto, color } = celdaConciliacion(cmp);
       doc.font('Helvetica').fontSize(8).fillColor(color).text(texto, MARGEN + columnas[i + 1]!.x, y, { width: columnas[i + 1]!.ancho - 6 });
     });
-    doc.y = y + 18;
+    const marcada = semanaMarcada(s);
+    doc.font('Helvetica-Bold').fontSize(8).fillColor(marcada ? COLOR_ESTADO.riesgo.fuerte : COLOR_ESTADO.ok.fuerte)
+      .text(marcada ? 'Con diferencia' : 'Conciliada', MARGEN + columnas[4]!.x, y, { width: columnas[4]!.ancho });
+    doc.y = y + 24;
   }
+  doc.moveDown(0.4);
   parrafo(doc, `Pendiente de depositar, todavía sin vencer (no es una diferencia): efectivo ${formatearCentavos(c.pendiente.efectivo)}, tarjetas ${formatearCentavos(c.pendiente.tarjetas)}. En rojo, faltante de más de 5%. Diferencias menores a $1.00 se consideran iguales (redondeo de comisión).`, { suave: true });
 }
 

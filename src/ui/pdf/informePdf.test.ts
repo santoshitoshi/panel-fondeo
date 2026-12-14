@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cargarCartera } from '../datos/cargarCartera.ts';
+import { formatearCentavos } from '../../core/formato.ts';
 import { generarInformePdf, nombreArchivoInforme } from './informePdf.ts';
 
 // Sin comprimir, pdfkit escribe el texto como cadenas hexadecimales: las juntamos para poder buscar frases.
@@ -51,4 +52,15 @@ test('el pie de página no abre páginas de más: el restaurante entra en 2 pág
   const { clientes } = await cargarCartera();
   const pdf = await generarInformePdf(clientes.find((c) => c.clienteId === 'c-restaurante')!, { comprimir: false });
   assert.equal(paginas(pdf), 2);
+});
+
+test('D46: el PDF trae los montos por medio de pago, el promedio móvil en la leyenda y el estado de cada semana', async () => {
+  const { clientes } = await cargarCartera();
+  const informe = clientes.find((c) => c.clienteId === 'c-restaurante')!;
+  const texto = textoDelPdf(await generarInformePdf(informe, { comprimir: false }));
+  for (const medio of ['efectivo', 'tarjeta', 'online'] as const) {
+    assert.ok(texto.includes(formatearCentavos(informe.montosMedios![medio])), `falta el monto de ${medio}`);
+  }
+  assert.ok(texto.includes('Promedio de 7 días'));
+  assert.ok(texto.includes('Con diferencia') && texto.includes('Conciliada'));
 });
