@@ -1,9 +1,10 @@
 // Fila de cartera, estado del cliente y orden (PLAN sección 1, D12). Funciones puras.
 
-import type { Centavos, Rubro } from '../domain/types.ts';
+import type { Centavos, FechaISO, Rubro } from '../domain/types.ts';
 import { evaluarAlertas, type Alerta, type Estado } from './alertas.ts';
 import type { DatosCliente } from './datos.ts';
 import { coberturaCuota, variacionVentas, ventasPorPeriodo } from './metricas.ts';
+import { proximoPago } from './prestamo.ts';
 
 export type FilaCartera = {
   clienteId: string;
@@ -15,6 +16,10 @@ export type FilaCartera = {
   cobertura: number;
   estado: Estado;
   alertas: Alerta[];
+  /** Capital del préstamo otorgado. */
+  montoPrestamo: Centavos;
+  /** Primer vencimiento posterior al corte; null si ya no quedan cuotas (D29). */
+  proximoPago: FechaISO | null;
 };
 
 const GRAVEDAD: Record<Estado, number> = { ok: 0, atencion: 1, riesgo: 2 };
@@ -35,6 +40,8 @@ export function filaCartera({ cliente, ventas, depositos, pagos, rango }: DatosC
     cobertura: coberturaCuota(ventas, cliente.prestamo.cuotaSemanal, rango.hasta),
     estado: estadoDe(alertas),
     alertas,
+    montoPrestamo: cliente.prestamo.montoOtorgado,
+    proximoPago: proximoPago(cliente.prestamo, rango.hasta),
   };
 }
 

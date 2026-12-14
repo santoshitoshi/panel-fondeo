@@ -77,6 +77,24 @@ export function mezclaMedios(ventas: readonly Venta[], corte: FechaISO, dias: nu
   return { efectivo: montos.efectivo / suma, tarjeta: montos.tarjeta / suma, online: montos.online / suma };
 }
 
+export type ProductoTop = { producto: string; monto: Centavos; /** Fracción (0 a 1) de las ventas de la ventana. */ participacion: number };
+
+/**
+ * El producto o servicio con más monto vendido en la ventana, no el de más ventas. Sin ventas: null.
+ * El empate lo gana el primero por orden alfabético, para que el resultado no dependa del orden de entrada.
+ */
+export function productoMasVendido(ventas: readonly Venta[], corte: FechaISO, dias: number): ProductoTop | null {
+  const montos = new Map<string, Centavos>();
+  let suma = 0;
+  for (const venta of ventasEnVentana(ventas, corte, dias)) {
+    montos.set(venta.producto, (montos.get(venta.producto) ?? 0) + venta.monto);
+    suma += venta.monto;
+  }
+  if (suma === 0) return null;
+  const [producto, monto] = [...montos].sort(([pa, ma], [pb, mb]) => mb - ma || pa.localeCompare(pb, 'es'))[0]!;
+  return { producto, monto, participacion: monto / suma };
+}
+
 /** dia: 0 = domingo ... 6 = sábado. promedio: venta de un día típico de ese día de la semana. */
 export type DiaDeSemana = { dia: number; promedio: Centavos };
 

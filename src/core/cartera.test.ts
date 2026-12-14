@@ -36,6 +36,7 @@ test('filaCartera: cliente sano con ventas 30 días, variación, cobertura y est
   assert.deepEqual(fila, {
     clienteId: 'x', nombre: 'Negocio X', rubro: 'salon',
     ventas30d: 12_000, variacion30d: 1, cobertura: 3, estado: 'ok', alertas: [],
+    montoPrestamo: 0, proximoPago: null, // este préstamo de prueba no tiene cuotas: total a pagar 0
   });
 });
 
@@ -45,7 +46,7 @@ test('filaCartera: cobertura bajo 3x es Atención y bajo 1,5x es Riesgo', () => 
 });
 
 const fila = (clienteId: string, estado: Estado, cobertura: number): FilaCartera => ({
-  clienteId, nombre: clienteId, rubro: 'salon', ventas30d: 0, variacion30d: null, cobertura, estado, alertas: [],
+  clienteId, nombre: clienteId, rubro: 'salon', ventas30d: 0, variacion30d: null, cobertura, estado, alertas: [], montoPrestamo: 0, proximoPago: null,
 });
 
 test('ordenarCartera: riesgo, atención, ok; dentro de cada grupo por cobertura ascendente, desempate por id', () => {

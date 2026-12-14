@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { crearProviders } from '../providers/index.ts';
 import type { Canal, MedioPago, Venta } from '../domain/types.ts';
 import { sumarDias } from '../domain/fechas.ts';
-import { coberturaCuota, mejorPeorDia, mezclaMedios, serieDiaria, ticketPromedio, variacionVentas, ventasPorPeriodo } from './metricas.ts';
+import {
+  coberturaCuota, mejorPeorDia, mezclaMedios, productoMasVendido, serieDiaria, ticketPromedio, variacionVentas, ventasPorPeriodo,
+} from './metricas.ts';
 
 const CORTE = '2026-12-13';
 let seq = 0;
@@ -11,6 +13,7 @@ const v = (fecha: string, monto: number, canal: Canal = 'caja', medio: MedioPago
   id: `t${seq++}`, clienteId: 'x', fecha, monto, canal, medio, producto: 'x',
 });
 const hace = (dias: number) => sumarDias(CORTE, -dias);
+const vp = (fecha: string, monto: number, producto: string): Venta => ({ ...v(fecha, monto), producto });
 
 // ---------- U3: ventas por período, variación, serie diaria ----------
 
@@ -149,4 +152,36 @@ test('mock: cobertura de cada cliente (10,7x / 9,2x / 12,0x / 4,7x)', async () =
     const ventas = await p.ventas.ventas(c.id, { desde: sumarDias(corte, -27), hasta: corte });
     assert.equal(coberturaCuota(ventas, c.prestamo.cuotaSemanal, corte).toFixed(1), esperado[c.id], c.id);
   }
+});
+
+// ---------- Producto más vendido (D33) ----------
+
+test('productoMasVendido: gana el de mayor monto, no el de más ventas', () => {
+  const ventas = [vp(hace(1), 9_000, 'Tinte'), vp(hace(2), 1_000, 'Corte'), vp(hace(3), 1_000, 'Corte'), vp(hace(4), 1_000, 'Corte')];
+  assert.deepEqual(productoMasVendido(ventas, CORTE, 10), { producto: 'Tinte', monto: 9_000, participacion: 0.75 });
+});
+
+test('productoMasVendido: solo cuenta la ventana, y sin ventas es null', () => {
+  const ventas = [vp(hace(1), 1_000, 'Corte'), vp(hace(50), 99_000, 'Tinte')];
+  assert.equal(productoMasVendido(ventas, CORTE, 10)?.producto, 'Corte');
+  assert.equal(productoMasVendido([], CORTE, 10), null);
+  assert.equal(productoMasVendido(ventas, CORTE, 10)?.participacion, 1);
+});
+
+test('productoMasVendido: el empate lo gana el primero por orden alfabético', () => {
+  const ventas = [vp(hace(1), 500, 'Mofongo'), vp(hace(2), 500, 'Almuerzo'), vp(hace(3), 500, 'Bebidas')];
+  assert.equal(productoMasVendido(ventas, CORTE, 10)?.producto, 'Almuerzo');
+});
+
+test('mock D28: cada comercio tiene un producto más vendido y los comercios de un rubro no coinciden todos', async () => {
+  const p = crearProviders('mock');
+  const corte = p.fechaCorte();
+  const tops = new Map<string, Set<string>>();
+  for (const c of await p.clientes.listar()) {
+    const ventas = await p.ventas.ventas(c.id, { desde: sumarDias(corte, -89), hasta: corte });
+    const top = productoMasVendido(ventas, corte, 90);
+    assert.ok(top && top.participacion > 0 && top.participacion < 1, c.id);
+    tops.set(c.rubro, (tops.get(c.rubro) ?? new Set()).add(top.producto));
+  }
+  for (const [rubro, productos] of tops) assert.ok(productos.size > 1, rubro);
 });

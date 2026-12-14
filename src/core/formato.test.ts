@@ -6,7 +6,7 @@ import type { Alerta } from './alertas.ts';
 import { evaluarAlertas } from './alertas.ts';
 import type { Comparacion, SemanaConciliada } from './conciliacion.ts';
 import {
-  etiquetaEstado, explicarAlerta, formatearCentavos, formatearCobertura, formatearFecha,
+  etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, explicarAlerta, formatearFechaLarga, formatearCentavos, formatearCobertura, formatearFecha,
   formatearPorcentaje, formatearVariacion,
 } from './formato.ts';
 
@@ -51,6 +51,30 @@ test('formatearFecha y etiquetaEstado', () => {
   assert.equal(etiquetaEstado('ok'), 'OK');
   assert.equal(etiquetaEstado('atencion'), 'Atención');
   assert.equal(etiquetaEstado('riesgo'), 'Riesgo');
+});
+
+test('formatearFechaLarga: día, mes abreviado y año, sin ambigüedad entre dd/mm y mm/dd (D33)', () => {
+  assert.equal(formatearFechaLarga('2026-12-14'), '14 dic 2026');
+  assert.equal(formatearFechaLarga('2027-01-05'), '5 ene 2027');
+  assert.equal(formatearFechaLarga('2026-03-31'), '31 mar 2026');
+  assert.deepEqual(
+    ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map((m) => formatearFechaLarga(`2026-${m}-10`).split(' ')[1]),
+    ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+  );
+});
+
+test('etiquetaRubro: nombre para mostrar de cada rubro (D33)', () => {
+  assert.equal(etiquetaRubro('ganaderia'), 'Ganadería');
+  assert.equal(etiquetaRubro('lavadero'), 'Lavadero');
+  assert.equal(etiquetaRubro('restaurante'), 'Restaurante');
+  assert.equal(etiquetaRubro('salon'), 'Salón');
+});
+
+test('etiquetaTipoAlerta: coincide con el título que da explicarAlerta', () => {
+  assert.equal(etiquetaTipoAlerta('caida_ventas'), 'Caída de ventas');
+  assert.equal(etiquetaTipoAlerta('cobertura_baja'), 'Cobertura de cuota baja');
+  assert.equal(etiquetaTipoAlerta('conciliacion'), 'Diferencia en conciliación');
+  assert.equal(etiquetaTipoAlerta('pagos_atrasados'), 'Pagos atrasados');
 });
 
 // ---------- Explicación de alertas ----------

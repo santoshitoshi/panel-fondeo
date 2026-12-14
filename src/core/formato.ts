@@ -1,7 +1,7 @@
 // Formato para mostrar: centavos a texto y explicación de alertas (D14). Funciones puras.
 // El dinero sigue siendo centavos enteros en todo el resto del código; solo acá se vuelve texto.
 
-import type { Centavos, FechaISO } from '../domain/types.ts';
+import type { Centavos, FechaISO, Rubro } from '../domain/types.ts';
 import type { Alerta, Estado } from './alertas.ts';
 import type { Comparacion, SemanaConciliada } from './conciliacion.ts';
 
@@ -41,6 +41,25 @@ export function formatearFecha(fecha: FechaISO): string {
   return `${dia}/${mes}`;
 }
 
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/** '2026-12-14' -> "14 dic 2026". Con el mes escrito no se confunde dd/mm con mm/dd. */
+export function formatearFechaLarga(fecha: FechaISO): string {
+  const [anio, mes, dia] = fecha.split('-');
+  return `${Number(dia)} ${MESES[Number(mes) - 1]} ${anio}`;
+}
+
+const ETIQUETAS_RUBRO: Record<Rubro, string> = { ganaderia: 'Ganadería', lavadero: 'Lavadero', restaurante: 'Restaurante', salon: 'Salón' };
+export const etiquetaRubro = (rubro: Rubro): string => ETIQUETAS_RUBRO[rubro];
+
+const ETIQUETAS_ALERTA: Record<Alerta['tipo'], string> = {
+  caida_ventas: 'Caída de ventas',
+  cobertura_baja: 'Cobertura de cuota baja',
+  conciliacion: 'Diferencia en conciliación',
+  pagos_atrasados: 'Pagos atrasados',
+};
+export const etiquetaTipoAlerta = (tipo: Alerta['tipo']): string => ETIQUETAS_ALERTA[tipo];
+
 const ETIQUETAS_ESTADO: Record<Estado, string> = { ok: 'OK', atencion: 'Atención', riesgo: 'Riesgo' };
 export const etiquetaEstado = (estado: Estado): string => ETIQUETAS_ESTADO[estado];
 
@@ -70,14 +89,14 @@ export function explicarAlerta(alerta: Alerta): Explicacion {
     case 'caida_ventas': {
       const { variacion, ultimos14d, promedioPrevio14d } = alerta.evidencia;
       return {
-        titulo: 'Caída de ventas',
+        titulo: etiquetaTipoAlerta('caida_ventas'),
         detalle: [`bajó ${formatearPorcentaje(variacion)}: ${formatearCentavos(ultimos14d)} vs ${formatearCentavos(promedioPrevio14d)}`],
       };
     }
     case 'cobertura_baja': {
       const { cobertura, ventasSemanales, cuotaSemanal } = alerta.evidencia;
       return {
-        titulo: 'Cobertura de cuota baja',
+        titulo: etiquetaTipoAlerta('cobertura_baja'),
         detalle: [`${formatearCobertura(cobertura)}: ventas semanales de ${formatearCentavos(ventasSemanales)} vs cuota de ${formatearCentavos(cuotaSemanal)}`],
       };
     }
@@ -85,11 +104,11 @@ export function explicarAlerta(alerta: Alerta): Explicacion {
       const { cuotasAtrasadas, cuotaSemanal, montoAtrasado } = alerta.evidencia;
       const cuotas = cuotasAtrasadas === 1 ? '1 cuota atrasada' : `${cuotasAtrasadas} cuotas atrasadas`;
       return {
-        titulo: 'Pagos atrasados',
+        titulo: etiquetaTipoAlerta('pagos_atrasados'),
         detalle: [`${cuotas}: ${formatearCentavos(montoAtrasado)} sin pagar (cuota semanal de ${formatearCentavos(cuotaSemanal)})`],
       };
     }
     case 'conciliacion':
-      return { titulo: 'Diferencia en conciliación', detalle: alerta.evidencia.semanas.flatMap(lineasDeSemana) };
+      return { titulo: etiquetaTipoAlerta('conciliacion'), detalle: alerta.evidencia.semanas.flatMap(lineasDeSemana) };
   }
 }
