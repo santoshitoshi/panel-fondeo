@@ -28,6 +28,7 @@ Línea base (2026-12-14): `npm test` da 4 tests en verde (medido, Node 26.15). C
 | D16 | `node --experimental-strip-types` **no chequea tipos**. TypeScript estricto es no negociable en PLAN y hoy nada lo hace cumplir. Propongo `typescript` y `@types/node` como devDependencies y un script `typecheck`. | `providers/index.ts` usa `process`, que sin `@types/node` no tipa. CLAUDE.md dice "sin dependencias por ahora". | `package.json` no tiene dependencias. No corrí `tsc`. | tomada (OK de Santiago, 2026-12-14). Desvío de CLAUDE.md, que se actualiza. |
 | D17 | El stack de UI se decide después de terminar `core/`, no antes. | No bloquea nada del núcleo. Es la decisión más cara de revertir y conviene tomarla con el modelo de datos ya probado. | ARRANQUE sugiere Next.js + Tailwind. CLAUDE.md pide cero dependencias por ahora. | tomada |
 | D18 | Un commit por unidad, solo cuando su verificación está en verde. | CLAUDE.md. | Principio sequence-verifiable-units. | tomada |
+| D19 | Las métricas de U3-U5 son funciones puras sobre las ventas de un cliente, con la fecha de corte por parámetro. Ventanas: 7/30/90 y variación 30 vs 30 previos (PLAN); ticket, mezcla de medios y mejor/peor día aceptan `dias` y el detalle usa 90 (la misma ventana del gráfico); cobertura usa 28 días / 4. Mejor/peor día promedia por aparición del día en la ventana, contando días sin ventas; el empate lo gana el primero de lunes a domingo. Sin datos: `null` (0 en cobertura); cuota <= 0 lanza RangeError. | PLAN no fija la ventana de ticket, mezcla ni mejor/peor día. 90 días da ~13 apariciones por día de semana, suficiente para promediar. | Mock, 90 días: mejor/peor día coinciden con el perfil semanal de cada cliente. Cobertura: 10,7 / 9,2 / 12,0 / 4,7, igual a D13. | tomada (mecánica, revisable) |
 
 ## Orden de trabajo
 
@@ -37,10 +38,10 @@ Cada unidad termina en una comprobación concreta. No se avanza si la anterior n
 |---|---|---|
 | U0 | Decidir D3, D8, D9, D11, D12 y D16. Aplicar D16 (typescript, @types/node, script `typecheck`). | Hecho. `npm run typecheck` corre. |
 | U1 | `domain/fechas.ts` con helpers movidos de `mock/datos.ts`. Se agrega inicio de semana. | `npm test`: los 4 tests actuales siguen en verde más los nuevos de fechas. |
-| U2 | `fechaCorte` en `Providers` y en el mock (si se aprueba D3). | Test: `crearProviders('mock').fechaCorte()` es `2026-12-13`. |
-| U3 | `core/metricas.ts`, parte 1: ventas por período (7/30/90), variación contra los 30 días previos, serie diaria por canal. | Casos armados a mano. Después el mock: caída de c-salon visible. |
-| U4 | `core/metricas.ts`, parte 2: ticket promedio, mezcla de medios, mejor y peor día. | Casos armados a mano con números que se calculan a ojo. |
-| U5 | `core/metricas.ts`, parte 3: cobertura de cuota. | A mano: 3x y 1,5x en el límite. Mock: 10,7x / 9,2x / 12,0x / 4,7x. |
+| U2 ✔ | `fechaCorte` en `Providers` y en el mock (si se aprueba D3). | Test: `crearProviders('mock').fechaCorte()` es `2026-12-13`. |
+| U3 ✔ | `core/metricas.ts`, parte 1: ventas por período (7/30/90), variación contra los 30 días previos, serie diaria por canal. | Casos armados a mano. Después el mock: caída de c-salon visible. |
+| U4 ✔ | `core/metricas.ts`, parte 2: ticket promedio, mezcla de medios, mejor y peor día. | Casos armados a mano con números que se calculan a ojo. |
+| U5 ✔ | `core/metricas.ts`, parte 3: cobertura de cuota. | A mano: 3x y 1,5x en el límite. Mock: 10,7x / 9,2x / 12,0x / 4,7x. |
 | U6 | `core/conciliacion.ts`: semanas cerradas, esperado, depositado, diferencia, pendientes. | Mock: restaurante marcado en 3 semanas, resto en 0. Pendientes y primera semana ignoradas (D6, D7). |
 | U7 | `core/alertas.ts`: caída, cobertura, conciliación, con evidencia estructurada. | Tabla de escenarios de PLAN sobre los 4 clientes del mock. |
 | U8 | `core/formato.ts`: centavos a texto y explicación de cada alerta. | Test del ejemplo de PLAN ("bajó 38%: $4.120 vs $6.650"). |
