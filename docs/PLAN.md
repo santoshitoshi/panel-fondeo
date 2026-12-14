@@ -50,6 +50,8 @@ Reglas (las mismas que simulan los mocks):
 | c-lavadero | Sano | Sin alertas |
 | c-ganaderia | Sano | Sin alertas |
 
+El mock tiene además 12 comercios con casos a propósito (cobertura baja, cuotas atrasadas, préstamo saldado, candidato a renovar). Ver D28 en `docs/DECISIONES.md`.
+
 ## Reglas técnicas (no negociables)
 - Dinero en **centavos enteros**. Formatear solo al mostrar.
 - La app depende solo de `src/providers/interfaces.ts`. Nada importa `mock/` salvo `providers/index.ts`.

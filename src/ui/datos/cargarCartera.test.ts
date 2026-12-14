@@ -2,10 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cargarCartera } from './cargarCartera.ts';
 
-test('cargarCartera: arma la cartera de los 4 clientes del mock, en el orden de D12', async () => {
+const ORIGINALES = ['c-salon', 'c-restaurante', 'c-ganaderia', 'c-lavadero'];
+
+test('cargarCartera: arma la cartera del mock; los 4 originales quedan en el orden de D12', async () => {
   const informe = await cargarCartera();
   assert.equal(informe.fechaCorte, '2026-12-13');
-  assert.deepEqual(informe.cartera.map((f) => f.clienteId), ['c-salon', 'c-restaurante', 'c-ganaderia', 'c-lavadero']);
+  assert.equal(informe.cartera.length, 16);
+  assert.deepEqual(informe.cartera.map((f) => f.clienteId).filter((id) => ORIGINALES.includes(id)), ORIGINALES);
   assert.deepEqual(informe.clientes.map((c) => c.clienteId), informe.cartera.map((f) => f.clienteId));
 });
 

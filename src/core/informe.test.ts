@@ -9,9 +9,9 @@ import { informeCartera, informeCliente } from './informe.ts';
 
 const CORTE = '2026-12-13';
 const hace = (dias: number) => sumarDias(CORTE, -dias);
-const v = (fecha: string, monto: number): Venta => ({ id: `${fecha}-${monto}`, clienteId: 'x', fecha, monto, canal: 'caja', medio: 'tarjeta' });
+const v = (fecha: string, monto: number): Venta => ({ id: `${fecha}-${monto}`, clienteId: 'x', fecha, monto, canal: 'caja', medio: 'tarjeta', producto: 'x' });
 const cliente: Cliente = {
-  id: 'x', nombre: 'Negocio X', rubro: 'salon', prestamo: { montoOtorgado: 5_000_000, cuotaSemanal: 1000, fechaInicio: '2026-06-01' },
+  id: 'x', nombre: 'Negocio X', rubro: 'salon', prestamo: { montoOtorgado: 5_000_000, totalAPagar: 0, cuotaSemanal: 1000, fechaInicio: '2026-06-01' },
 };
 
 test('informeCliente: reúne resumen, métricas, serie, alertas y conciliación de un cliente armado a mano', () => {
@@ -38,12 +38,14 @@ test('informeCliente: reúne resumen, métricas, serie, alertas y conciliación 
   assert.deepEqual(informe.conciliacion.pendiente, { efectivo: 0, tarjetas: 0 });
 });
 
+// Los escenarios de PLAN son de los 4 clientes originales; el mock tiene más comercios desde D28.
+const ORIGINALES = ['c-lavadero', 'c-salon', 'c-restaurante', 'c-ganaderia'];
 async function cargarMock(): Promise<DatosCliente[]> {
   const p = crearProviders('mock');
   const hasta = p.fechaCorte();
   const rango = { desde: sumarDias(hasta, -119), hasta };
   return Promise.all(
-    (await p.clientes.listar()).map(async (c) => ({
+    (await p.clientes.listar()).filter((c) => ORIGINALES.includes(c.id)).map(async (c) => ({
       cliente: c, ventas: await p.ventas.ventas(c.id, rango), depositos: await p.banco.depositos(c.id, rango), rango,
     })),
   );

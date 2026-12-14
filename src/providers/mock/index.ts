@@ -1,6 +1,6 @@
 import type { RangoFechas } from '../../domain/types.ts';
-import type { BancoProvider, ClientesProvider, Providers, VentasProvider } from '../interfaces.ts';
-import { CLIENTES, DATOS, FECHA_FIN } from './datos.ts';
+import type { BancoProvider, ClientesProvider, PagosProvider, Providers, VentasProvider } from '../interfaces.ts';
+import { CLIENTES, DATOS, FECHA_FIN, PAGOS } from './datos.ts';
 
 const enRango = (fecha: string, r: RangoFechas) => fecha >= r.desde && fecha <= r.hasta;
 
@@ -19,9 +19,15 @@ export const bancoMock: BancoProvider = {
     DATOS.depositos.filter((d) => d.clienteId === clienteId && enRango(d.fecha, rango)).map((d) => ({ ...d })),
 };
 
+export const pagosMock: PagosProvider = {
+  pagos: async (clienteId, rango) =>
+    PAGOS.filter((p) => p.clienteId === clienteId && enRango(p.fecha, rango)).map((p) => ({ ...p })),
+};
+
 export const providersMock: Providers = {
   clientes: clientesMock,
   ventas: ventasMock,
   banco: bancoMock,
+  pagos: pagosMock,
   fechaCorte: () => FECHA_FIN,
 };

@@ -8,7 +8,7 @@ import { conciliar } from './conciliacion.ts';
 let seq = 0;
 const v = (fecha: string, monto: number, medio: MedioPago = 'efectivo'): Venta => {
   const canal: Canal = medio === 'online' ? 'web' : 'caja';
-  return { id: `v${seq++}`, clienteId: 'x', fecha, monto, canal, medio };
+  return { id: `v${seq++}`, clienteId: 'x', fecha, monto, canal, medio, producto: 'x' };
 };
 const dep = (fecha: string, monto: number, origen: Deposito['origen']): Deposito => ({
   id: `d${seq++}`, clienteId: 'x', fecha, monto, origen,

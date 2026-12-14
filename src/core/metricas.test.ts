@@ -8,7 +8,7 @@ import { coberturaCuota, mejorPeorDia, mezclaMedios, serieDiaria, ticketPromedio
 const CORTE = '2026-12-13';
 let seq = 0;
 const v = (fecha: string, monto: number, canal: Canal = 'caja', medio: MedioPago = 'efectivo'): Venta => ({
-  id: `t${seq++}`, clienteId: 'x', fecha, monto, canal, medio,
+  id: `t${seq++}`, clienteId: 'x', fecha, monto, canal, medio, producto: 'x',
 });
 const hace = (dias: number) => sumarDias(CORTE, -dias);
 
@@ -145,7 +145,7 @@ test('mock: cobertura de cada cliente (10,7x / 9,2x / 12,0x / 4,7x)', async () =
   const esperado: Record<string, string> = {
     'c-lavadero': '10.7', 'c-salon': '9.2', 'c-restaurante': '12.0', 'c-ganaderia': '4.7',
   };
-  for (const c of await p.clientes.listar()) {
+  for (const c of (await p.clientes.listar()).filter((cl) => cl.id in esperado)) { // los originales; hay más comercios desde D28
     const ventas = await p.ventas.ventas(c.id, { desde: sumarDias(corte, -27), hasta: corte });
     assert.equal(coberturaCuota(ventas, c.prestamo.cuotaSemanal, corte).toFixed(1), esperado[c.id], c.id);
   }

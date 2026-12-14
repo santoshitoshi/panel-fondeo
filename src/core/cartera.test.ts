@@ -12,10 +12,10 @@ const RANGO = { desde: '2026-08-16', hasta: CORTE };
 const hace = (dias: number) => sumarDias(CORTE, -dias);
 let seq = 0;
 const v = (fecha: string, monto: number, medio: MedioPago = 'tarjeta'): Venta => ({
-  id: `v${seq++}`, clienteId: 'x', fecha, monto, canal: 'caja', medio,
+  id: `v${seq++}`, clienteId: 'x', fecha, monto, canal: 'caja', medio, producto: 'x',
 });
 const cliente = (cuotaSemanal: number): Cliente => ({
-  id: 'x', nombre: 'Negocio X', rubro: 'salon', prestamo: { montoOtorgado: 0, cuotaSemanal, fechaInicio: '2026-06-01' },
+  id: 'x', nombre: 'Negocio X', rubro: 'salon', prestamo: { montoOtorgado: 0, totalAPagar: 0, cuotaSemanal, fechaInicio: '2026-06-01' },
 });
 const datos = (ventas: Venta[], cuotaSemanal: number): DatosCliente => ({ cliente: cliente(cuotaSemanal), ventas, depositos: [], rango: RANGO });
 
@@ -60,12 +60,15 @@ test('ordenarCartera: riesgo, atención, ok; dentro de cada grupo por cobertura 
   assert.deepEqual(filas, copia); // no muta la entrada
 });
 
+// Los escenarios de PLAN son de los 4 clientes originales; el mock tiene más comercios desde D28.
+const ORIGINALES = ['c-lavadero', 'c-salon', 'c-restaurante', 'c-ganaderia'];
+
 test('mock: la cartera sale ordenada salón, restaurante (Riesgo), ganadería, lavadero (OK)', async () => {
   const p = crearProviders('mock');
   const hasta = p.fechaCorte();
   const rango = { desde: sumarDias(hasta, -119), hasta };
   const todos: DatosCliente[] = await Promise.all(
-    (await p.clientes.listar()).map(async (c) => ({
+    (await p.clientes.listar()).filter((c) => ORIGINALES.includes(c.id)).map(async (c) => ({
       cliente: c,
       ventas: await p.ventas.ventas(c.id, rango),
       depositos: await p.banco.depositos(c.id, rango),

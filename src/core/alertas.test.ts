@@ -10,13 +10,13 @@ const RANGO = { desde: '2026-08-16', hasta: CORTE };
 const hace = (dias: number) => sumarDias(CORTE, -dias);
 let seq = 0;
 const v = (fecha: string, monto: number, medio: MedioPago = 'efectivo'): Venta => ({
-  id: `v${seq++}`, clienteId: 'x', fecha, monto, canal: medio === 'online' ? 'web' : 'caja', medio,
+  id: `v${seq++}`, clienteId: 'x', fecha, monto, canal: medio === 'online' ? 'web' : 'caja', medio, producto: 'x',
 });
 const dep = (fecha: string, monto: number, origen: Deposito['origen']): Deposito => ({
   id: `d${seq++}`, clienteId: 'x', fecha, monto, origen,
 });
 const cliente = (cuotaSemanal: number): Cliente => ({
-  id: 'x', nombre: 'X', rubro: 'lavadero', prestamo: { montoOtorgado: 0, cuotaSemanal, fechaInicio: '2026-06-01' },
+  id: 'x', nombre: 'X', rubro: 'lavadero', prestamo: { montoOtorgado: 0, totalAPagar: 0, cuotaSemanal, fechaInicio: '2026-06-01' },
 });
 const de = <T extends Alerta['tipo']>(alertas: Alerta[], tipo: T) =>
   alertas.filter((a): a is Extract<Alerta, { tipo: T }> => a.tipo === tipo);

@@ -8,6 +8,8 @@ export type Rubro = 'lavadero' | 'salon' | 'restaurante' | 'ganaderia';
 
 export type Prestamo = {
   montoOtorgado: Centavos;
+  /** Capital más cargo: lo que el comercio paga en total. Sin él el saldo saldría mal (D28). */
+  totalAPagar: Centavos;
   cuotaSemanal: Centavos;
   fechaInicio: FechaISO;
 };
@@ -29,6 +31,16 @@ export type Venta = {
   monto: Centavos;
   canal: Canal;
   medio: MedioPago;
+  /** Producto o servicio de esta línea de venta (D28). */
+  producto: string;
+};
+
+/** Una cuota pagada del préstamo, según el sistema de cobranza del prestamista (D28). */
+export type Pago = {
+  id: string;
+  clienteId: string;
+  fecha: FechaISO;
+  monto: Centavos;
 };
 
 export type Deposito = {
