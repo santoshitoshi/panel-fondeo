@@ -105,3 +105,12 @@ h1 .estado { font-size: 14px; margin-left: 8px; vertical-align: middle; }
 .tarjeta { position: relative; }
 li.tarjeta:has(.enlace-tarjeta):hover { border-color: var(--texto-suave); }
 .enlace-tarjeta::after { content: ''; position: absolute; inset: 0; border-radius: 8px; }
+
+.nota { margin: 12px 0 0; color: var(--texto-suave); font-size: 12px; }
+.lista-alertas { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.lista-alertas p { margin: 4px 0 0; }
+.alerta-titulo { font-weight: 600; }
+.alerta-titulo .chip { margin-left: 6px; }
+.tabla-scroll { overflow-x: auto; }
+.tabla td small { display: block; color: var(--texto-suave); font-size: 11px; }
+.seccion > .boton { margin-top: 12px; cursor: pointer; font: inherit; }

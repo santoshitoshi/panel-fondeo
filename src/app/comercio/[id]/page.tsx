@@ -2,6 +2,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cargarCartera } from '../../../ui/datos/cargarCartera.ts';
 import { GraficoVentas } from '../../../ui/componentes/GraficoVentas.tsx';
+import { ListaPagos } from '../../../ui/componentes/ListaPagos.tsx';
+import { Estimaciones } from '../../../ui/componentes/Estimaciones.tsx';
+import { Renovacion } from '../../../ui/componentes/Renovacion.tsx';
+import { Alertas } from '../../../ui/componentes/Alertas.tsx';
+import { Conciliacion } from '../../../ui/componentes/Conciliacion.tsx';
 import {
   etiquetaEstado, etiquetaRubro, formatearCentavos, formatearCobertura, formatearFechaLarga, formatearPorcentaje, formatearVariacion, nombreDia,
 } from '../../../core/formato.ts';
@@ -26,6 +31,8 @@ export default async function Detalle({ params }: { params: Promise<{ id: string
       <Link href={`/rubro/${c.rubro}`} className="volver">← {etiquetaRubro(c.rubro)}</Link>
       <h1>{c.nombre} <span className={`estado estado-${c.estado}`}>{etiquetaEstado(c.estado)}</span></h1>
       <p className="corte">{etiquetaRubro(c.rubro)} · Corte al {formatearFechaLarga(c.fechaCorte)}</p>
+
+      <Alertas alertas={c.alertas} />
 
       <section className="seccion">
         <h2>Ventas</h2>
@@ -86,17 +93,12 @@ export default async function Detalle({ params }: { params: Promise<{ id: string
 
       <section className="seccion">
         <h2>Pagos <small>{c.pagos.length}</small></h2>
-        {c.pagos.length === 0 ? <p className="vacio">Todavía no hay pagos.</p> : (
-          <table className="tabla">
-            <thead><tr><th>Fecha</th><th className="num">Monto</th></tr></thead>
-            <tbody>
-              {[...c.pagos].reverse().map((pago) => (
-                <tr key={pago.id}><td>{formatearFechaLarga(pago.fecha)}</td><td className="num">{formatearCentavos(pago.monto)}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        {c.pagos.length === 0 ? <p className="vacio">Todavía no hay pagos.</p> : <ListaPagos pagos={c.pagos} />}
       </section>
+
+      <Estimaciones proyeccion={c.proyeccion} />
+      <Renovacion renovacion={c.renovacion} />
+      <Conciliacion conciliacion={c.conciliacion} />
     </main>
   );
 }
