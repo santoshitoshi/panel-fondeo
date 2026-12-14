@@ -90,7 +90,7 @@ async function carteraMock(): Promise<FilaCartera[]> {
 
 test('mock D28: cuatro rubros en orden alfabético, 4 comercios cada uno, con los conteos de los casos diseñados', async () => {
   assert.deepEqual(resumirRubros(await carteraMock()), [
-    { rubro: 'ganaderia', comercios: 4, riesgo: 0, atencion: 1, ok: 3 },
+    { rubro: 'ganaderia', comercios: 4, riesgo: 1, atencion: 1, ok: 2 },
     { rubro: 'lavadero', comercios: 4, riesgo: 1, atencion: 1, ok: 2 },
     { rubro: 'restaurante', comercios: 4, riesgo: 2, atencion: 0, ok: 2 },
     { rubro: 'salon', comercios: 4, riesgo: 1, atencion: 1, ok: 2 },

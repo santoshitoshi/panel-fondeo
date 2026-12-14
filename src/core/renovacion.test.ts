@@ -130,11 +130,17 @@ test('mock: lavadero y salón todavía no llegan al 70%, con fechas futuras', as
 });
 
 test('mock D28: candidatos, saldados y atrasados de los comercios nuevos', async () => {
-  for (const id of ['c-lavadero-2', 'c-salon-4', 'c-ganaderia-4', 'c-restaurante-4']) {
+  for (const id of ['c-lavadero-2', 'c-restaurante-4']) {
     assert.equal((await renovacionMock(id)).candidato, true, id);
   }
   const atrasado = await renovacionMock('c-lavadero-4'); // 2 cuotas atrasadas
   assert.equal(atrasado.candidato, false);
   const nuevo = await renovacionMock('c-ganaderia-2'); // préstamo de noviembre
   assert.equal(nuevo.yaElegible, false);
+});
+
+test('mock D36: Salón Luna todavía no cruzó el 70% (no es candidato)', async () => {
+  const r = await renovacionMock('c-salon-4');
+  assert.equal(r.yaElegible, false);
+  assert.equal(r.candidato, false);
 });

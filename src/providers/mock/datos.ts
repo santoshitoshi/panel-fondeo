@@ -51,7 +51,7 @@ export const CLIENTES: Cliente[] = [
   { id: 'c-salon-3', nombre: 'Estética Marisol', rubro: 'salon',
     prestamo: { montoOtorgado: 2_000_000, totalAPagar: 2_300_000, cuotaSemanal: 1_000_00, fechaInicio: '2026-09-21' } },
   { id: 'c-salon-4', nombre: 'Salón Luna', rubro: 'salon',
-    prestamo: { montoOtorgado: 700_000, totalAPagar: 805_000, cuotaSemanal: 300_00, fechaInicio: '2026-06-15' } },
+    prestamo: { montoOtorgado: 700_000, totalAPagar: 805_000, cuotaSemanal: 300_00, fechaInicio: '2026-09-28' } }, // D36: ~37% pagado, aún no puede renovar
 ];
 
 // Venta diaria base (centavos) y factor por día de semana (0 = domingo).
@@ -146,6 +146,7 @@ function generar(): { ventas: Venta[]; depositos: Deposito[] } {
 
       let factor = perfil.semana[dow]! * (0.85 + rnd() * 0.3);
       if (cliente.id === 'c-salon' && diasAlFinal < 14) factor *= 0.6;
+      if (cliente.id === 'c-ganaderia-4' && diasAlFinal < 14) factor *= 0.6; // D36: saldado, pero con caída de ventas
       const totalDia = Math.round(perfil.base * factor);
       if (totalDia <= 0) continue;
 

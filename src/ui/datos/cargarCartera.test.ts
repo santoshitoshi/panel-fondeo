@@ -42,3 +42,19 @@ test('cargarCartera: las cuotas atrasadas llegan a la UI (D30)', async () => {
   assert.equal(estado('c-lavadero-4'), 'riesgo');
   assert.equal(estado('c-lavadero'), 'ok'); // un original sigue sano
 });
+
+test('D36: hay exactamente 3 candidatos a renovar, cada uno en un rubro distinto', async () => {
+  const { clientes } = await cargarCartera();
+  const candidatos = clientes.filter((c) => c.renovacion.candidato);
+  assert.deepEqual(candidatos.map((c) => c.clienteId).sort(), ['c-ganaderia', 'c-lavadero-2', 'c-restaurante-4']);
+  assert.equal(new Set(candidatos.map((c) => c.rubro)).size, 3);
+});
+
+test('D36: un comercio con el préstamo saldado y caída de ventas puede aplicar pero no es candidato', async () => {
+  const { clientes } = await cargarCartera();
+  const c = clientes.find((x) => x.clienteId === 'c-ganaderia-4')!;
+  assert.equal(c.estadoPrestamo.saldado, true);
+  assert.equal(c.renovacion.yaElegible, true);
+  assert.equal(c.renovacion.candidato, false);
+  assert.deepEqual(c.renovacion.motivos, ['caida_ventas']);
+});
