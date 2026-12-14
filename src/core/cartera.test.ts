@@ -1,0 +1,82 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { crearProviders } from '../providers/index.ts';
+import type { Cliente, MedioPago, Venta } from '../domain/types.ts';
+import { sumarDias } from '../domain/fechas.ts';
+import type { Alerta, Estado } from './alertas.ts';
+import { construirCartera, estadoDe, filaCartera, ordenarCartera, type FilaCartera } from './cartera.ts';
+import type { DatosCliente } from './datos.ts';
+
+const CORTE = '2026-12-13';
+const RANGO = { desde: '2026-08-16', hasta: CORTE };
+const hace = (dias: number) => sumarDias(CORTE, -dias);
+let seq = 0;
+const v = (fecha: string, monto: number, medio: MedioPago = 'tarjeta'): Venta => ({
+  id: `v${seq++}`, clienteId: 'x', fecha, monto, canal: 'caja', medio,
+});
+const cliente = (cuotaSemanal: number): Cliente => ({
+  id: 'x', nombre: 'Negocio X', rubro: 'salon', prestamo: { montoOtorgado: 0, cuotaSemanal, fechaInicio: '2026-06-01' },
+});
+const datos = (ventas: Venta[], cuotaSemanal: number): DatosCliente => ({ cliente: cliente(cuotaSemanal), ventas, depositos: [], rango: RANGO });
+
+const alertaCobertura = (severidad: 'atencion' | 'riesgo'): Alerta => ({
+  tipo: 'cobertura_baja', severidad, evidencia: { cobertura: 1, ventasSemanales: 1, cuotaSemanal: 1 },
+});
+
+test('estadoDe: la peor severidad entre las alertas; sin alertas es ok (D12)', () => {
+  assert.equal(estadoDe([]), 'ok');
+  assert.equal(estadoDe([alertaCobertura('atencion')]), 'atencion');
+  assert.equal(estadoDe([alertaCobertura('atencion'), alertaCobertura('riesgo')]), 'riesgo');
+  assert.equal(estadoDe([alertaCobertura('riesgo'), alertaCobertura('atencion')]), 'riesgo');
+});
+
+test('filaCartera: cliente sano con ventas 30 días, variación, cobertura y estado ok', () => {
+  // 12.000 en los últimos 30 días contra 6.000 en los 30 previos; cuota 1.000 => cobertura 3x exacto.
+  const fila = filaCartera(datos([v(hace(1), 12_000), v(hace(40), 6_000)], 1000));
+  assert.deepEqual(fila, {
+    clienteId: 'x', nombre: 'Negocio X', rubro: 'salon',
+    ventas30d: 12_000, variacion30d: 1, cobertura: 3, estado: 'ok', alertas: [],
+  });
+});
+
+test('filaCartera: cobertura bajo 3x es Atención y bajo 1,5x es Riesgo', () => {
+  assert.equal(filaCartera(datos([v(hace(1), 8_000)], 1000)).estado, 'atencion'); // 2x
+  assert.equal(filaCartera(datos([v(hace(1), 1_000)], 1000)).estado, 'riesgo'); // 0,25x
+});
+
+const fila = (clienteId: string, estado: Estado, cobertura: number): FilaCartera => ({
+  clienteId, nombre: clienteId, rubro: 'salon', ventas30d: 0, variacion30d: null, cobertura, estado, alertas: [],
+});
+
+test('ordenarCartera: riesgo, atención, ok; dentro de cada grupo por cobertura ascendente, desempate por id', () => {
+  const filas = [
+    fila('a-ok-3', 'ok', 3), fila('b-riesgo-9', 'riesgo', 9), fila('c-atencion-2', 'atencion', 2),
+    fila('d-ok-1', 'ok', 1), fila('e-riesgo-4', 'riesgo', 4), fila('f-riesgo-4', 'riesgo', 4),
+  ];
+  const copia = [...filas];
+  assert.deepEqual(ordenarCartera(filas).map((f) => f.clienteId), [
+    'e-riesgo-4', 'f-riesgo-4', 'b-riesgo-9', 'c-atencion-2', 'd-ok-1', 'a-ok-3',
+  ]);
+  assert.deepEqual(filas, copia); // no muta la entrada
+});
+
+test('mock: la cartera sale ordenada salón, restaurante (Riesgo), ganadería, lavadero (OK)', async () => {
+  const p = crearProviders('mock');
+  const hasta = p.fechaCorte();
+  const rango = { desde: sumarDias(hasta, -119), hasta };
+  const todos: DatosCliente[] = await Promise.all(
+    (await p.clientes.listar()).map(async (c) => ({
+      cliente: c,
+      ventas: await p.ventas.ventas(c.id, rango),
+      depositos: await p.banco.depositos(c.id, rango),
+      rango,
+    })),
+  );
+  const cartera = construirCartera(todos);
+  assert.deepEqual(cartera.map((f) => [f.clienteId, f.estado]), [
+    ['c-salon', 'riesgo'], ['c-restaurante', 'riesgo'], ['c-ganaderia', 'ok'], ['c-lavadero', 'ok'],
+  ]);
+  // Dentro de Riesgo gana la cobertura menor (9,2x salón contra 12,0x restaurante); en OK, 4,7x ganadería contra 10,7x lavadero.
+  assert.deepEqual(cartera.map((f) => f.cobertura.toFixed(1)), ['9.2', '12.0', '4.7', '10.7']);
+  assert.ok(cartera[0]!.variacion30d !== null && cartera[0]!.variacion30d < -0.1); // la caída del salón se ve en la fila
+});

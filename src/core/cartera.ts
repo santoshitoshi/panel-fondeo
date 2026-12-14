@@ -1,0 +1,51 @@
+// Fila de cartera, estado del cliente y orden (PLAN sección 1, D12). Funciones puras.
+
+import type { Centavos, Rubro } from '../domain/types.ts';
+import { evaluarAlertas, type Alerta, type Estado } from './alertas.ts';
+import type { DatosCliente } from './datos.ts';
+import { coberturaCuota, variacionVentas, ventasPorPeriodo } from './metricas.ts';
+
+export type FilaCartera = {
+  clienteId: string;
+  nombre: string;
+  rubro: Rubro;
+  ventas30d: Centavos;
+  /** Contra los 30 días previos. null si no había ventas previas. */
+  variacion30d: number | null;
+  cobertura: number;
+  estado: Estado;
+  alertas: Alerta[];
+};
+
+const GRAVEDAD: Record<Estado, number> = { ok: 0, atencion: 1, riesgo: 2 };
+
+/** La peor severidad entre las alertas activas; sin alertas, ok (D12). */
+export function estadoDe(alertas: readonly Alerta[]): Estado {
+  return alertas.reduce<Estado>((peor, a) => (GRAVEDAD[a.severidad] > GRAVEDAD[peor] ? a.severidad : peor), 'ok');
+}
+
+export function filaCartera({ cliente, ventas, depositos, rango }: DatosCliente): FilaCartera {
+  const alertas = evaluarAlertas(cliente, ventas, depositos, rango);
+  return {
+    clienteId: cliente.id,
+    nombre: cliente.nombre,
+    rubro: cliente.rubro,
+    ventas30d: ventasPorPeriodo(ventas, rango.hasta).d30,
+    variacion30d: variacionVentas(ventas, rango.hasta),
+    cobertura: coberturaCuota(ventas, cliente.prestamo.cuotaSemanal, rango.hasta),
+    estado: estadoDe(alertas),
+    alertas,
+  };
+}
+
+/** Riesgo primero, luego Atención, luego OK; dentro de cada grupo, cobertura ascendente; desempate por id. */
+export function ordenarCartera(filas: readonly FilaCartera[]): FilaCartera[] {
+  return [...filas].sort(
+    (a, b) =>
+      GRAVEDAD[b.estado] - GRAVEDAD[a.estado] || a.cobertura - b.cobertura || a.clienteId.localeCompare(b.clienteId),
+  );
+}
+
+export function construirCartera(clientes: readonly DatosCliente[]): FilaCartera[] {
+  return ordenarCartera(clientes.map(filaCartera));
+}
