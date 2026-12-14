@@ -57,3 +57,12 @@ export function comerciosDeRubro(filas: readonly FilaCartera[], rubro: Rubro, or
       return del.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.clienteId.localeCompare(b.clienteId));
   }
 }
+
+export type TotalesCartera = { comercios: number; riesgo: number; atencion: number; ok: number };
+
+/** Comercios y conteo por estado de toda la cartera. */
+export function totalesCartera(filas: readonly FilaCartera[]): TotalesCartera {
+  const totales: TotalesCartera = { comercios: filas.length, riesgo: 0, atencion: 0, ok: 0 };
+  for (const fila of filas) totales[fila.estado]++;
+  return totales;
+}

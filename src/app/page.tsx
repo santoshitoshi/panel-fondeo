@@ -1,28 +1,59 @@
 import Link from 'next/link';
-import { cargarCartera } from '../ui/datos/cargarCartera.ts';
+import { carteraDeLaPeticion } from '../ui/datos/carteraDeLaPeticion.ts';
+import { IconoRubro } from '../ui/componentes/IconoRubro.tsx';
+import { IconoEstado } from '../ui/componentes/EstadoEtiqueta.tsx';
 import { etiquetaRubro, formatearFechaLarga } from '../core/formato.ts';
-import { resumirRubros } from '../core/rubros.ts';
+import { resumirRubros, totalesCartera } from '../core/rubros.ts';
 
-// El corte real será "ayer" (D3): la página se arma en cada pedido y no al compilar.
 export const dynamic = 'force-dynamic';
 
+const ESTADOS = [
+  { clave: 'riesgo', etiqueta: 'Riesgo' },
+  { clave: 'atencion', etiqueta: 'Atención' },
+  { clave: 'ok', etiqueta: 'OK' },
+] as const;
+
 export default async function Inicio() {
-  const { cartera, fechaCorte } = await cargarCartera();
+  const { cartera, fechaCorte } = await carteraDeLaPeticion();
+  const totales = totalesCartera(cartera);
   const rubros = resumirRubros(cartera);
   return (
     <main className="pagina">
-      <h1>Panel de Fondeo</h1>
-      <p className="corte">Corte al {formatearFechaLarga(fechaCorte)} · {cartera.length} comercios</p>
-      <ul className="tarjetas">
+      <h1>Inicio</h1>
+      <p className="corte">Corte al {formatearFechaLarga(fechaCorte)}</p>
+
+      <dl className="totales">
+        <div className="total">
+          <dt>Comercios</dt>
+          <dd>{totales.comercios}</dd>
+        </div>
+        {ESTADOS.map(({ clave, etiqueta }) => (
+          <div key={clave} className={`total estado-${clave}`}>
+            <dt><IconoEstado estado={clave} tamano={14} /> {etiqueta}</dt>
+            <dd>{totales[clave]}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <h2 className="subtitulo">Rubros</h2>
+      <ul className="tarjetas-rubro">
         {rubros.map((r) => (
           <li key={r.rubro}>
-            <Link href={`/rubro/${r.rubro}`} className="tarjeta">
-              <span className="tarjeta-titulo">{etiquetaRubro(r.rubro)}</span>
-              <span className="tarjeta-sub">{r.comercios} comercios</span>
+            <Link href={`/rubro/${r.rubro}`} className="tarjeta-rubro">
+              <span className="rubro-cabeza">
+                <span className="rubro-icono"><IconoRubro rubro={r.rubro} tamano={22} /></span>
+                <span>
+                  <span className="rubro-nombre">{etiquetaRubro(r.rubro)}</span>
+                  <span className="rubro-sub">{r.comercios} comercios</span>
+                </span>
+              </span>
+              <span className="barra-estados" role="img" aria-label={`${r.riesgo} en Riesgo, ${r.atencion} en Atención, ${r.ok} OK`}>
+                {ESTADOS.map(({ clave }) => r[clave] > 0 && <i key={clave} className={`segmento segmento-${clave}`} style={{ flexGrow: r[clave] }} />)}
+              </span>
               <span className="conteos">
-                <span className="estado-riesgo">{r.riesgo} Riesgo</span>
-                <span className="estado-atencion">{r.atencion} Atención</span>
-                <span className="estado-ok">{r.ok} OK</span>
+                {ESTADOS.map(({ clave, etiqueta }) => (
+                  <span key={clave} className={`estado-${clave}`}><strong>{r[clave]}</strong> {etiqueta}</span>
+                ))}
               </span>
             </Link>
           </li>

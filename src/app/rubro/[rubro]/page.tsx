@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { cargarCartera } from '../../../ui/datos/cargarCartera.ts';
+import { carteraDeLaPeticion } from '../../../ui/datos/carteraDeLaPeticion.ts';
 import {
   etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, formatearCentavos, formatearCobertura, formatearFechaLarga, formatearVariacion,
 } from '../../../core/formato.ts';
@@ -15,7 +15,7 @@ export default async function PaginaRubro({ params, searchParams }: Props) {
   if (!esRubro(rubro)) notFound();
   const { orden: ordenCrudo } = await searchParams;
   const orden = ordenDesdeTexto(typeof ordenCrudo === 'string' ? ordenCrudo : null);
-  const { cartera, fechaCorte } = await cargarCartera();
+  const { cartera, fechaCorte } = await carteraDeLaPeticion();
   const comercios = comerciosDeRubro(cartera, rubro, orden);
   return (
     <main className="pagina">

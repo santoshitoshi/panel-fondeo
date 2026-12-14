@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { cargarCartera } from '../../../ui/datos/cargarCartera.ts';
+import { carteraDeLaPeticion } from '../../../ui/datos/carteraDeLaPeticion.ts';
 import { ListaPagos } from '../../../ui/componentes/ListaPagos.tsx';
 import { Estimaciones } from '../../../ui/componentes/Estimaciones.tsx';
 import { Renovacion } from '../../../ui/componentes/Renovacion.tsx';
@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function Detalle({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { clientes } = await cargarCartera();
+  const { clientes } = await carteraDeLaPeticion();
   const c = clientes.find((x) => x.clienteId === id);
   if (!c) notFound();
 

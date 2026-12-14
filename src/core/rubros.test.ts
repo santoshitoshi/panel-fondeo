@@ -6,7 +6,7 @@ import type { Rubro } from '../domain/types.ts';
 import type { Estado } from './alertas.ts';
 import { construirCartera, ordenarCartera, type FilaCartera } from './cartera.ts';
 import {
-  comerciosDeRubro, esRubro, etiquetaOrden, ordenDesdeTexto, resumirRubros, RUBROS, siguienteOrden,
+  comerciosDeRubro, esRubro, etiquetaOrden, ordenDesdeTexto, resumirRubros, RUBROS, siguienteOrden, totalesCartera,
 } from './rubros.ts';
 
 const fila = (clienteId: string, nombre: string, rubro: Rubro, estado: Estado, cobertura: number): FilaCartera => ({
@@ -112,4 +112,15 @@ test('mock D28: cada fila trae el monto del préstamo y el próximo pago', async
   assert.equal(ganaderia.montoPrestamo, 4_000_000);
   assert.equal(ganaderia.proximoPago, '2026-12-14'); // 06-01 + 7 × 28
   assert.equal(filas.find((f) => f.clienteId === 'c-ganaderia-4')!.proximoPago, null); // saldado
+});
+
+test('totalesCartera: comercios y conteo por estado de toda la cartera', async () => {
+  const filas = [fila('a', 'A', 'salon', 'riesgo', 1), fila('b', 'B', 'salon', 'ok', 5), fila('c', 'C', 'ganaderia', 'atencion', 2)];
+  assert.deepEqual(totalesCartera(filas), { comercios: 3, riesgo: 1, atencion: 1, ok: 1 });
+  assert.deepEqual(totalesCartera([]), { comercios: 0, riesgo: 0, atencion: 0, ok: 0 });
+  // Los totales son la suma de los rubros.
+  const resumenes = resumirRubros(await carteraMock());
+  const suma = (k: 'comercios' | 'riesgo' | 'atencion' | 'ok') => resumenes.reduce((s, r) => s + r[k], 0);
+  assert.deepEqual(totalesCartera(await carteraMock()), { comercios: suma('comercios'), riesgo: suma('riesgo'), atencion: suma('atencion'), ok: suma('ok') });
+  assert.deepEqual(totalesCartera(await carteraMock()), { comercios: 16, riesgo: 5, atencion: 3, ok: 8 });
 });
