@@ -1,0 +1,121 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { crearProviders } from '../providers/index.ts';
+import { sumarDias } from '../domain/fechas.ts';
+import type { Alerta } from './alertas.ts';
+import { evaluarAlertas } from './alertas.ts';
+import type { Comparacion, SemanaConciliada } from './conciliacion.ts';
+import {
+  etiquetaEstado, explicarAlerta, formatearCentavos, formatearCobertura, formatearFecha,
+  formatearPorcentaje, formatearVariacion,
+} from './formato.ts';
+
+test('formatearCentavos: pesos con punto de miles, coma decimal solo si hay centavos', () => {
+  assert.equal(formatearCentavos(0), '$0');
+  assert.equal(formatearCentavos(412_000), '$4.120');
+  assert.equal(formatearCentavos(665_000), '$6.650');
+  assert.equal(formatearCentavos(5), '$0,05');
+  assert.equal(formatearCentavos(50), '$0,50');
+  assert.equal(formatearCentavos(123_456_789), '$1.234.567,89');
+  assert.equal(formatearCentavos(99_999), '$999,99');
+  assert.equal(formatearCentavos(100_000), '$1.000');
+  assert.equal(formatearCentavos(-250_000), '-$2.500');
+});
+
+test('formatearCentavos: un monto que no es entero es un error, no se redondea en silencio', () => {
+  assert.throws(() => formatearCentavos(10.5), RangeError);
+});
+
+test('formatearPorcentaje y formatearVariacion: redondean al entero; la variación lleva signo', () => {
+  assert.equal(formatearPorcentaje(0.38045), '38%');
+  assert.equal(formatearPorcentaje(0.375), '38%');
+  assert.equal(formatearPorcentaje(0.25), '25%');
+  assert.equal(formatearVariacion(-0.38045), '-38%');
+  assert.equal(formatearVariacion(0.5), '+50%');
+  assert.equal(formatearVariacion(0), '0%');
+  assert.equal(formatearVariacion(null), 'sin base');
+});
+
+test('formatearCobertura: una decimal truncada, para que 2,999x nunca se lea como 3,0x', () => {
+  assert.equal(formatearCobertura(2.999), '2,9x');
+  assert.equal(formatearCobertura(3), '3,0x');
+  assert.equal(formatearCobertura(5.8), '5,8x'); // 5.8 * 10 = 57.99999999999999 en float
+  assert.equal(formatearCobertura(10.76), '10,7x');
+  assert.equal(formatearCobertura(0), '0,0x');
+});
+
+test('formatearFecha y etiquetaEstado', () => {
+  assert.equal(formatearFecha('2026-11-30'), '30/11');
+  assert.equal(formatearFecha('2026-01-05'), '05/01');
+  assert.equal(etiquetaEstado('ok'), 'OK');
+  assert.equal(etiquetaEstado('atencion'), 'Atención');
+  assert.equal(etiquetaEstado('riesgo'), 'Riesgo');
+});
+
+// ---------- Explicación de alertas ----------
+
+test('PLAN: la caída de ventas se explica como "bajó 38%: $4.120 vs $6.650"', () => {
+  const alerta: Alerta = {
+    tipo: 'caida_ventas', severidad: 'riesgo',
+    evidencia: { ultimos14d: 412_000, promedioPrevio14d: 665_000, variacion: (412_000 - 665_000) / 665_000 },
+  };
+  const { titulo, detalle } = explicarAlerta(alerta);
+  assert.equal(titulo, 'Caída de ventas');
+  assert.deepEqual(detalle, ['bajó 38%: $4.120 vs $6.650']);
+});
+
+test('la cobertura baja se explica con la razón, las ventas semanales y la cuota', () => {
+  const alerta: Alerta = {
+    tipo: 'cobertura_baja', severidad: 'atencion',
+    evidencia: { cobertura: 2.999, ventasSemanales: 299_900, cuotaSemanal: 100_000 },
+  };
+  const { titulo, detalle } = explicarAlerta(alerta);
+  assert.equal(titulo, 'Cobertura de cuota baja');
+  assert.deepEqual(detalle, ['2,9x: ventas semanales de $2.999 vs cuota de $1.000']);
+});
+
+const comparacion = (esperado: number, depositado: number, marcada: boolean): Comparacion => ({
+  esperado, depositado, diferencia: esperado - depositado, faltante: esperado === 0 ? null : (esperado - depositado) / esperado, marcada,
+});
+const semana = (lunes: string, efectivo: Comparacion, tarjetas: Comparacion, total: Comparacion): SemanaConciliada => ({
+  lunes, efectivo, tarjetas, total,
+});
+
+test('la conciliación dice qué origen falló, semana por semana (D9)', () => {
+  const alerta: Alerta = {
+    tipo: 'conciliacion', severidad: 'riesgo',
+    evidencia: {
+      semanas: [
+        semana('2026-11-30', comparacion(1_000_000, 750_000, true), comparacion(2_910_000, 2_910_000, false), comparacion(3_910_000, 3_660_000, true)),
+        semana('2026-12-07', comparacion(1_000_000, 800_000, true), comparacion(1_000_000, 900_000, true), comparacion(2_000_000, 1_700_000, true)),
+      ],
+    },
+  };
+  const { titulo, detalle } = explicarAlerta(alerta);
+  assert.equal(titulo, 'Diferencia en conciliación');
+  assert.deepEqual(detalle, [
+    'Semana del 30/11, efectivo: depositó $7.500 de $10.000 esperado (faltó $2.500, 25%)',
+    'Semana del 07/12, efectivo: depositó $8.000 de $10.000 esperado (faltó $2.000, 20%)',
+    'Semana del 07/12, tarjetas: depositó $9.000 de $10.000 esperado (faltó $1.000, 10%)',
+  ]);
+});
+
+test('si solo el total está marcado, la línea habla del total', () => {
+  const alerta: Alerta = {
+    tipo: 'conciliacion', severidad: 'riesgo',
+    evidencia: { semanas: [semana('2026-11-30', comparacion(1_000_000, 960_000, false), comparacion(1_000_000, 940_000, false), comparacion(2_000_000, 1_900_000, true))] },
+  };
+  assert.deepEqual(explicarAlerta(alerta).detalle, ['Semana del 30/11, total: depositó $19.000 de $20.000 esperado (faltó $1.000, 5%)']);
+});
+
+test('mock: la alerta de c-salon se explica con porcentaje y los dos montos', async () => {
+  const p = crearProviders('mock');
+  const hasta = p.fechaCorte();
+  const rango = { desde: sumarDias(hasta, -119), hasta };
+  const cliente = await p.clientes.obtener('c-salon');
+  assert.ok(cliente);
+  const [ventas, depositos] = await Promise.all([p.ventas.ventas('c-salon', rango), p.banco.depositos('c-salon', rango)]);
+  const [alerta] = evaluarAlertas(cliente, ventas, depositos, rango);
+  assert.ok(alerta);
+  assert.match(explicarAlerta(alerta).detalle[0]!, /^bajó \d+%: \$[\d.,]+ vs \$[\d.,]+$/);
+});

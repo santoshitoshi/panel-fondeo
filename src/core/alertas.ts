@@ -8,6 +8,9 @@ import { coberturaCuota, totalVentas, ultimosDias, ventasSemanalesPromedio } fro
 
 export type Severidad = 'atencion' | 'riesgo';
 
+/** Estado de un cliente: la peor severidad de sus alertas, o ok si no tiene (D12). */
+export type Estado = 'ok' | Severidad;
+
 export type AlertaCaidaVentas = {
   tipo: 'caida_ventas';
   severidad: 'riesgo'; // D11
