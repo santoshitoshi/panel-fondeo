@@ -19,10 +19,10 @@ const VENTANA_PROMEDIO = 7;
 const MARGEN = 40;
 const ANCHO = 595.28 - 2 * MARGEN;
 const BASE = 841.89 - MARGEN;
-// La misma paleta que la pantalla (D46): índigo para caja y tarjeta, violeta para web y online, celeste para efectivo.
+// La misma paleta que la pantalla (D46): índigo para caja y tarjeta, cian para web y online, fucsia para efectivo.
 const COLOR = {
-  texto: '#1c1c1a', suave: '#6b6b66', borde: '#e3e3de', caja: '#4f46e5', web: '#a78bfa', promedio: '#1e1b4b',
-  medio: { efectivo: '#38bdf8', tarjeta: '#4f46e5', online: '#a78bfa' },
+  texto: '#1c1c1a', suave: '#6b6b66', borde: '#e3e3de', caja: '#4338ca', web: '#0891b2', promedio: '#1e1b4b',
+  medio: { efectivo: '#c026d3', tarjeta: '#4338ca', online: '#0891b2' },
 };
 const COLOR_ESTADO: Record<Estado, { fuerte: string; suave: string }> = {
   ok: { fuerte: '#1f7a4d', suave: '#e6f3ec' },

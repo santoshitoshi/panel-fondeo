@@ -42,10 +42,6 @@ export function GraficoVentas({ serie, promedio, totales, ventana }: Props) {
           viewBox={`0 0 ${ANCHO} ${ALTO}`} role="img" aria-label="Ventas diarias de los últimos 90 días, caja y web, con el promedio de 7 días"
           data-activo={activo !== null ? '' : undefined} onPointerMove={alMover} onPointerLeave={() => setActivo(null)}
         >
-          <defs>
-            <linearGradient id="grad-caja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6366f1" /><stop offset="1" stopColor="#4338ca" /></linearGradient>
-            <linearGradient id="grad-web" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c4b5fd" /><stop offset="1" stopColor="#a78bfa" /></linearGradient>
-          </defs>
           {[0, tope / 2, tope].map((m) => (
             <g key={m}>
               <line x1={MARGEN.izq} x2={ANCHO - MARGEN.der} y1={y(m)} y2={y(m)} className={m === 0 ? 'grafico-base' : 'grafico-eje'} />
@@ -58,8 +54,8 @@ export function GraficoVentas({ serie, promedio, totales, ventana }: Props) {
             const ancho = Math.max(1, paso - 1.2);
             return (
               <g key={p.fecha} className={`barra${i === activo ? ' activa' : ''}`}>
-                <rect x={x + 0.6} width={ancho} y={y(p.caja)} height={y(0) - y(p.caja)} rx="1.5" fill="url(#grad-caja)" />
-                {p.web > 0 && <rect x={x + 0.6} width={ancho} y={y(p.caja + p.web)} height={y(p.caja) - y(p.caja + p.web)} rx="1.5" fill="url(#grad-web)" />}
+                <rect x={x + 0.6} width={ancho} y={y(p.caja)} height={y(0) - y(p.caja)} rx="1.5" fill="#4338ca" />
+                {p.web > 0 && <rect x={x + 0.6} width={ancho} y={y(p.caja + p.web)} height={y(p.caja) - y(p.caja + p.web)} rx="1.5" fill="#0891b2" />}
               </g>
             );
           })}
