@@ -5,13 +5,13 @@ import { diaSemana, sumarDias } from '../domain/fechas.ts';
 import type { Centavos, FechaISO, MedioPago, RangoFechas, Venta } from '../domain/types.ts';
 
 /** Los `dias` días que terminan en `corte`, ambos extremos incluidos. */
-function ultimosDias(corte: FechaISO, dias: number): RangoFechas {
+export function ultimosDias(corte: FechaISO, dias: number): RangoFechas {
   return { desde: sumarDias(corte, -(dias - 1)), hasta: corte };
 }
 
 const enRango = (fecha: FechaISO, r: RangoFechas) => fecha >= r.desde && fecha <= r.hasta;
 
-function total(ventas: readonly Venta[], rango: RangoFechas): Centavos {
+export function totalVentas(ventas: readonly Venta[], rango: RangoFechas): Centavos {
   let suma = 0;
   for (const venta of ventas) if (enRango(venta.fecha, rango)) suma += venta.monto;
   return suma;
@@ -21,9 +21,9 @@ export type VentasPorPeriodo = { d7: Centavos; d30: Centavos; d90: Centavos };
 
 export function ventasPorPeriodo(ventas: readonly Venta[], corte: FechaISO): VentasPorPeriodo {
   return {
-    d7: total(ventas, ultimosDias(corte, 7)),
-    d30: total(ventas, ultimosDias(corte, 30)),
-    d90: total(ventas, ultimosDias(corte, 90)),
+    d7: totalVentas(ventas, ultimosDias(corte, 7)),
+    d30: totalVentas(ventas, ultimosDias(corte, 30)),
+    d90: totalVentas(ventas, ultimosDias(corte, 90)),
   };
 }
 
@@ -32,8 +32,8 @@ export function ventasPorPeriodo(ventas: readonly Venta[], corte: FechaISO): Ven
  * -0,4 significa que bajó 40%. Sin ventas previas no hay base: devuelve null.
  */
 export function variacionVentas(ventas: readonly Venta[], corte: FechaISO): number | null {
-  const actual = total(ventas, ultimosDias(corte, 30));
-  const previo = total(ventas, ultimosDias(sumarDias(corte, -30), 30));
+  const actual = totalVentas(ventas, ultimosDias(corte, 30));
+  const previo = totalVentas(ventas, ultimosDias(sumarDias(corte, -30), 30));
   return previo === 0 ? null : (actual - previo) / previo;
 }
 
@@ -113,13 +113,17 @@ export function mejorPeorDia(
 
 const SEMANAS_COBERTURA = 4;
 
+/** Ventas semanales promedio de las últimas 4 semanas (28 días). Sin redondear: es la base de la cobertura. */
+export function ventasSemanalesPromedio(ventas: readonly Venta[], corte: FechaISO): number {
+  return totalVentas(ventas, ultimosDias(corte, SEMANAS_COBERTURA * 7)) / SEMANAS_COBERTURA;
+}
+
 /**
- * Cobertura de cuota = ventas semanales promedio de las últimas 4 semanas (28 días) / cuota semanal.
+ * Cobertura de cuota = ventas semanales promedio de las últimas 4 semanas / cuota semanal.
  * Es una razón: 3 significa que vende 3 veces la cuota. Las alertas (3x Atención, 1,5x Riesgo)
  * viven en core/alertas.ts, no acá.
  */
 export function coberturaCuota(ventas: readonly Venta[], cuotaSemanal: Centavos, corte: FechaISO): number {
   if (cuotaSemanal <= 0) throw new RangeError(`cuotaSemanal debe ser positiva: ${cuotaSemanal}`);
-  const ventasSemanales = total(ventas, ultimosDias(corte, SEMANAS_COBERTURA * 7)) / SEMANAS_COBERTURA;
-  return ventasSemanales / cuotaSemanal;
+  return ventasSemanalesPromedio(ventas, corte) / cuotaSemanal;
 }
