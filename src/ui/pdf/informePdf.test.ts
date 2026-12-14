@@ -30,6 +30,7 @@ test('el PDF de un comercio sano dice que no tiene alertas', async () => {
   const { clientes } = await cargarCartera();
   const pdf = await generarInformePdf(clientes.find((c) => c.clienteId === 'c-ganaderia')!, { comprimir: false });
   const texto = textoDelPdf(pdf);
+  assert.ok(texto.includes('Estable'));
   assert.ok(texto.includes('Sin alertas activas.'));
   assert.ok(texto.includes('Candidato a renovar'));
 });

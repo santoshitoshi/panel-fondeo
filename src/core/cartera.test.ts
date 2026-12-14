@@ -69,7 +69,7 @@ test('ordenarCartera: riesgo, atención, ok; dentro de cada grupo por cobertura 
 // Los escenarios de PLAN son de los 4 clientes originales; el mock tiene más comercios desde D28.
 const ORIGINALES = ['c-lavadero', 'c-salon', 'c-restaurante', 'c-ganaderia'];
 
-test('mock: la cartera sale ordenada salón, restaurante (Riesgo), ganadería, lavadero (OK)', async () => {
+test('mock: la cartera sale ordenada salón, restaurante (Riesgo), ganadería, lavadero (Estable)', async () => {
   const p = crearProviders('mock');
   const hasta = p.fechaCorte();
   const rango = { desde: sumarDias(hasta, -119), hasta };
@@ -86,7 +86,7 @@ test('mock: la cartera sale ordenada salón, restaurante (Riesgo), ganadería, l
   assert.deepEqual(cartera.map((f) => [f.clienteId, f.estado]), [
     ['c-salon', 'riesgo'], ['c-restaurante', 'riesgo'], ['c-ganaderia', 'ok'], ['c-lavadero', 'ok'],
   ]);
-  // Dentro de Riesgo gana la cobertura menor (9,2x salón contra 12,0x restaurante); en OK, 4,7x ganadería contra 10,7x lavadero.
+  // Dentro de Riesgo gana la cobertura menor (9,2x salón contra 12,0x restaurante); en Estable, 4,7x ganadería contra 10,7x lavadero.
   assert.deepEqual(cartera.map((f) => f.cobertura.toFixed(1)), ['9.2', '12.0', '4.7', '10.7']);
   assert.ok(cartera[0]!.variacion30d !== null && cartera[0]!.variacion30d < -0.1); // la caída del salón se ve en la fila
 });

@@ -46,7 +46,7 @@ test('formatearCobertura: una decimal truncada con punto, para que 2.999x nunca 
 });
 
 test('etiquetaEstado', () => {
-  assert.equal(etiquetaEstado('ok'), 'OK');
+  assert.equal(etiquetaEstado('ok'), 'Estable');
   assert.equal(etiquetaEstado('atencion'), 'Atención');
   assert.equal(etiquetaEstado('riesgo'), 'Riesgo');
 });

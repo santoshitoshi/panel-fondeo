@@ -1,7 +1,7 @@
 // Elegibilidad para volver a aplicar y candidato a renovar (D31). Funciones puras.
 //
 // Puede volver a aplicar cuando pagó al menos 70% del total a pagar. Es candidato a renovar si además
-// el comercio no tiene ninguna alerta activa (estado OK, D12): llamar para ofrecerle un préstamo.
+// el comercio no tiene ninguna alerta activa (estado Estable, D12): llamar para ofrecerle un préstamo.
 // Si puede aplicar pero tiene alertas, se muestra "no recomendado" con los tipos de alerta como motivo.
 
 import type { Centavos, FechaISO, Pago, Prestamo } from '../domain/types.ts';

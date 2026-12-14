@@ -45,7 +45,7 @@ export function filaCartera({ cliente, ventas, depositos, pagos, rango }: DatosC
   };
 }
 
-/** Riesgo primero, luego Atención, luego OK; dentro de cada grupo, cobertura ascendente; desempate por id. */
+/** Riesgo primero, luego Atención, luego Estable; dentro de cada grupo, cobertura ascendente; desempate por id. */
 export function ordenarCartera(filas: readonly FilaCartera[]): FilaCartera[] {
   return [...filas].sort(
     (a, b) =>

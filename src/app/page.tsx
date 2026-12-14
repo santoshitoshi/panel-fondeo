@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { carteraDeLaPeticion } from '../ui/datos/carteraDeLaPeticion.ts';
 import { IconoRubro } from '../ui/componentes/IconoRubro.tsx';
 import { IconoEstado } from '../ui/componentes/EstadoEtiqueta.tsx';
-import { etiquetaRubro, formatearFechaLarga } from '../core/formato.ts';
+import { etiquetaEstado, etiquetaRubro, formatearFechaLarga } from '../core/formato.ts';
 import { resumirRubros, totalesCartera } from '../core/rubros.ts';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 const ESTADOS = [
   { clave: 'riesgo', etiqueta: 'Riesgo' },
   { clave: 'atencion', etiqueta: 'Atención' },
-  { clave: 'ok', etiqueta: 'OK' },
+  { clave: 'ok', etiqueta: etiquetaEstado('ok') },
 ] as const;
 
 export default async function Inicio() {
@@ -47,7 +47,7 @@ export default async function Inicio() {
                   <span className="rubro-sub">{r.comercios} comercios</span>
                 </span>
               </span>
-              <span className="barra-estados" role="img" aria-label={`${r.riesgo} en Riesgo, ${r.atencion} en Atención, ${r.ok} OK`}>
+              <span className="barra-estados" role="img" aria-label={`${r.riesgo} en Riesgo, ${r.atencion} en Atención, ${r.ok} Estable`}>
                 {ESTADOS.map(({ clave }) => r[clave] > 0 && <i key={clave} className={`segmento segmento-${clave}`} style={{ flexGrow: r[clave] }} />)}
               </span>
               <span className="conteos">

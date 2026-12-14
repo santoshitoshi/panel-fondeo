@@ -55,7 +55,7 @@ const ETIQUETAS_ALERTA: Record<Alerta['tipo'], string> = {
 };
 export const etiquetaTipoAlerta = (tipo: Alerta['tipo']): string => ETIQUETAS_ALERTA[tipo];
 
-const ETIQUETAS_ESTADO: Record<Estado, string> = { ok: 'OK', atencion: 'Atención', riesgo: 'Riesgo' };
+const ETIQUETAS_ESTADO: Record<Estado, string> = { ok: 'Estable', atencion: 'Atención', riesgo: 'Riesgo' };
 export const etiquetaEstado = (estado: Estado): string => ETIQUETAS_ESTADO[estado];
 
 export type Explicacion = { titulo: string; detalle: string[] };
