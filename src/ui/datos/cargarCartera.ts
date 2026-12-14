@@ -1,0 +1,29 @@
+// Único lugar de la UI que conoce los providers. Corre del lado del servidor (D24): las claves de
+// las APIs reales de la fase 2 viven acá y el navegador solo recibe el informe ya armado.
+// El núcleo no hace I/O (D23): esta función carga los datos y se los pasa.
+
+import type { RangoFechas } from '../../domain/types.ts';
+import { sumarDias } from '../../domain/fechas.ts';
+import { informeCartera, type InformeCartera } from '../../core/informe.ts';
+import type { DatosCliente } from '../../core/datos.ts';
+import { crearProviders } from '../../providers/index.ts';
+
+/** Historia que se carga por cliente: 119 días hacia atrás desde el corte; alcanza para los 70 de la caída de ventas (D21). */
+const DIAS_HISTORIA = 119;
+
+export async function cargarCartera(): Promise<InformeCartera> {
+  const providers = crearProviders();
+  const hasta = providers.fechaCorte();
+  const rango: RangoFechas = { desde: sumarDias(hasta, -DIAS_HISTORIA), hasta };
+  const clientes = await providers.clientes.listar();
+  const datos: DatosCliente[] = await Promise.all(
+    clientes.map(async (cliente) => {
+      const [ventas, depositos] = await Promise.all([
+        providers.ventas.ventas(cliente.id, rango),
+        providers.banco.depositos(cliente.id, rango),
+      ]);
+      return { cliente, ventas, depositos, rango };
+    }),
+  );
+  return informeCartera(datos, hasta);
+}

@@ -8,6 +8,9 @@ Especificación completa: `docs/PLAN.md`. Leerla antes de cualquier cambio.
 - `src/providers/interfaces.ts` — contratos de las fuentes externas (clientes, ventas, banco).
 - `src/providers/mock/` — datos simulados determinísticos con escenarios a propósito (ver PLAN).
 - `src/providers/index.ts` — único lugar que elige mock o real.
+- `src/core/` — lógica de negocio pura (métricas, alertas, conciliación, formato es-PR, informe).
+- `src/ui/datos/cargarCartera.ts` — único lugar de la UI que llama a `crearProviders()`. Corre en el servidor (D24).
+- `src/app/` — Next.js App Router. Páginas como componentes de servidor; formato solo vía `core/formato.ts`.
 - La lógica de negocio va en módulos puros (sin I/O) y se prueba con tests.
 
 ## Reglas
@@ -19,5 +22,6 @@ Especificación completa: `docs/PLAN.md`. Leerla antes de cualquier cambio.
 
 ## Comandos
 - Tests: `npm test`  (Node >= 22.6)
-- Tipos: `npm run typecheck`  (única dependencia: `typescript` y `@types/node`, solo dev; ver D16 en `docs/DECISIONES.md`)
+- App: `npm run dev` (desarrollo), `npm run build` y `npm start`. Next.js + React (D24, D26).
+- Tipos: `npm run typecheck`  (`typescript` y `@types/node` solo dev, D16; UI con `next`, `react`, `react-dom`, D26)
 - Decisiones: `docs/DECISIONES.md`. Registrar ahí cada decisión nueva.

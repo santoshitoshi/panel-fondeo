@@ -1,0 +1,38 @@
+/* Tokens (U11). Las curvas y duraciones son variables: nunca `transition: all`. */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-press: 140ms;
+  --dur-pop: 200ms;
+
+  --fondo: #f7f7f5;
+  --superficie: #fff;
+  --texto: #1c1c1a;
+  --texto-suave: #6b6b66;
+  --borde: #e3e3de;
+  --ok: #1f7a4d;
+  --atencion: #9a6700;
+  --riesgo: #b42318;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.pagina { max-width: 960px; margin: 0 auto; padding: 32px 24px; }
+h1 { margin: 0; font-size: 22px; }
+.corte { margin: 4px 0 24px; color: var(--texto-suave); }
+
+.clientes { margin: 0; padding: 0; list-style: none; background: var(--superficie); border: 1px solid var(--borde); border-radius: 8px; }
+.clientes li { display: grid; grid-template-columns: 1fr 140px 110px; gap: 12px; padding: 12px 16px; }
+.clientes li + li { border-top: 1px solid var(--borde); }
+.rubro { color: var(--texto-suave); text-transform: capitalize; }
+.estado { font-weight: 600; }
+.estado-ok { color: var(--ok); }
+.estado-atencion { color: var(--atencion); }
+.estado-riesgo { color: var(--riesgo); }

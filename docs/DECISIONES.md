@@ -53,7 +53,7 @@ Cada unidad termina en una comprobación concreta. No se avanza si la anterior n
 | U8 ✔ | `core/formato.ts`: centavos a texto y explicación de cada alerta. | Test del ejemplo de PLAN ("bajó 38%: $4.120 vs $6.650"). |
 | U9 ✔ | `core/cartera.ts`: fila, estado y orden (D12). | Orden esperado con los 4 clientes del mock. |
 | U10 ✔ | `core/informe.ts`: modelo de datos del informe, sin formato visual. | Informe de c-salon y de c-restaurante contiene alerta y conciliación. |
-| U11 | Decidir stack de UI (D17) y armar el esqueleto que llama solo a `crearProviders()`. | La app levanta y lista los 4 clientes. |
+| U11 ✔ | Stack de UI (D17, D24) y esqueleto que llama solo a `crearProviders()`. | La app levanta y lista los 4 clientes. |
 | U12 | Pantalla Cartera. | Se ve el orden de U9 en la app real. |
 | U13 | Detalle de cliente con gráfico y alertas. | Se abre c-salon y se ve la alerta de caída. |
 | U14 | Vista de conciliación. | Se ve el faltante de c-restaurante. |

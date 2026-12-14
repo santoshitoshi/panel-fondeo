@@ -1,0 +1,24 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cargarCartera } from './cargarCartera.ts';
+
+test('cargarCartera: arma la cartera de los 4 clientes del mock, en el orden de D12', async () => {
+  const informe = await cargarCartera();
+  assert.equal(informe.fechaCorte, '2026-12-13');
+  assert.deepEqual(informe.cartera.map((f) => f.clienteId), ['c-salon', 'c-restaurante', 'c-ganaderia', 'c-lavadero']);
+  assert.deepEqual(informe.clientes.map((c) => c.clienteId), informe.cartera.map((f) => f.clienteId));
+});
+
+test('cargarCartera: los escenarios de PLAN llegan a la UI (salón con caída, restaurante con conciliación)', async () => {
+  const { clientes } = await cargarCartera();
+  const tipos = (id: string) => clientes.find((c) => c.clienteId === id)?.alertas.map((a) => a.tipo);
+  assert.deepEqual(tipos('c-salon'), ['caida_ventas']);
+  assert.deepEqual(tipos('c-restaurante'), ['conciliacion']);
+  assert.deepEqual(tipos('c-lavadero'), []);
+  assert.deepEqual(tipos('c-ganaderia'), []);
+});
+
+test('cargarCartera: el informe sobrevive a JSON.stringify (es lo que cruza de servidor a navegador)', async () => {
+  const informe = await cargarCartera();
+  assert.deepEqual(JSON.parse(JSON.stringify(informe)), informe);
+});
