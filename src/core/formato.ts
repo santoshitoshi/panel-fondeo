@@ -5,32 +5,34 @@ import type { Centavos, FechaISO } from '../domain/types.ts';
 import type { Alerta, Estado } from './alertas.ts';
 import type { Comparacion, SemanaConciliada } from './conciliacion.ts';
 
-/** 412000 -> "$4.120"; 5 -> "$0,05". Los centavos se muestran solo si no son cero. */
+// Formato es-PR (Puerto Rico): dólares, coma de miles y punto decimal. Se arma a mano y no con Intl,
+// para que el resultado no dependa de los datos de locale de cada runtime (D25).
+const conComasDeMiles = (entero: number): string => String(entero).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+/** 412000 -> "$4,120.00"; 5 -> "$0.05". Siempre dos decimales. */
 export function formatearCentavos(monto: Centavos): string {
   if (!Number.isInteger(monto)) throw new RangeError(`el monto debe ser un entero de centavos: ${monto}`);
   const abs = Math.abs(monto);
-  const pesos = String(Math.trunc(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  const centavos = abs % 100;
-  const decimales = centavos === 0 ? '' : `,${String(centavos).padStart(2, '0')}`;
-  return `${monto < 0 ? '-' : ''}$${pesos}${decimales}`;
+  const dolares = conComasDeMiles(Math.trunc(abs / 100));
+  return `${monto < 0 ? '-' : ''}$${dolares}.${String(abs % 100).padStart(2, '0')}`;
 }
 
-/** 0,38 -> "38%". Sin signo: el texto que lo rodea dice si subió o bajó. */
+/** 0.38 -> "38%". Sin signo: el texto que lo rodea dice si subió o bajó. */
 export function formatearPorcentaje(fraccion: number): string {
   return `${Math.round(Math.abs(fraccion) * 100)}%`;
 }
 
-/** -0,38 -> "-38%", 0,5 -> "+50%". null: no había ventas previas con qué comparar. */
+/** -0.38 -> "-38%", 0.5 -> "+50%". null: no había ventas previas con qué comparar. */
 export function formatearVariacion(variacion: number | null): string {
   if (variacion === null) return 'sin base';
   const pct = Math.round(variacion * 100);
   return pct > 0 ? `+${pct}%` : pct < 0 ? `${pct}%` : '0%';
 }
 
-/** 2,999 -> "2,9x". Se trunca, no se redondea: una cobertura bajo 3x nunca debe leerse como "3,0x". */
+/** 2.999 -> "2.9x". Se trunca, no se redondea: una cobertura bajo 3x nunca debe leerse como "3.0x". */
 export function formatearCobertura(cobertura: number): string {
   const decimas = Math.floor(cobertura * 10 + 1e-9); // el epsilon cubre 5.8 * 10 = 57.99999999999999
-  return `${Math.trunc(decimas / 10)},${decimas % 10}x`;
+  return `${conComasDeMiles(Math.trunc(decimas / 10))}.${decimas % 10}x`;
 }
 
 /** '2026-11-30' -> "30/11". */
