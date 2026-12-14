@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { crearProviders } from '../providers/index.ts';
 import type { Canal, MedioPago, Venta } from '../domain/types.ts';
 import { sumarDias } from '../domain/fechas.ts';
-import { serieDiaria, variacionVentas, ventasPorPeriodo } from './metricas.ts';
+import { mejorPeorDia, mezclaMedios, serieDiaria, ticketPromedio, variacionVentas, ventasPorPeriodo } from './metricas.ts';
 
 const CORTE = '2026-12-13';
 let seq = 0;
@@ -63,5 +63,56 @@ test('mock: la caída de c-salon se ve en la variación y los sanos no caen', as
   for (const id of ['c-lavadero', 'c-restaurante', 'c-ganaderia']) {
     const x = await variacion(id);
     assert.ok(x !== null && x > -0.1 && x < 0.1, `${id}=${x}`);
+  }
+});
+
+// ---------- U4: ticket promedio, mezcla de medios, mejor y peor día ----------
+
+test('ticketPromedio: total / cantidad de ventas, redondeado a centavo, solo dentro de la ventana', () => {
+  const ventas = [v(hace(1), 1000), v(hace(2), 2000), v(hace(3), 3000), v(hace(4), 4001), v(hace(20), 999_999)];
+  assert.equal(ticketPromedio(ventas, CORTE, 10), 2500); // 10001 / 4 = 2500,25
+  assert.equal(ticketPromedio([], CORTE, 10), null);
+});
+
+test('mezclaMedios: participación de cada medio sobre el total', () => {
+  const ventas = [
+    v(hace(1), 5000, 'caja', 'efectivo'), v(hace(2), 3000, 'caja', 'tarjeta'), v(hace(3), 2000, 'web', 'online'),
+    v(hace(50), 90_000, 'caja', 'efectivo'), // fuera de la ventana
+  ];
+  assert.deepEqual(mezclaMedios(ventas, CORTE, 10), { efectivo: 0.5, tarjeta: 0.3, online: 0.2 });
+  assert.equal(mezclaMedios([], CORTE, 10), null);
+});
+
+// 14 días terminando el domingo 2026-12-13: cada día de la semana aparece exactamente 2 veces.
+test('mejorPeorDia: promedio por día de la semana contando los días sin ventas', () => {
+  const ventas = [
+    v('2026-12-07', 3000), // lunes
+    v('2026-12-08', 1000), v('2026-12-01', 500), // martes
+    v('2026-12-13', 200), // domingo
+  ];
+  const r = mejorPeorDia(ventas, CORTE, 14);
+  assert.deepEqual(r?.mejor, { dia: 1, promedio: 1500 }); // lunes: 3000 / 2
+  // Miércoles a sábado empatan en 0: gana el primero en orden lunes a domingo.
+  assert.deepEqual(r?.peor, { dia: 3, promedio: 0 });
+});
+
+test('mejorPeorDia: sin ventas no hay mejor ni peor día', () => {
+  assert.equal(mejorPeorDia([], CORTE, 14), null);
+});
+
+test('mock: mejor y peor día coinciden con el perfil semanal de cada cliente', async () => {
+  const p = crearProviders('mock');
+  const corte = p.fechaCorte();
+  const esperado: Record<string, { mejor: number; peor: number }> = {
+    'c-lavadero': { mejor: 6, peor: 1 }, // sábado / lunes
+    'c-salon': { mejor: 6, peor: 0 }, // sábado / domingo (cerrado)
+    'c-restaurante': { mejor: 6, peor: 1 },
+    'c-ganaderia': { mejor: 5, peor: 0 }, // viernes / domingo
+  };
+  for (const [id, e] of Object.entries(esperado)) {
+    const ventas = await p.ventas.ventas(id, { desde: sumarDias(corte, -89), hasta: corte });
+    const r = mejorPeorDia(ventas, corte, 90);
+    assert.equal(r?.mejor.dia, e.mejor, `${id} mejor`);
+    assert.equal(r?.peor.dia, e.peor, `${id} peor`);
   }
 });

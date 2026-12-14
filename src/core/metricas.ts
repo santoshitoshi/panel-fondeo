@@ -1,8 +1,8 @@
 // Métricas de ventas. Funciones puras: reciben las ventas de UN cliente y la fecha de corte (D2).
 // Dinero en centavos enteros. Los cocientes (variación, cobertura) son razones, no dinero.
 
-import { sumarDias } from '../domain/fechas.ts';
-import type { Centavos, FechaISO, RangoFechas, Venta } from '../domain/types.ts';
+import { diaSemana, sumarDias } from '../domain/fechas.ts';
+import type { Centavos, FechaISO, MedioPago, RangoFechas, Venta } from '../domain/types.ts';
 
 /** Los `dias` días que terminan en `corte`, ambos extremos incluidos. */
 function ultimosDias(corte: FechaISO, dias: number): RangoFechas {
@@ -49,4 +49,64 @@ export function serieDiaria(ventas: readonly Venta[], corte: FechaISO, dias: num
     if (punto) punto[venta.canal] += venta.monto;
   }
   return serie;
+}
+
+const ventasEnVentana = (ventas: readonly Venta[], corte: FechaISO, dias: number) => {
+  const rango = ultimosDias(corte, dias);
+  return ventas.filter((venta) => enRango(venta.fecha, rango));
+};
+
+/** Total / cantidad de ventas de la ventana, redondeado al centavo. Sin ventas: null. */
+export function ticketPromedio(ventas: readonly Venta[], corte: FechaISO, dias: number): Centavos | null {
+  const dentro = ventasEnVentana(ventas, corte, dias);
+  if (dentro.length === 0) return null;
+  return Math.round(dentro.reduce((suma, venta) => suma + venta.monto, 0) / dentro.length);
+}
+
+export type MezclaMedios = Record<MedioPago, number>;
+
+/** Participación (0 a 1) de cada medio de pago sobre el total de la ventana. Sin ventas: null. */
+export function mezclaMedios(ventas: readonly Venta[], corte: FechaISO, dias: number): MezclaMedios | null {
+  const montos: MezclaMedios = { efectivo: 0, tarjeta: 0, online: 0 };
+  let suma = 0;
+  for (const venta of ventasEnVentana(ventas, corte, dias)) {
+    montos[venta.medio] += venta.monto;
+    suma += venta.monto;
+  }
+  if (suma === 0) return null;
+  return { efectivo: montos.efectivo / suma, tarjeta: montos.tarjeta / suma, online: montos.online / suma };
+}
+
+/** dia: 0 = domingo ... 6 = sábado. promedio: venta de un día típico de ese día de la semana. */
+export type DiaDeSemana = { dia: number; promedio: Centavos };
+
+/**
+ * Mejor y peor día de la semana por venta promedio. El promedio divide por las veces que ese día
+ * aparece en la ventana, contando los días sin ventas (un salón cerrado los domingos promedia 0).
+ * En empate gana el primero en orden lunes a domingo. Sin ventas: null.
+ */
+export function mejorPeorDia(
+  ventas: readonly Venta[],
+  corte: FechaISO,
+  dias: number,
+): { mejor: DiaDeSemana; peor: DiaDeSemana } | null {
+  const dentro = ventasEnVentana(ventas, corte, dias);
+  if (dentro.length === 0) return null;
+  const montos = new Array<number>(7).fill(0);
+  const apariciones = new Array<number>(7).fill(0);
+  for (const venta of dentro) montos[diaSemana(venta.fecha)]! += venta.monto;
+  const { desde } = ultimosDias(corte, dias);
+  for (let i = 0; i < dias; i++) apariciones[diaSemana(sumarDias(desde, i))]! += 1;
+
+  const lunesADomingo = [1, 2, 3, 4, 5, 6, 0];
+  const promedios = lunesADomingo
+    .filter((dia) => apariciones[dia]! > 0)
+    .map((dia): DiaDeSemana => ({ dia, promedio: Math.round(montos[dia]! / apariciones[dia]!) }));
+  let mejor = promedios[0]!;
+  let peor = promedios[0]!;
+  for (const candidato of promedios) {
+    if (candidato.promedio > mejor.promedio) mejor = candidato;
+    if (candidato.promedio < peor.promedio) peor = candidato;
+  }
+  return { mejor, peor };
 }
