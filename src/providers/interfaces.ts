@@ -3,7 +3,7 @@
 // para producción se agrega una implementación real (Square, Clover, Stripe, Shopify, banco)
 // que cumpla el mismo contrato, sin tocar el resto del código.
 
-import type { Cliente, Deposito, RangoFechas, Venta } from '../domain/types.ts';
+import type { Cliente, Deposito, FechaISO, RangoFechas, Venta } from '../domain/types.ts';
 
 export interface ClientesProvider {
   listar(): Promise<Cliente[]>;
@@ -24,4 +24,7 @@ export type Providers = {
   clientes: ClientesProvider;
   ventas: VentasProvider;
   banco: BancoProvider;
+  // Último día con datos completos. La lógica de negocio la recibe por parámetro y
+  // nunca usa Date.now() (D2). El mock devuelve una fecha fija; el real devolverá "ayer".
+  fechaCorte(): FechaISO;
 };
