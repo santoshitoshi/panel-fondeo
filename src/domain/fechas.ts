@@ -19,3 +19,8 @@ export function diaSemana(fecha: FechaISO): number {
 export function lunesDeSemana(fecha: FechaISO): FechaISO {
   return sumarDias(fecha, -((diaSemana(fecha) + 6) % 7));
 }
+
+/** Días de calendario de `desde` a `hasta`; negativo si `hasta` es anterior. */
+export function diasEntre(desde: FechaISO, hasta: FechaISO): number {
+  return Math.round((aUTC(hasta).getTime() - aUTC(desde).getTime()) / 86_400_000);
+}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { diaSemana, lunesDeSemana, sumarDias } from './fechas.ts';
+import { diasEntre, diaSemana, lunesDeSemana, sumarDias } from './fechas.ts';
 
 test('sumarDias avanza y retrocede cruzando mes y año', () => {
   assert.equal(sumarDias('2026-12-13', 1), '2026-12-14');
@@ -25,4 +25,12 @@ test('lunesDeSemana devuelve el lunes de la semana lunes-domingo', () => {
   assert.equal(lunesDeSemana('2026-12-16'), '2026-12-14'); // miércoles
   assert.equal(lunesDeSemana('2026-12-13'), '2026-12-07'); // domingo pertenece a la semana que termina
   assert.equal(lunesDeSemana('2027-01-01'), '2026-12-28'); // cruza el año
+});
+
+test('diasEntre cuenta días de calendario, con signo, cruzando mes y año bisiesto', () => {
+  assert.equal(diasEntre('2026-12-07', '2026-12-13'), 6);
+  assert.equal(diasEntre('2026-12-13', '2026-12-07'), -6);
+  assert.equal(diasEntre('2026-12-13', '2026-12-13'), 0);
+  assert.equal(diasEntre('2026-12-31', '2027-01-01'), 1);
+  assert.equal(diasEntre('2028-02-28', '2028-03-01'), 2);
 });
