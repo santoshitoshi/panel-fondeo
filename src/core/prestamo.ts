@@ -53,11 +53,15 @@ export type ResumenPrestamo = {
   fechaSaldo: FechaISO | null;
 };
 
-export function resumirPrestamo(prestamo: Prestamo, pagos: readonly Pago[], corte: FechaISO): ResumenPrestamo {
-  // Los pagos posteriores al corte no cuentan: los datos de ese día todavía no están completos.
-  const hechos = pagos
+/** Pagos hasta el corte, del más viejo al más nuevo. Los posteriores no cuentan: los datos de ese día no están completos. */
+export function pagosHastaCorte(pagos: readonly Pago[], corte: FechaISO): Pago[] {
+  return pagos
     .filter((p) => p.fecha <= corte)
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id));
+}
+
+export function resumirPrestamo(prestamo: Prestamo, pagos: readonly Pago[], corte: FechaISO): ResumenPrestamo {
+  const hechos = pagosHastaCorte(pagos, corte);
   const pagado = hechos.reduce((suma, p) => suma + p.monto, 0);
   const saldado = pagado >= prestamo.totalAPagar;
   const cuotasTotales = cantidadCuotas(prestamo);
