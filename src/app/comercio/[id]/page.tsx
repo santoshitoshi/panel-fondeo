@@ -9,7 +9,8 @@ import { Conciliacion } from '../../../ui/componentes/Conciliacion.tsx';
 import { Ventas } from '../../../ui/componentes/Ventas.tsx';
 import { MediosYProducto } from '../../../ui/componentes/MediosYProducto.tsx';
 import { Prestamo } from '../../../ui/componentes/Prestamo.tsx';
-import { etiquetaEstado, etiquetaRubro, formatearFechaLarga } from '../../../core/formato.ts';
+import { EstadoBanner } from '../../../ui/componentes/EstadoBanner.tsx';
+import { etiquetaRubro, formatearFechaLarga, fraseEstado } from '../../../core/formato.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,10 +23,9 @@ export default async function Detalle({ params }: { params: Promise<{ id: string
   return (
     <main className="pagina">
       <Link href={`/rubro/${c.rubro}`} className="volver">← {etiquetaRubro(c.rubro)}</Link>
-      <h1>{c.nombre} <span className={`estado estado-${c.estado}`}>{etiquetaEstado(c.estado)}</span></h1>
-      <p className="corte">
-        {etiquetaRubro(c.rubro)} · Corte al {formatearFechaLarga(c.fechaCorte)} · <Link href={`/informe/${c.clienteId}`} className="enlace">Ver informe</Link>
-      </p>
+      <EstadoBanner estado={c.estado} frase={fraseEstado(c.alertas)} descargaHref={`/informe/${c.clienteId}/pdf`} />
+      <h1>{c.nombre}</h1>
+      <p className="corte">{etiquetaRubro(c.rubro)} · Corte al {formatearFechaLarga(c.fechaCorte)}</p>
 
       <Alertas alertas={c.alertas} />
       <Renovacion renovacion={c.renovacion} />

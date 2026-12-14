@@ -1,0 +1,53 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cargarCartera } from '../datos/cargarCartera.ts';
+import { generarInformePdf, nombreArchivoInforme } from './informePdf.ts';
+
+// Sin comprimir, pdfkit escribe el texto como cadenas hexadecimales: las juntamos para poder buscar frases.
+function textoDelPdf(pdf: Uint8Array): string {
+  const crudo = Buffer.from(pdf).toString('latin1');
+  return [...crudo.matchAll(/<([0-9a-f]+)>/g)].map((m) => Buffer.from(m[1]!, 'hex').toString('latin1')).join('');
+}
+
+const paginas = (pdf: Uint8Array) => (Buffer.from(pdf).toString('latin1').match(/\/Type \/Page\b(?!s)/g) ?? []).length;
+
+test('el PDF del restaurante es un PDF de varias páginas con su estado, su alerta y sus números', async () => {
+  const { clientes } = await cargarCartera();
+  const informe = clientes.find((c) => c.clienteId === 'c-restaurante')!;
+  const pdf = await generarInformePdf(informe, { comprimir: false });
+  assert.equal(Buffer.from(pdf.subarray(0, 5)).toString('latin1'), '%PDF-');
+  assert.ok(paginas(pdf) >= 1);
+  const texto = textoDelPdf(pdf);
+  for (const frase of [
+    'Restaurante El Coquí', 'Riesgo', 'Por diferencia en conciliación.', 'Diferencia en conciliación',
+    '$28,750.00', '10 feb 2027', 'Conciliación', 'Estimaciones', 'Renovación', 'Puede aplicar, no recomendado',
+  ]) {
+    assert.ok(texto.includes(frase), `falta "${frase}"`);
+  }
+});
+
+test('el PDF de un comercio sano dice que no tiene alertas', async () => {
+  const { clientes } = await cargarCartera();
+  const pdf = await generarInformePdf(clientes.find((c) => c.clienteId === 'c-ganaderia')!, { comprimir: false });
+  const texto = textoDelPdf(pdf);
+  assert.ok(texto.includes('Sin alertas activas.'));
+  assert.ok(texto.includes('Candidato a renovar'));
+});
+
+test('se generan los 16 informes sin error', async () => {
+  const { clientes } = await cargarCartera();
+  for (const c of clientes) {
+    const pdf = await generarInformePdf(c);
+    assert.ok(pdf.length > 2000, c.clienteId);
+  }
+});
+
+test('nombreArchivoInforme: id y fecha de corte, sin caracteres raros', () => {
+  assert.equal(nombreArchivoInforme('c-restaurante', '2026-12-13'), 'informe-c-restaurante-2026-12-13.pdf');
+});
+
+test('el pie de página no abre páginas de más: el restaurante entra en 2 páginas', async () => {
+  const { clientes } = await cargarCartera();
+  const pdf = await generarInformePdf(clientes.find((c) => c.clienteId === 'c-restaurante')!, { comprimir: false });
+  assert.equal(paginas(pdf), 2);
+});

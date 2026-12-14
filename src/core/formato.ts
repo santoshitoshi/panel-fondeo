@@ -116,3 +116,14 @@ export function nombreDia(dia: number): string {
   if (!Number.isInteger(dia) || nombre === undefined) throw new RangeError(`día de la semana inválido: ${dia}`);
   return nombre;
 }
+
+const minuscula = (texto: string): string => texto.charAt(0).toLowerCase() + texto.slice(1);
+
+/** Por qué el comercio está en su estado: nombra solo las alertas de la peor severidad, que son las que lo fijan (D12). */
+export function fraseEstado(alertas: readonly Alerta[]): string {
+  if (alertas.length === 0) return 'Sin alertas activas.';
+  const peor = alertas.some((a) => a.severidad === 'riesgo') ? 'riesgo' : 'atencion';
+  const nombres = alertas.filter((a) => a.severidad === peor).map((a) => minuscula(etiquetaTipoAlerta(a.tipo)));
+  const lista = nombres.length === 1 ? nombres[0]! : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
+  return `Por ${lista}.`;
+}

@@ -7,7 +7,7 @@ import { evaluarAlertas } from './alertas.ts';
 import type { Comparacion, SemanaConciliada } from './conciliacion.ts';
 import {
   etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, explicarAlerta, formatearFechaLarga, formatearCentavos, formatearCobertura,
-  formatearPorcentaje, formatearVariacion, nombreDia,
+  formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia,
 } from './formato.ts';
 
 test('formatearCentavos (es-PR): dólares con coma de miles, punto decimal y siempre dos decimales', () => {
@@ -155,4 +155,20 @@ test('mock: la alerta de c-salon se explica con porcentaje y los dos montos', as
 test('nombreDia: 0 es domingo y 6 sábado, como diaSemana', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(nombreDia), ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']);
   assert.throws(() => nombreDia(7), RangeError);
+});
+
+const caida: Alerta = { tipo: 'caida_ventas', severidad: 'riesgo', evidencia: { ultimos14d: 1, promedioPrevio14d: 2, variacion: -0.5 } };
+const conc: Alerta = { tipo: 'conciliacion', severidad: 'riesgo', evidencia: { semanas: [] } };
+const atrasos: Alerta = { tipo: 'pagos_atrasados', severidad: 'atencion', evidencia: { cuotasAtrasadas: 1, cuotaSemanal: 1, montoAtrasado: 1 } };
+const cobertura: Alerta = { tipo: 'cobertura_baja', severidad: 'atencion', evidencia: { cobertura: 2, ventasSemanales: 2, cuotaSemanal: 1 } };
+
+test('fraseEstado: sin alertas', () => {
+  assert.equal(fraseEstado([]), 'Sin alertas activas.');
+});
+
+test('fraseEstado: nombra las alertas que fijan el estado, no las de menor severidad', () => {
+  assert.equal(fraseEstado([caida]), 'Por caída de ventas.');
+  assert.equal(fraseEstado([caida, atrasos]), 'Por caída de ventas.'); // el estado es Riesgo: la de Atención no lo causa
+  assert.equal(fraseEstado([cobertura, atrasos]), 'Por cobertura de cuota baja y pagos atrasados.');
+  assert.equal(fraseEstado([caida, cobertura, conc]), 'Por caída de ventas y diferencia en conciliación.');
 });
