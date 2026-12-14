@@ -81,6 +81,14 @@ export function explicarAlerta(alerta: Alerta): Explicacion {
         detalle: [`${formatearCobertura(cobertura)}: ventas semanales de ${formatearCentavos(ventasSemanales)} vs cuota de ${formatearCentavos(cuotaSemanal)}`],
       };
     }
+    case 'pagos_atrasados': {
+      const { cuotasAtrasadas, cuotaSemanal, montoAtrasado } = alerta.evidencia;
+      const cuotas = cuotasAtrasadas === 1 ? '1 cuota atrasada' : `${cuotasAtrasadas} cuotas atrasadas`;
+      return {
+        titulo: 'Pagos atrasados',
+        detalle: [`${cuotas}: ${formatearCentavos(montoAtrasado)} sin pagar (cuota semanal de ${formatearCentavos(cuotaSemanal)})`],
+      };
+    }
     case 'conciliacion':
       return { titulo: 'Diferencia en conciliación', detalle: alerta.evidencia.semanas.flatMap(lineasDeSemana) };
   }

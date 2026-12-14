@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { crearProviders } from '../providers/index.ts';
-import type { Cliente, Deposito, MedioPago, Venta } from '../domain/types.ts';
+import type { Cliente, Deposito, MedioPago, Pago, Venta } from '../domain/types.ts';
 import { sumarDias } from '../domain/fechas.ts';
 import { evaluarAlertas, type Alerta } from './alertas.ts';
 
@@ -27,7 +27,7 @@ const de = <T extends Alerta['tipo']>(alertas: Alerta[], tipo: T) =>
 const conPrevio40k = (recientes: number) => [v(hace(20), 10_000), v(hace(21), 10_000), v(hace(22), 10_000), v(hace(23), 10_000), v(hace(2), recientes)];
 
 test('caída de ventas: bajo 75% del promedio previo es Riesgo, con evidencia en centavos', () => {
-  const alertas = de(evaluarAlertas(cliente(1), conPrevio40k(7_499), [], RANGO), 'caida_ventas');
+  const alertas = de(evaluarAlertas(cliente(1), conPrevio40k(7_499), [], RANGO, []), 'caida_ventas');
   assert.equal(alertas.length, 1);
   assert.equal(alertas[0]!.severidad, 'riesgo');
   assert.equal(alertas[0]!.evidencia.ultimos14d, 7_499);
@@ -36,19 +36,19 @@ test('caída de ventas: bajo 75% del promedio previo es Riesgo, con evidencia en
 });
 
 test('caída de ventas: exactamente 75% no alerta', () => {
-  assert.equal(de(evaluarAlertas(cliente(1), conPrevio40k(7_500), [], RANGO), 'caida_ventas').length, 0);
+  assert.equal(de(evaluarAlertas(cliente(1), conPrevio40k(7_500), [], RANGO, []), 'caida_ventas').length, 0);
 });
 
 test('caída de ventas: sin base previa (sin ventas, o datos que no alcanzan 70 días) no alerta', () => {
-  assert.equal(de(evaluarAlertas(cliente(1), [v(hace(2), 1)], [], RANGO), 'caida_ventas').length, 0);
+  assert.equal(de(evaluarAlertas(cliente(1), [v(hace(2), 1)], [], RANGO, []), 'caida_ventas').length, 0);
   const corto = { desde: hace(40), hasta: CORTE };
-  assert.equal(de(evaluarAlertas(cliente(1), conPrevio40k(1), [], corto), 'caida_ventas').length, 0);
+  assert.equal(de(evaluarAlertas(cliente(1), conPrevio40k(1), [], corto, []), 'caida_ventas').length, 0);
 });
 
 // ---------- Cobertura baja ----------
 // Cobertura = ventas de 28 días / 4 / cuota. Con cuota 1000: 12.000 en 28 días = 3x, 6.000 = 1,5x.
 
-const cobertura = (ventas28d: number) => de(evaluarAlertas(cliente(1000), [v(hace(1), ventas28d)], [], RANGO), 'cobertura_baja');
+const cobertura = (ventas28d: number) => de(evaluarAlertas(cliente(1000), [v(hace(1), ventas28d)], [], RANGO, []), 'cobertura_baja');
 
 test('cobertura: 3x exacto no alerta, justo debajo es Atención', () => {
   assert.equal(cobertura(12_000).length, 0);
@@ -68,7 +68,7 @@ test('cobertura: 1,5x exacto es Atención, justo debajo es Riesgo', () => {
 
 test('conciliación: una semana con faltante > 5% genera una alerta de Riesgo con la semana como evidencia', () => {
   const ventas = [v('2026-12-01', 10_000, 'efectivo')];
-  const alertas = de(evaluarAlertas(cliente(1), ventas, [dep('2026-12-07', 7_500, 'efectivo')], RANGO), 'conciliacion');
+  const alertas = de(evaluarAlertas(cliente(1), ventas, [dep('2026-12-07', 7_500, 'efectivo')], RANGO, []), 'conciliacion');
   assert.equal(alertas.length, 1);
   assert.equal(alertas[0]!.severidad, 'riesgo');
   assert.deepEqual(alertas[0]!.evidencia.semanas.map((s) => s.lunes), ['2026-11-30']);
@@ -77,13 +77,13 @@ test('conciliación: una semana con faltante > 5% genera una alerta de Riesgo co
 
 test('conciliación: depósito completo no alerta', () => {
   const ventas = [v('2026-12-01', 10_000, 'efectivo')];
-  assert.equal(de(evaluarAlertas(cliente(1), ventas, [dep('2026-12-07', 10_000, 'efectivo')], RANGO), 'conciliacion').length, 0);
+  assert.equal(de(evaluarAlertas(cliente(1), ventas, [dep('2026-12-07', 10_000, 'efectivo')], RANGO, []), 'conciliacion').length, 0);
 });
 
 test('conciliación: solo cuentan las últimas 4 semanas cerradas', () => {
   // Faltante en la semana del 11-02, que ya quedó fuera de la ventana de 4 semanas (11-09 a 11-30).
   const ventas = [v('2026-11-03', 10_000, 'efectivo')];
-  assert.equal(de(evaluarAlertas(cliente(1), ventas, [dep('2026-11-09', 1_000, 'efectivo')], RANGO), 'conciliacion').length, 0);
+  assert.equal(de(evaluarAlertas(cliente(1), ventas, [dep('2026-11-09', 1_000, 'efectivo')], RANGO, []), 'conciliacion').length, 0);
 });
 
 // ---------- Escenarios de PLAN sobre el mock ----------
@@ -94,8 +94,10 @@ async function alertasMock(id: string) {
   const rango = { desde: sumarDias(hasta, -119), hasta };
   const c = await p.clientes.obtener(id);
   assert.ok(c);
-  const [ventas, depositos] = await Promise.all([p.ventas.ventas(id, rango), p.banco.depositos(id, rango)]);
-  return evaluarAlertas(c, ventas, depositos, rango);
+  const [ventas, depositos, pagos] = await Promise.all([
+    p.ventas.ventas(id, rango), p.banco.depositos(id, rango), p.pagos.pagos(id, { desde: c.prestamo.fechaInicio, hasta }),
+  ]);
+  return evaluarAlertas(c, ventas, depositos, rango, pagos);
 }
 
 test('PLAN: c-salon tiene alerta de caída de ventas en Riesgo y ninguna otra', async () => {
@@ -117,4 +119,59 @@ test('PLAN: c-restaurante tiene diferencia de conciliación en efectivo y ningun
 test('PLAN: c-lavadero y c-ganaderia están sanos y no tienen alertas', async () => {
   assert.deepEqual(await alertasMock('c-lavadero'), []);
   assert.deepEqual(await alertasMock('c-ganaderia'), []);
+});
+
+// ---------- Pagos atrasados (D30) ----------
+// Préstamo de 11 cuotas de $1.000 desde el 2026-11-02: al corte vencieron 5.
+
+const conPrestamo = (prestamo: Cliente['prestamo']): Cliente => ({ ...cliente(1), prestamo });
+const PRESTAMO = { montoOtorgado: 900_000, totalAPagar: 1_050_000, cuotaSemanal: 100_000, fechaInicio: '2026-11-02' };
+const pagosAlDia = (n: number): Pago[] =>
+  Array.from({ length: n }, (_, i) => ({ id: `p${i}`, clienteId: 'x', fecha: sumarDias(PRESTAMO.fechaInicio, 7 * (i + 1)), monto: 100_000 }));
+const atrasos = (pagos: Pago[], prestamo = PRESTAMO) => de(evaluarAlertas(conPrestamo(prestamo), [], [], RANGO, pagos), 'pagos_atrasados');
+
+test('pagos atrasados: al día no alerta', () => {
+  assert.deepEqual(atrasos(pagosAlDia(5)), []);
+});
+
+test('pagos atrasados: 1 cuota atrasada es Atención, con la evidencia en centavos', () => {
+  const [a] = atrasos(pagosAlDia(4));
+  assert.equal(a!.severidad, 'atencion');
+  assert.deepEqual(a!.evidencia, { cuotasAtrasadas: 1, cuotaSemanal: 100_000, montoAtrasado: 100_000 });
+});
+
+test('pagos atrasados: 2 o más cuotas atrasadas son Riesgo', () => {
+  assert.equal(atrasos(pagosAlDia(3))[0]!.severidad, 'riesgo');
+  const [sinPagar] = atrasos([]);
+  assert.equal(sinPagar!.severidad, 'riesgo');
+  assert.equal(sinPagar!.evidencia.cuotasAtrasadas, 5);
+  assert.equal(sinPagar!.evidencia.montoAtrasado, 500_000);
+});
+
+test('pagos atrasados: lo atrasado nunca supera el saldo (la última cuota es por el resto)', () => {
+  const corto = { montoOtorgado: 200_000, totalAPagar: 250_000, cuotaSemanal: 100_000, fechaInicio: '2026-11-02' }; // 100.000 + 100.000 + 50.000
+  const [a] = atrasos([], corto);
+  assert.equal(a!.evidencia.cuotasAtrasadas, 3);
+  assert.equal(a!.evidencia.montoAtrasado, 250_000);
+});
+
+test('pagos atrasados: un préstamo saldado no alerta', () => {
+  const saldado = [...pagosAlDia(10), { id: 'u', clienteId: 'x', fecha: '2027-01-18', monto: 50_000 }];
+  assert.deepEqual(atrasos(saldado), []);
+});
+
+test('el orden de las alertas es caída, cobertura, conciliación, pagos atrasados', () => {
+  const alertas = evaluarAlertas(conPrestamo(PRESTAMO), conPrevio40k(7_499), [], RANGO, []);
+  assert.deepEqual(alertas.map((a) => a.tipo), ['caida_ventas', 'cobertura_baja', 'conciliacion', 'pagos_atrasados']);
+});
+
+test('mock D28: lavadero-3 tiene 1 cuota atrasada (Atención) y lavadero-4 tiene 2 (Riesgo)', async () => {
+  assert.deepEqual((await alertasMock('c-lavadero-3')).map((a) => [a.tipo, a.severidad]), [['pagos_atrasados', 'atencion']]);
+  assert.deepEqual((await alertasMock('c-lavadero-4')).map((a) => [a.tipo, a.severidad]), [['pagos_atrasados', 'riesgo']]);
+});
+
+test('mock D28: los 4 originales no tienen pagos atrasados', async () => {
+  for (const id of ['c-lavadero', 'c-salon', 'c-restaurante', 'c-ganaderia']) {
+    assert.deepEqual(de(await alertasMock(id), 'pagos_atrasados'), [], id);
+  }
 });

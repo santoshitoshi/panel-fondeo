@@ -24,8 +24,8 @@ export function estadoDe(alertas: readonly Alerta[]): Estado {
   return alertas.reduce<Estado>((peor, a) => (GRAVEDAD[a.severidad] > GRAVEDAD[peor] ? a.severidad : peor), 'ok');
 }
 
-export function filaCartera({ cliente, ventas, depositos, rango }: DatosCliente): FilaCartera {
-  const alertas = evaluarAlertas(cliente, ventas, depositos, rango);
+export function filaCartera({ cliente, ventas, depositos, pagos, rango }: DatosCliente): FilaCartera {
+  const alertas = evaluarAlertas(cliente, ventas, depositos, rango, pagos);
   return {
     clienteId: cliente.id,
     nombre: cliente.nombre,

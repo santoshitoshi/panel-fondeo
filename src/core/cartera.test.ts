@@ -17,7 +17,7 @@ const v = (fecha: string, monto: number, medio: MedioPago = 'tarjeta'): Venta =>
 const cliente = (cuotaSemanal: number): Cliente => ({
   id: 'x', nombre: 'Negocio X', rubro: 'salon', prestamo: { montoOtorgado: 0, totalAPagar: 0, cuotaSemanal, fechaInicio: '2026-06-01' },
 });
-const datos = (ventas: Venta[], cuotaSemanal: number): DatosCliente => ({ cliente: cliente(cuotaSemanal), ventas, depositos: [], rango: RANGO });
+const datos = (ventas: Venta[], cuotaSemanal: number): DatosCliente => ({ cliente: cliente(cuotaSemanal), ventas, depositos: [], pagos: [], rango: RANGO });
 
 const alertaCobertura = (severidad: 'atencion' | 'riesgo'): Alerta => ({
   tipo: 'cobertura_baja', severidad, evidencia: { cobertura: 1, ventasSemanales: 1, cuotaSemanal: 1 },
@@ -72,6 +72,7 @@ test('mock: la cartera sale ordenada salón, restaurante (Riesgo), ganadería, l
       cliente: c,
       ventas: await p.ventas.ventas(c.id, rango),
       depositos: await p.banco.depositos(c.id, rango),
+      pagos: await p.pagos.pagos(c.id, { desde: c.prestamo.fechaInicio, hasta }),
       rango,
     })),
   );

@@ -1,10 +1,11 @@
 // Motor de reglas de alertas (PLAN sección 3). Función pura. Cada alerta lleva evidencia
 // estructurada en centavos; el texto para mostrar se arma aparte en core/formato.ts (D14).
 
-import type { Centavos, Cliente, Deposito, RangoFechas, Venta } from '../domain/types.ts';
+import type { Centavos, Cliente, Deposito, Pago, RangoFechas, Venta } from '../domain/types.ts';
 import { sumarDias } from '../domain/fechas.ts';
 import { conciliar, type SemanaConciliada } from './conciliacion.ts';
 import { coberturaCuota, totalVentas, ultimosDias, ventasSemanalesPromedio } from './metricas.ts';
+import { resumirPrestamo } from './prestamo.ts';
 
 export type Severidad = 'atencion' | 'riesgo';
 
@@ -36,7 +37,14 @@ export type AlertaConciliacion = {
   evidencia: { semanas: SemanaConciliada[] };
 };
 
-export type Alerta = AlertaCaidaVentas | AlertaCoberturaBaja | AlertaConciliacion;
+export type AlertaPagosAtrasados = {
+  tipo: 'pagos_atrasados';
+  /** 1 cuota atrasada es Atención; 2 o más, Riesgo (D30). */
+  severidad: Severidad;
+  evidencia: { cuotasAtrasadas: number; cuotaSemanal: Centavos; montoAtrasado: Centavos };
+};
+
+export type Alerta = AlertaCaidaVentas | AlertaCoberturaBaja | AlertaConciliacion | AlertaPagosAtrasados;
 
 const DIAS_RECIENTES = 14;
 const DIAS_PREVIOS = 56;
@@ -44,6 +52,7 @@ const UMBRAL_CAIDA_PCT = 75; // ultimos14d < 75% del promedio previo
 const COBERTURA_ATENCION = 3;
 const COBERTURA_RIESGO = 1.5;
 const SEMANAS_CONCILIACION = 4; // D8
+const CUOTAS_ATRASADAS_RIESGO = 2; // D30
 
 function caidaDeVentas(ventas: readonly Venta[], rango: RangoFechas): AlertaCaidaVentas | null {
   const corte = rango.hasta;
@@ -88,20 +97,34 @@ function diferenciaConciliacion(
   return marcadas.length === 0 ? null : { tipo: 'conciliacion', severidad: 'riesgo', evidencia: { semanas: marcadas } };
 }
 
+function pagosAtrasados(cliente: Cliente, pagos: readonly Pago[], corte: string): AlertaPagosAtrasados | null {
+  const { cuotasAtrasadas, cuotaSemanal, saldo } = resumirPrestamo(cliente.prestamo, pagos, corte);
+  if (cuotasAtrasadas === 0) return null;
+  return {
+    tipo: 'pagos_atrasados',
+    severidad: cuotasAtrasadas >= CUOTAS_ATRASADAS_RIESGO ? 'riesgo' : 'atencion',
+    // La última cuota es por el resto: lo atrasado nunca supera lo que falta pagar.
+    evidencia: { cuotasAtrasadas, cuotaSemanal, montoAtrasado: Math.min(saldo, cuotasAtrasadas * cuotaSemanal) },
+  };
+}
+
 /**
  * Alertas activas de un cliente. `rango` es la ventana de datos cargada: `hasta` es la fecha de
- * corte (D2) y `desde` el primer día con datos. Orden: caída, cobertura, conciliación.
+ * corte (D2) y `desde` el primer día con datos. `pagos` es el historial del préstamo desde su inicio.
+ * Orden: caída, cobertura, conciliación, pagos atrasados.
  */
 export function evaluarAlertas(
   cliente: Cliente,
   ventas: readonly Venta[],
   depositos: readonly Deposito[],
   rango: RangoFechas,
+  pagos: readonly Pago[],
 ): Alerta[] {
   const candidatas = [
     caidaDeVentas(ventas, rango),
     coberturaBaja(ventas, cliente.prestamo.cuotaSemanal, rango.hasta),
     diferenciaConciliacion(ventas, depositos, rango),
+    pagosAtrasados(cliente, pagos, rango.hasta),
   ];
   return candidatas.filter((a): a is Alerta => a !== null);
 }

@@ -25,3 +25,11 @@ test('cargarCartera: el informe sobrevive a JSON.stringify (es lo que cruza de s
   const informe = await cargarCartera();
   assert.deepEqual(JSON.parse(JSON.stringify(informe)), informe);
 });
+
+test('cargarCartera: las cuotas atrasadas llegan a la UI (D30)', async () => {
+  const { cartera } = await cargarCartera();
+  const estado = (id: string) => cartera.find((f) => f.clienteId === id)?.estado;
+  assert.equal(estado('c-lavadero-3'), 'atencion');
+  assert.equal(estado('c-lavadero-4'), 'riesgo');
+  assert.equal(estado('c-lavadero'), 'ok'); // un original sigue sano
+});

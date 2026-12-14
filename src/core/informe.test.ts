@@ -16,7 +16,7 @@ const cliente: Cliente = {
 
 test('informeCliente: reúne resumen, métricas, serie, alertas y conciliación de un cliente armado a mano', () => {
   const datos: DatosCliente = {
-    cliente, ventas: [v(hace(1), 12_000), v(hace(40), 6_000)], depositos: [], rango: { desde: '2026-08-16', hasta: CORTE },
+    cliente, ventas: [v(hace(1), 12_000), v(hace(40), 6_000)], depositos: [], pagos: [], rango: { desde: '2026-08-16', hasta: CORTE },
   };
   const informe = informeCliente(datos);
   assert.equal(informe.clienteId, 'x');
@@ -46,7 +46,8 @@ async function cargarMock(): Promise<DatosCliente[]> {
   const rango = { desde: sumarDias(hasta, -119), hasta };
   return Promise.all(
     (await p.clientes.listar()).filter((c) => ORIGINALES.includes(c.id)).map(async (c) => ({
-      cliente: c, ventas: await p.ventas.ventas(c.id, rango), depositos: await p.banco.depositos(c.id, rango), rango,
+      cliente: c, ventas: await p.ventas.ventas(c.id, rango), depositos: await p.banco.depositos(c.id, rango),
+      pagos: await p.pagos.pagos(c.id, { desde: c.prestamo.fechaInicio, hasta }), rango,
     })),
   );
 }

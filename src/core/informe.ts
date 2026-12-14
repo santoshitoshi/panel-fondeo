@@ -43,9 +43,9 @@ export type InformeCartera = {
   clientes: InformeCliente[];
 };
 
-export function informeCliente({ cliente, ventas, depositos, rango }: DatosCliente): InformeCliente {
+export function informeCliente({ cliente, ventas, depositos, pagos, rango }: DatosCliente): InformeCliente {
   const corte = rango.hasta;
-  const alertas = evaluarAlertas(cliente, ventas, depositos, rango);
+  const alertas = evaluarAlertas(cliente, ventas, depositos, rango, pagos);
   return {
     clienteId: cliente.id,
     nombre: cliente.nombre,

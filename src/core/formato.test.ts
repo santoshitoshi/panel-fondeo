@@ -75,6 +75,13 @@ test('la cobertura baja se explica con la razón, las ventas semanales y la cuot
   assert.deepEqual(detalle, ['2.9x: ventas semanales de $2,999.00 vs cuota de $1,000.00']);
 });
 
+test('los pagos atrasados se explican con las cuotas y lo que falta pagar', () => {
+  const una: Alerta = { tipo: 'pagos_atrasados', severidad: 'atencion', evidencia: { cuotasAtrasadas: 1, cuotaSemanal: 100_000, montoAtrasado: 100_000 } };
+  assert.deepEqual(explicarAlerta(una), { titulo: 'Pagos atrasados', detalle: ['1 cuota atrasada: $1,000.00 sin pagar (cuota semanal de $1,000.00)'] });
+  const dos: Alerta = { tipo: 'pagos_atrasados', severidad: 'riesgo', evidencia: { cuotasAtrasadas: 2, cuotaSemanal: 45_000, montoAtrasado: 90_000 } };
+  assert.deepEqual(explicarAlerta(dos).detalle, ['2 cuotas atrasadas: $900.00 sin pagar (cuota semanal de $450.00)']);
+});
+
 const comparacion = (esperado: number, depositado: number, marcada: boolean): Comparacion => ({
   esperado, depositado, diferencia: esperado - depositado, faltante: esperado === 0 ? null : (esperado - depositado) / esperado, marcada,
 });
@@ -115,8 +122,10 @@ test('mock: la alerta de c-salon se explica con porcentaje y los dos montos', as
   const rango = { desde: sumarDias(hasta, -119), hasta };
   const cliente = await p.clientes.obtener('c-salon');
   assert.ok(cliente);
-  const [ventas, depositos] = await Promise.all([p.ventas.ventas('c-salon', rango), p.banco.depositos('c-salon', rango)]);
-  const [alerta] = evaluarAlertas(cliente, ventas, depositos, rango);
+  const [ventas, depositos, pagos] = await Promise.all([
+    p.ventas.ventas('c-salon', rango), p.banco.depositos('c-salon', rango), p.pagos.pagos('c-salon', { desde: cliente.prestamo.fechaInicio, hasta }),
+  ]);
+  const [alerta] = evaluarAlertas(cliente, ventas, depositos, rango, pagos);
   assert.ok(alerta);
   assert.match(explicarAlerta(alerta).detalle[0]!, /^bajó \d+%: \$[\d,]+\.\d{2} vs \$[\d,]+\.\d{2}$/);
 });

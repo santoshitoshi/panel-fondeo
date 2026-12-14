@@ -18,11 +18,13 @@ export async function cargarCartera(): Promise<InformeCartera> {
   const clientes = await providers.clientes.listar();
   const datos: DatosCliente[] = await Promise.all(
     clientes.map(async (cliente) => {
-      const [ventas, depositos] = await Promise.all([
+      const [ventas, depositos, pagos] = await Promise.all([
         providers.ventas.ventas(cliente.id, rango),
         providers.banco.depositos(cliente.id, rango),
+        // El saldo necesita todos los pagos desde que se otorgó el préstamo, no solo los de la ventana de ventas.
+        providers.pagos.pagos(cliente.id, { desde: cliente.prestamo.fechaInicio, hasta }),
       ]);
-      return { cliente, ventas, depositos, rango };
+      return { cliente, ventas, depositos, pagos, rango };
     }),
   );
   return informeCartera(datos, hasta);
