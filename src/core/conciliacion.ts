@@ -102,3 +102,6 @@ export function conciliar(
   };
   return { semanas: resultado, pendiente };
 }
+
+/** La semana tiene un faltante mayor al umbral en el total o en algún origen (D9). */
+export const semanaMarcada = (s: SemanaConciliada): boolean => s.total.marcada || s.efectivo.marcada || s.tarjetas.marcada;

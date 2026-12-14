@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { crearProviders } from '../providers/index.ts';
 import type { Canal, Deposito, MedioPago, Venta } from '../domain/types.ts';
 import { sumarDias } from '../domain/fechas.ts';
-import { conciliar } from './conciliacion.ts';
+import { conciliar, semanaMarcada, type SemanaConciliada } from './conciliacion.ts';
 
 let seq = 0;
 const v = (fecha: string, monto: number, medio: MedioPago = 'efectivo'): Venta => {
@@ -141,4 +141,13 @@ test('D39: un sobrante menor a $1.00 también se considera igual', () => {
   assert.equal(ef.diferencia, 0);
   const grande = conciliar([v('2026-12-01', 1_000)], [dep('2026-12-07', 1_100, 'efectivo')], RANGO, 1).semanas[0]!.efectivo;
   assert.equal(grande.diferencia, -100);
+});
+
+test('D46 semanaMarcada: marcada si el total o cualquier origen supera el umbral', () => {
+  const cmp = (marcada: boolean) => ({ esperado: 1, depositado: 1, diferencia: 0, faltante: 0, marcada });
+  const semana = (e: boolean, t: boolean, tot: boolean): SemanaConciliada => ({ lunes: '2026-11-30', efectivo: cmp(e), tarjetas: cmp(t), total: cmp(tot) });
+  assert.equal(semanaMarcada(semana(false, false, false)), false);
+  assert.equal(semanaMarcada(semana(true, false, false)), true);
+  assert.equal(semanaMarcada(semana(false, true, false)), true);
+  assert.equal(semanaMarcada(semana(false, false, true)), true);
 });

@@ -9,3 +9,21 @@ export function maximoDelEje(maximo: number): number {
   const paso = PASOS.find((m) => Math.round(m * potencia) >= maximo)!;
   return Math.round(paso * potencia);
 }
+
+type Dia = { caja: number; web: number };
+
+/** Total de cada canal en la serie, para la leyenda del gráfico. */
+export function totalesPorCanal(serie: readonly Dia[]): { caja: number; web: number } {
+  return serie.reduce((t, p) => ({ caja: t.caja + p.caja, web: t.web + p.web }), { caja: 0, web: 0 });
+}
+
+/** Promedio de caja + web de los `ventana` días que terminan en cada día, al centavo. null hasta tener la ventana completa. */
+export function promedioMovil(serie: readonly Dia[], ventana: number): (number | null)[] {
+  if (!Number.isInteger(ventana) || ventana < 1) throw new RangeError(`la ventana debe ser un entero positivo: ${ventana}`);
+  let suma = 0;
+  return serie.map((p, i) => {
+    suma += p.caja + p.web;
+    if (i >= ventana) suma -= serie[i - ventana]!.caja + serie[i - ventana]!.web;
+    return i + 1 < ventana ? null : Math.round(suma / ventana);
+  });
+}

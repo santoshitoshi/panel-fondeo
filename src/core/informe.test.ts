@@ -170,3 +170,14 @@ test('D37: en el mock, los pagos de ganadería suman lo pagado del resumen del p
   assert.equal(informe.pagos.reduce((s, x) => s + x.monto, 0), informe.estadoPrestamo.pagado);
   assert.ok(informe.pagos.length > 0);
 });
+
+test('D46: el informe trae los montos por medio de pago, que suman las ventas de 90 días', async () => {
+  for (const d of await cargarMock()) {
+    const informe = informeCliente(d);
+    const m = informe.montosMedios!;
+    assert.equal(m.efectivo + m.tarjeta + m.online, informe.ventas.d90, d.cliente.id);
+    for (const medio of ['efectivo', 'tarjeta', 'online'] as const) {
+      assert.ok(Math.abs(m[medio] / informe.ventas.d90 - informe.mezclaMedios![medio]) < 1e-12, `${d.cliente.id} ${medio}`);
+    }
+  }
+});

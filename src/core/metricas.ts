@@ -145,3 +145,11 @@ export function coberturaCuota(ventas: readonly Venta[], cuotaSemanal: Centavos,
   if (cuotaSemanal <= 0) throw new RangeError(`cuotaSemanal debe ser positiva: ${cuotaSemanal}`);
   return ventasSemanalesPromedio(ventas, corte) / cuotaSemanal;
 }
+
+/** Centavos exactos de cada medio de pago en la ventana (la mezcla en monto, no en fracción). Sin ventas: null. */
+export function montosPorMedio(ventas: readonly Venta[], corte: FechaISO, dias: number): Record<MedioPago, Centavos> | null {
+  const montos: Record<MedioPago, Centavos> = { efectivo: 0, tarjeta: 0, online: 0 };
+  const dentro = ventasEnVentana(ventas, corte, dias);
+  for (const venta of dentro) montos[venta.medio] += venta.monto;
+  return dentro.length === 0 ? null : montos;
+}

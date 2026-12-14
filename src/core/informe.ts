@@ -2,14 +2,14 @@
 // ni texto formateado ni diseño. La UI y el PDF lo muestran con core/formato.ts.
 // Es también el modelo de la pantalla de detalle de cliente (PLAN sección 2).
 
-import type { Centavos, FechaISO, Pago, Prestamo, Rubro } from '../domain/types.ts';
+import type { Centavos, FechaISO, MedioPago, Pago, Prestamo, Rubro } from '../domain/types.ts';
 import type { Alerta, Estado } from './alertas.ts';
 import { evaluarAlertas } from './alertas.ts';
 import { construirCartera, estadoDe, type FilaCartera } from './cartera.ts';
 import { conciliar, type Conciliacion } from './conciliacion.ts';
 import type { DatosCliente } from './datos.ts';
 import {
-  coberturaCuota, mejorPeorDia, mezclaMedios, productoMasVendido, serieDiaria, ticketPromedio, variacionVentas, ventasPorPeriodo,
+  coberturaCuota, mejorPeorDia, mezclaMedios, montosPorMedio, productoMasVendido, serieDiaria, ticketPromedio, variacionVentas, ventasPorPeriodo,
   type DiaDeSemana, type MezclaMedios, type ProductoTop, type PuntoDiario, type VentasPorPeriodo,
 } from './metricas.ts';
 import { pagosHastaCorte, resumirPrestamo, type ResumenPrestamo } from './prestamo.ts';
@@ -32,6 +32,8 @@ export type InformeCliente = {
   cobertura: number;
   ticketPromedio: Centavos | null;
   mezclaMedios: MezclaMedios | null;
+  /** Centavos de cada medio de pago en 90 días; suman `ventas.d90` (D46). */
+  montosMedios: Record<MedioPago, Centavos> | null;
   mejorPeorDia: { mejor: DiaDeSemana; peor: DiaDeSemana } | null;
   /** Ventas diarias por canal de los últimos 90 días, del más viejo al corte. */
   serie: PuntoDiario[];
@@ -71,6 +73,7 @@ export function informeCliente({ cliente, ventas, depositos, pagos, rango }: Dat
     cobertura: coberturaCuota(ventas, cliente.prestamo.cuotaSemanal, corte),
     ticketPromedio: ticketPromedio(ventas, corte, DIAS_DETALLE),
     mezclaMedios: mezclaMedios(ventas, corte, DIAS_DETALLE),
+    montosMedios: montosPorMedio(ventas, corte, DIAS_DETALLE),
     mejorPeorDia: mejorPeorDia(ventas, corte, DIAS_DETALLE),
     serie: serieDiaria(ventas, corte, DIAS_DETALLE),
     alertas,

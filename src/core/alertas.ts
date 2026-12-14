@@ -3,7 +3,7 @@
 
 import type { Centavos, Cliente, Deposito, Pago, RangoFechas, Venta } from '../domain/types.ts';
 import { sumarDias } from '../domain/fechas.ts';
-import { conciliar, type SemanaConciliada } from './conciliacion.ts';
+import { conciliar, semanaMarcada, type SemanaConciliada } from './conciliacion.ts';
 import { coberturaCuota, totalVentas, ultimosDias, ventasSemanalesPromedio } from './metricas.ts';
 import { resumirPrestamo } from './prestamo.ts';
 
@@ -100,7 +100,7 @@ function diferenciaConciliacion(
   rango: RangoFechas,
 ): AlertaConciliacion | null {
   const { semanas } = conciliar(ventas, depositos, rango, SEMANAS_CONCILIACION);
-  const marcadas = semanas.filter((s) => s.total.marcada || s.efectivo.marcada || s.tarjetas.marcada);
+  const marcadas = semanas.filter(semanaMarcada);
   return marcadas.length === 0 ? null : { tipo: 'conciliacion', severidad: 'riesgo', evidencia: { semanas: marcadas } };
 }
 

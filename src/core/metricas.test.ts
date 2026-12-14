@@ -4,7 +4,7 @@ import { crearProviders } from '../providers/index.ts';
 import type { Canal, MedioPago, Venta } from '../domain/types.ts';
 import { sumarDias } from '../domain/fechas.ts';
 import {
-  coberturaCuota, mejorPeorDia, mezclaMedios, productoMasVendido, serieDiaria, ticketPromedio, variacionVentas, ventasPorPeriodo,
+  coberturaCuota, mejorPeorDia, mezclaMedios, montosPorMedio, productoMasVendido, serieDiaria, ticketPromedio, variacionVentas, ventasPorPeriodo,
 } from './metricas.ts';
 
 const CORTE = '2026-12-13';
@@ -184,4 +184,15 @@ test('mock D28: cada comercio tiene un producto más vendido y los comercios de 
     tops.set(c.rubro, (tops.get(c.rubro) ?? new Set()).add(top.producto));
   }
   for (const [rubro, productos] of tops) assert.ok(productos.size > 1, rubro);
+});
+
+test('D46 montosPorMedio: centavos exactos de cada medio en la ventana; sin ventas: null', () => {
+  const ventas = [
+    v(hace(1), 5001, 'caja', 'efectivo'), v(hace(2), 3000, 'caja', 'tarjeta'), v(hace(3), 1999, 'web', 'online'), v(hace(4), 1, 'caja', 'efectivo'),
+    v(hace(50), 90_000, 'caja', 'efectivo'), // fuera de la ventana
+  ];
+  const montos = montosPorMedio(ventas, CORTE, 10)!;
+  assert.deepEqual(montos, { efectivo: 5002, tarjeta: 3000, online: 1999 });
+  assert.equal(montos.efectivo + montos.tarjeta + montos.online, 10_001); // suma exacta, sin redondeo
+  assert.equal(montosPorMedio([], CORTE, 10), null);
 });
