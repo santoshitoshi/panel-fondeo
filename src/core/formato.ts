@@ -107,3 +107,12 @@ export function explicarAlerta(alerta: Alerta): Explicacion {
       return { titulo: etiquetaTipoAlerta('conciliacion'), detalle: alerta.evidencia.semanas.flatMap(lineasDeSemana) };
   }
 }
+
+const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+/** Día de la semana como lo da `diaSemana`: 0 = domingo. */
+export function nombreDia(dia: number): string {
+  const nombre = DIAS[dia];
+  if (!Number.isInteger(dia) || nombre === undefined) throw new RangeError(`día de la semana inválido: ${dia}`);
+  return nombre;
+}

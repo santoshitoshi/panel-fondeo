@@ -7,7 +7,7 @@ import { evaluarAlertas } from './alertas.ts';
 import type { Comparacion, SemanaConciliada } from './conciliacion.ts';
 import {
   etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, explicarAlerta, formatearFechaLarga, formatearCentavos, formatearCobertura,
-  formatearPorcentaje, formatearVariacion,
+  formatearPorcentaje, formatearVariacion, nombreDia,
 } from './formato.ts';
 
 test('formatearCentavos (es-PR): dólares con coma de miles, punto decimal y siempre dos decimales', () => {
@@ -150,4 +150,9 @@ test('mock: la alerta de c-salon se explica con porcentaje y los dos montos', as
   const [alerta] = evaluarAlertas(cliente, ventas, depositos, rango, pagos);
   assert.ok(alerta);
   assert.match(explicarAlerta(alerta).detalle[0]!, /^bajó \d+%: \$[\d,]+\.\d{2} vs \$[\d,]+\.\d{2}$/);
+});
+
+test('nombreDia: 0 es domingo y 6 sábado, como diaSemana', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(nombreDia), ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']);
+  assert.throws(() => nombreDia(7), RangeError);
 });

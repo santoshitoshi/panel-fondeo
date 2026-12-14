@@ -156,3 +156,17 @@ test('mock: todos los informes traen producto más vendido y proyección', async
     assert.equal(informe.proyeccion.historial.length, 8, d.cliente.id);
   }
 });
+
+test('D37: el informe trae los pagos hasta el corte, del más viejo al más nuevo', () => {
+  const p = (id: string, fecha: string, monto: number) => ({ id, clienteId: 'x', fecha, monto });
+  const pagos = [p('b', '2026-12-07', 100), p('a', '2026-11-30', 100), p('futuro', '2026-12-14', 100)];
+  const informe = informeCliente({ cliente, ventas: [], depositos: [], pagos, rango: { desde: '2026-08-16', hasta: CORTE } });
+  assert.deepEqual(informe.pagos.map((x) => x.id), ['a', 'b']);
+});
+
+test('D37: en el mock, los pagos de ganadería suman lo pagado del resumen del préstamo', async () => {
+  const d = (await cargarMock()).find((x) => x.cliente.id === 'c-ganaderia')!;
+  const informe = informeCliente(d);
+  assert.equal(informe.pagos.reduce((s, x) => s + x.monto, 0), informe.estadoPrestamo.pagado);
+  assert.ok(informe.pagos.length > 0);
+});

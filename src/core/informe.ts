@@ -2,7 +2,7 @@
 // ni texto formateado ni diseño. La UI y el PDF lo muestran con core/formato.ts.
 // Es también el modelo de la pantalla de detalle de cliente (PLAN sección 2).
 
-import type { Centavos, FechaISO, Prestamo, Rubro } from '../domain/types.ts';
+import type { Centavos, FechaISO, Pago, Prestamo, Rubro } from '../domain/types.ts';
 import type { Alerta, Estado } from './alertas.ts';
 import { evaluarAlertas } from './alertas.ts';
 import { construirCartera, estadoDe, type FilaCartera } from './cartera.ts';
@@ -12,7 +12,7 @@ import {
   coberturaCuota, mejorPeorDia, mezclaMedios, productoMasVendido, serieDiaria, ticketPromedio, variacionVentas, ventasPorPeriodo,
   type DiaDeSemana, type MezclaMedios, type ProductoTop, type PuntoDiario, type VentasPorPeriodo,
 } from './metricas.ts';
-import { resumirPrestamo, type ResumenPrestamo } from './prestamo.ts';
+import { pagosHastaCorte, resumirPrestamo, type ResumenPrestamo } from './prestamo.ts';
 import { proyectar, type Proyeccion } from './proyeccion.ts';
 import { evaluarRenovacion, type Renovacion } from './renovacion.ts';
 
@@ -39,6 +39,8 @@ export type InformeCliente = {
   conciliacion: Conciliacion;
   /** Cuotas, saldo, próximo pago y fecha de saldo (D29). `prestamo` es el contrato; esto es cómo va. */
   estadoPrestamo: ResumenPrestamo;
+  /** Pagos del préstamo hasta el corte, del más viejo al más nuevo (D37). */
+  pagos: Pago[];
   /** Cuándo puede volver a aplicar y si es candidato a renovar (D31). */
   renovacion: Renovacion;
   /** null si los datos no cubren 4 semanas completas (D32). */
@@ -74,6 +76,7 @@ export function informeCliente({ cliente, ventas, depositos, pagos, rango }: Dat
     alertas,
     conciliacion: conciliar(ventas, depositos, rango, SEMANAS_CONCILIACION),
     estadoPrestamo: resumirPrestamo(cliente.prestamo, pagos, corte),
+    pagos: pagosHastaCorte(pagos, corte),
     renovacion: evaluarRenovacion(cliente.prestamo, pagos, alertas, corte),
     proyeccion: proyectar(ventas, cliente.prestamo.cuotaSemanal, rango),
     productoTop: productoMasVendido(ventas, corte, DIAS_DETALLE),

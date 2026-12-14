@@ -32,7 +32,7 @@ export default async function PaginaRubro({ params, searchParams }: Props) {
         {comercios.map((c) => (
           <li key={c.clienteId} className="tarjeta" data-id={c.clienteId}>
             <span className="tarjeta-cabeza">
-              <span className="tarjeta-titulo">{c.nombre}</span>
+              <Link href={`/comercio/${c.clienteId}`} className="tarjeta-titulo enlace-tarjeta">{c.nombre}</Link>
               <span className={`estado estado-${c.estado}`}>{etiquetaEstado(c.estado)}</span>
             </span>
             <dl className="datos">
