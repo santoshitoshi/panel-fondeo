@@ -9,9 +9,12 @@ import { construirCartera, estadoDe, type FilaCartera } from './cartera.ts';
 import { conciliar, type Conciliacion } from './conciliacion.ts';
 import type { DatosCliente } from './datos.ts';
 import {
-  coberturaCuota, mejorPeorDia, mezclaMedios, serieDiaria, ticketPromedio, variacionVentas, ventasPorPeriodo,
-  type DiaDeSemana, type MezclaMedios, type PuntoDiario, type VentasPorPeriodo,
+  coberturaCuota, mejorPeorDia, mezclaMedios, productoMasVendido, serieDiaria, ticketPromedio, variacionVentas, ventasPorPeriodo,
+  type DiaDeSemana, type MezclaMedios, type ProductoTop, type PuntoDiario, type VentasPorPeriodo,
 } from './metricas.ts';
+import { resumirPrestamo, type ResumenPrestamo } from './prestamo.ts';
+import { proyectar, type Proyeccion } from './proyeccion.ts';
+import { evaluarRenovacion, type Renovacion } from './renovacion.ts';
 
 /** Ventana del gráfico y de las métricas de mezcla, ticket y día de la semana (D19). */
 const DIAS_DETALLE = 90;
@@ -34,6 +37,14 @@ export type InformeCliente = {
   serie: PuntoDiario[];
   alertas: Alerta[];
   conciliacion: Conciliacion;
+  /** Cuotas, saldo, próximo pago y fecha de saldo (D29). `prestamo` es el contrato; esto es cómo va. */
+  estadoPrestamo: ResumenPrestamo;
+  /** Cuándo puede volver a aplicar y si es candidato a renovar (D31). */
+  renovacion: Renovacion;
+  /** null si los datos no cubren 4 semanas completas (D32). */
+  proyeccion: Proyeccion | null;
+  /** Producto o servicio con más monto vendido en 90 días (D33). */
+  productoTop: ProductoTop | null;
 };
 
 export type InformeCartera = {
@@ -62,6 +73,10 @@ export function informeCliente({ cliente, ventas, depositos, pagos, rango }: Dat
     serie: serieDiaria(ventas, corte, DIAS_DETALLE),
     alertas,
     conciliacion: conciliar(ventas, depositos, rango, SEMANAS_CONCILIACION),
+    estadoPrestamo: resumirPrestamo(cliente.prestamo, pagos, corte),
+    renovacion: evaluarRenovacion(cliente.prestamo, pagos, alertas, corte),
+    proyeccion: proyectar(ventas, cliente.prestamo.cuotaSemanal, rango),
+    productoTop: productoMasVendido(ventas, corte, DIAS_DETALLE),
   };
 }
 

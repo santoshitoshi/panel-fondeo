@@ -26,6 +26,15 @@ test('cargarCartera: el informe sobrevive a JSON.stringify (es lo que cruza de s
   assert.deepEqual(JSON.parse(JSON.stringify(informe)), informe);
 });
 
+test('cargarCartera: el informe de cada comercio trae préstamo, renovación y proyección (D34)', async () => {
+  const { clientes } = await cargarCartera();
+  const de = (id: string) => clientes.find((c) => c.clienteId === id)!;
+  assert.equal(de('c-ganaderia').renovacion.candidato, true);
+  assert.equal(de('c-ganaderia-4').estadoPrestamo.saldado, true);
+  assert.equal(de('c-lavadero-4').estadoPrestamo.cuotasAtrasadas, 2);
+  assert.ok(clientes.every((c) => c.proyeccion !== null && c.productoTop !== null));
+});
+
 test('cargarCartera: las cuotas atrasadas llegan a la UI (D30)', async () => {
   const { cartera } = await cargarCartera();
   const estado = (id: string) => cartera.find((f) => f.clienteId === id)?.estado;

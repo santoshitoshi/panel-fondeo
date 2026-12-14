@@ -40,12 +40,12 @@ test('informeCliente: reúne resumen, métricas, serie, alertas y conciliación 
 
 // Los escenarios de PLAN son de los 4 clientes originales; el mock tiene más comercios desde D28.
 const ORIGINALES = ['c-lavadero', 'c-salon', 'c-restaurante', 'c-ganaderia'];
-async function cargarMock(): Promise<DatosCliente[]> {
+async function cargarMock(todos = false): Promise<DatosCliente[]> {
   const p = crearProviders('mock');
   const hasta = p.fechaCorte();
   const rango = { desde: sumarDias(hasta, -119), hasta };
   return Promise.all(
-    (await p.clientes.listar()).filter((c) => ORIGINALES.includes(c.id)).map(async (c) => ({
+    (await p.clientes.listar()).filter((c) => todos || ORIGINALES.includes(c.id)).map(async (c) => ({
       cliente: c, ventas: await p.ventas.ventas(c.id, rango), depositos: await p.banco.depositos(c.id, rango),
       pagos: await p.pagos.pagos(c.id, { desde: c.prestamo.fechaInicio, hasta }), rango,
     })),
@@ -104,4 +104,55 @@ test('informeCartera: la cartera ordenada y un informe por cliente en el mismo o
 test('informeCartera: si algún cliente tiene otra fecha de corte es un error, no un informe mezclado', async () => {
   const [primero] = await cargarMock();
   assert.throws(() => informeCartera([primero!], '2026-12-12'), RangeError);
+});
+
+// ---------- Préstamo, renovación, proyección y producto (D34) ----------
+
+test('informeCliente: suma el estado del préstamo, la renovación, la proyección y el producto más vendido', () => {
+  const prestamo = { montoOtorgado: 900_000, totalAPagar: 1_050_000, cuotaSemanal: 100_000, fechaInicio: '2026-11-02' };
+  const pagos = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, clienteId: 'x', fecha: sumarDias('2026-11-02', 7 * (i + 1)), monto: 100_000 }));
+  const datos: DatosCliente = {
+    cliente: { ...cliente, prestamo }, ventas: [{ ...v(hace(1), 12_000), producto: 'Corte' }, v(hace(40), 6_000)],
+    depositos: [], pagos, rango: { desde: '2026-08-16', hasta: CORTE },
+  };
+  const informe = informeCliente(datos);
+  assert.deepEqual(informe.prestamo, prestamo); // el préstamo original sigue donde estaba
+  assert.equal(informe.estadoPrestamo.saldo, 550_000);
+  assert.equal(informe.estadoPrestamo.proximoPago, '2026-12-14');
+  assert.equal(informe.estadoPrestamo.fechaSaldo, '2027-01-18');
+  assert.equal(informe.renovacion.yaElegible, false);
+  assert.equal(informe.renovacion.fechaElegible, '2026-12-28');
+  assert.equal(informe.proyeccion?.ventasSemanales.central, 4_800); // 4 · 12.000 / 10
+  assert.equal(informe.proyeccion?.historial.length, 8);
+  assert.deepEqual(informe.productoTop, { producto: 'Corte', monto: 12_000, participacion: 12_000 / 18_000 });
+});
+
+test('informeCliente: sin cuotas atrasadas y con alertas, la renovación dice por qué no se recomienda', async () => {
+  const lavadero4 = (await cargarMock(true)).find((d) => d.cliente.id === 'c-lavadero-4')!;
+  const informe = informeCliente(lavadero4);
+  assert.equal(informe.estado, 'riesgo');
+  assert.deepEqual(informe.alertas.map((a) => a.tipo), ['pagos_atrasados']);
+  assert.equal(informe.estadoPrestamo.cuotasAtrasadas, 2);
+  assert.equal(informe.renovacion.candidato, false);
+});
+
+test('PLAN D31: la ganadería sana es candidata a renovar; el restaurante puede aplicar pero no es candidato', async () => {
+  const datos = await cargarMock();
+  const ganaderia = informeCliente(datos.find((d) => d.cliente.id === 'c-ganaderia')!);
+  assert.equal(ganaderia.renovacion.candidato, true);
+  assert.equal(ganaderia.estadoPrestamo.cuotasAtrasadas, 0);
+  assert.equal(ganaderia.estadoPrestamo.saldado, false);
+  const restaurante = informeCliente(datos.find((d) => d.cliente.id === 'c-restaurante')!);
+  assert.equal(restaurante.renovacion.yaElegible, true);
+  assert.equal(restaurante.renovacion.candidato, false);
+  assert.deepEqual(restaurante.renovacion.motivos, ['conciliacion']);
+});
+
+test('mock: todos los informes traen producto más vendido y proyección', async () => {
+  for (const d of await cargarMock(true)) {
+    const informe = informeCliente(d);
+    assert.ok(informe.productoTop, d.cliente.id);
+    assert.ok(informe.proyeccion, d.cliente.id);
+    assert.equal(informe.proyeccion.historial.length, 8, d.cliente.id);
+  }
 });
