@@ -6,7 +6,7 @@ import type { Alerta } from './alertas.ts';
 import { evaluarAlertas } from './alertas.ts';
 import type { Comparacion, SemanaConciliada } from './conciliacion.ts';
 import {
-  etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, explicarAlerta, formatearFechaLarga, formatearCentavos, formatearCobertura, formatearFecha,
+  etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, explicarAlerta, formatearFechaLarga, formatearCentavos, formatearCobertura,
   formatearPorcentaje, formatearVariacion,
 } from './formato.ts';
 
@@ -45,9 +45,7 @@ test('formatearCobertura: una decimal truncada con punto, para que 2.999x nunca 
   assert.equal(formatearCobertura(0), '0.0x');
 });
 
-test('formatearFecha y etiquetaEstado', () => {
-  assert.equal(formatearFecha('2026-11-30'), '30/11');
-  assert.equal(formatearFecha('2026-01-05'), '05/01');
+test('etiquetaEstado', () => {
   assert.equal(etiquetaEstado('ok'), 'OK');
   assert.equal(etiquetaEstado('atencion'), 'Atención');
   assert.equal(etiquetaEstado('riesgo'), 'Riesgo');
@@ -126,9 +124,9 @@ test('la conciliación dice qué origen falló, semana por semana (D9)', () => {
   const { titulo, detalle } = explicarAlerta(alerta);
   assert.equal(titulo, 'Diferencia en conciliación');
   assert.deepEqual(detalle, [
-    'Semana del 30/11, efectivo: depositó $7,500.00 de $10,000.00 esperado (faltó $2,500.00, 25%)',
-    'Semana del 07/12, efectivo: depositó $8,000.00 de $10,000.00 esperado (faltó $2,000.00, 20%)',
-    'Semana del 07/12, tarjetas: depositó $9,000.00 de $10,000.00 esperado (faltó $1,000.00, 10%)',
+    'Semana del 30 nov 2026, efectivo: depositó $7,500.00 de $10,000.00 esperado (faltó $2,500.00, 25%)',
+    'Semana del 7 dic 2026, efectivo: depositó $8,000.00 de $10,000.00 esperado (faltó $2,000.00, 20%)',
+    'Semana del 7 dic 2026, tarjetas: depositó $9,000.00 de $10,000.00 esperado (faltó $1,000.00, 10%)',
   ]);
 });
 
@@ -137,7 +135,7 @@ test('si solo el total está marcado, la línea habla del total', () => {
     tipo: 'conciliacion', severidad: 'riesgo',
     evidencia: { semanas: [semana('2026-11-30', comparacion(1_000_000, 960_000, false), comparacion(1_000_000, 940_000, false), comparacion(2_000_000, 1_900_000, true))] },
   };
-  assert.deepEqual(explicarAlerta(alerta).detalle, ['Semana del 30/11, total: depositó $19,000.00 de $20,000.00 esperado (faltó $1,000.00, 5%)']);
+  assert.deepEqual(explicarAlerta(alerta).detalle, ['Semana del 30 nov 2026, total: depositó $19,000.00 de $20,000.00 esperado (faltó $1,000.00, 5%)']);
 });
 
 test('mock: la alerta de c-salon se explica con porcentaje y los dos montos', async () => {

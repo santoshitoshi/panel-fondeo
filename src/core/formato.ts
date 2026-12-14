@@ -35,11 +35,6 @@ export function formatearCobertura(cobertura: number): string {
   return `${conComasDeMiles(Math.trunc(decimas / 10))}.${decimas % 10}x`;
 }
 
-/** '2026-11-30' -> "30/11". */
-export function formatearFecha(fecha: FechaISO): string {
-  const [, mes, dia] = fecha.split('-');
-  return `${dia}/${mes}`;
-}
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
@@ -68,7 +63,7 @@ export type Explicacion = { titulo: string; detalle: string[] };
 function lineaConciliacion(lunes: FechaISO, origen: string, c: Comparacion): string {
   const pct = c.faltante === null ? '' : `, ${formatearPorcentaje(c.faltante)}`;
   return (
-    `Semana del ${formatearFecha(lunes)}, ${origen}: depositó ${formatearCentavos(c.depositado)} ` +
+    `Semana del ${formatearFechaLarga(lunes)}, ${origen}: depositó ${formatearCentavos(c.depositado)} ` +
     `de ${formatearCentavos(c.esperado)} esperado (faltó ${formatearCentavos(c.diferencia)}${pct})`
   );
 }
