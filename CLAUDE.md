@@ -18,4 +18,6 @@ Especificación completa: `docs/PLAN.md`. Leerla antes de cualquier cambio.
 - Commits chicos, uno por unidad verificable.
 
 ## Comandos
-- Tests: `npm test`  (Node >= 22.6, sin dependencias por ahora)
+- Tests: `npm test`  (Node >= 22.6)
+- Tipos: `npm run typecheck`  (única dependencia: `typescript` y `@types/node`, solo dev; ver D16 en `docs/DECISIONES.md`)
+- Decisiones: `docs/DECISIONES.md`. Registrar ahí cada decisión nueva.
