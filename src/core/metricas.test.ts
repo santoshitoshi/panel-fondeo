@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { crearProviders } from '../providers/index.ts';
 import type { Canal, MedioPago, Venta } from '../domain/types.ts';
 import { sumarDias } from '../domain/fechas.ts';
-import { mejorPeorDia, mezclaMedios, serieDiaria, ticketPromedio, variacionVentas, ventasPorPeriodo } from './metricas.ts';
+import { coberturaCuota, mejorPeorDia, mezclaMedios, serieDiaria, ticketPromedio, variacionVentas, ventasPorPeriodo } from './metricas.ts';
 
 const CORTE = '2026-12-13';
 let seq = 0;
@@ -114,5 +114,39 @@ test('mock: mejor y peor día coinciden con el perfil semanal de cada cliente', 
     const r = mejorPeorDia(ventas, corte, 90);
     assert.equal(r?.mejor.dia, e.mejor, `${id} mejor`);
     assert.equal(r?.peor.dia, e.peor, `${id} peor`);
+  }
+});
+
+// ---------- U5: cobertura de cuota ----------
+
+test('coberturaCuota: ventas semanales promedio de las últimas 4 semanas / cuota semanal', () => {
+  const cuota = 1000;
+  // 12.000 en 28 días = 3.000 por semana = 3x exacto.
+  const en3x = [v(hace(0), 4000), v(hace(14), 5000), v(hace(27), 3000)];
+  assert.equal(coberturaCuota(en3x, cuota, CORTE), 3);
+  // 6.000 en 28 días = 1.500 por semana = 1,5x exacto.
+  const en15x = [v(hace(5), 2000), v(hace(27), 4000)];
+  assert.equal(coberturaCuota(en15x, cuota, CORTE), 1.5);
+});
+
+test('coberturaCuota: el día 29 hacia atrás y los días posteriores al corte no cuentan', () => {
+  const ventas = [v(hace(3), 4000), v(hace(28), 900_000), v(sumarDias(CORTE, 1), 900_000)];
+  assert.equal(coberturaCuota(ventas, 1000, CORTE), 1); // 4.000 / 4 semanas = 1.000 por semana
+});
+
+test('coberturaCuota: sin ventas es 0 y una cuota que no es positiva es un error', () => {
+  assert.equal(coberturaCuota([], 1000, CORTE), 0);
+  assert.throws(() => coberturaCuota([], 0, CORTE), RangeError);
+});
+
+test('mock: cobertura de cada cliente (10,7x / 9,2x / 12,0x / 4,7x)', async () => {
+  const p = crearProviders('mock');
+  const corte = p.fechaCorte();
+  const esperado: Record<string, string> = {
+    'c-lavadero': '10.7', 'c-salon': '9.2', 'c-restaurante': '12.0', 'c-ganaderia': '4.7',
+  };
+  for (const c of await p.clientes.listar()) {
+    const ventas = await p.ventas.ventas(c.id, { desde: sumarDias(corte, -27), hasta: corte });
+    assert.equal(coberturaCuota(ventas, c.prestamo.cuotaSemanal, corte).toFixed(1), esperado[c.id], c.id);
   }
 });

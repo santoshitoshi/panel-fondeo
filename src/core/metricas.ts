@@ -110,3 +110,16 @@ export function mejorPeorDia(
   }
   return { mejor, peor };
 }
+
+const SEMANAS_COBERTURA = 4;
+
+/**
+ * Cobertura de cuota = ventas semanales promedio de las últimas 4 semanas (28 días) / cuota semanal.
+ * Es una razón: 3 significa que vende 3 veces la cuota. Las alertas (3x Atención, 1,5x Riesgo)
+ * viven en core/alertas.ts, no acá.
+ */
+export function coberturaCuota(ventas: readonly Venta[], cuotaSemanal: Centavos, corte: FechaISO): number {
+  if (cuotaSemanal <= 0) throw new RangeError(`cuotaSemanal debe ser positiva: ${cuotaSemanal}`);
+  const ventasSemanales = total(ventas, ultimosDias(corte, SEMANAS_COBERTURA * 7)) / SEMANAS_COBERTURA;
+  return ventasSemanales / cuotaSemanal;
+}
