@@ -70,8 +70,8 @@ Cada unidad termina en una comprobación concreta. No se avanza si la anterior n
 | U15 ✔ | `core/proyeccion.ts` (D32). | Pesos 4-3-2-1 y banda de 8 semanas a mano. |
 | U16 ✔ | Producto más vendido, rubros, orden de comercios y etiquetas (D33). | Conteos por rubro y los tres órdenes con el mock. |
 | U17 ✔ | `InformeCliente` y `FilaCartera` extendidos; `cargarCartera` carga los pagos (D34). | Los 16 informes sobreviven a JSON. |
-| U18 | Pantalla de Inicio: tarjetas por rubro. | Se ven 4 rubros alfabéticos con sus conteos. |
-| U19 | Pantalla de Rubro: tarjetas por comercio y botón de orden. | Se ven los tres órdenes en los lavaderos. |
+| U18 ✔ | Pantalla de Inicio: tarjetas por rubro. | Se ven 4 rubros alfabéticos con sus conteos. |
+| U19 ✔ | Pantalla de Rubro: tarjetas por comercio y botón de orden. | Se ven los tres órdenes en los lavaderos. |
 | U20 | Detalle del comercio, parte 1: métricas, gráfico, mezcla de medios, producto, préstamo y pagos. | Se abre c-ganaderia y se ve el saldo y la fecha de saldo. |
 | U21 | Detalle del comercio, parte 2: estimaciones, renovación, alertas y conciliación. | Se ve el candidato a renovar y el faltante de c-restaurante. |
 | U22 | Informe y exportación a PDF. | Se genera el PDF y se abre. |

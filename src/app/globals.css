@@ -28,11 +28,40 @@ body {
 h1 { margin: 0; font-size: 22px; }
 .corte { margin: 4px 0 24px; color: var(--texto-suave); }
 
-.clientes { margin: 0; padding: 0; list-style: none; background: var(--superficie); border: 1px solid var(--borde); border-radius: 8px; }
-.clientes li { display: grid; grid-template-columns: 1fr 140px 110px; gap: 12px; padding: 12px 16px; }
-.clientes li + li { border-top: 1px solid var(--borde); }
-.rubro { color: var(--texto-suave); text-transform: capitalize; }
 .estado { font-weight: 600; }
 .estado-ok { color: var(--ok); }
 .estado-atencion { color: var(--atencion); }
 .estado-riesgo { color: var(--riesgo); }
+
+a { color: inherit; text-decoration: none; }
+.volver { display: inline-block; margin-bottom: 12px; color: var(--texto-suave); }
+.volver:hover { color: var(--texto); }
+
+.tarjetas { margin: 0; padding: 0; list-style: none; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.tarjeta {
+  display: flex; flex-direction: column; gap: 10px; padding: 16px;
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: 8px;
+  transition: transform var(--dur-press) var(--ease-out), border-color var(--dur-press) var(--ease-out);
+}
+a.tarjeta:hover { border-color: var(--texto-suave); }
+a.tarjeta:active { transform: scale(0.98); }
+.tarjeta-cabeza { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.tarjeta-titulo { font-size: 17px; font-weight: 600; }
+.tarjeta-sub { color: var(--texto-suave); }
+.conteos { display: flex; gap: 12px; font-weight: 600; flex-wrap: wrap; }
+
+.barra { display: flex; justify-content: space-between; align-items: center; margin: 0 0 16px; }
+.orden-actual { color: var(--texto-suave); }
+.boton {
+  padding: 6px 12px; border: 1px solid var(--borde); border-radius: 6px; background: var(--superficie);
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.boton:hover { border-color: var(--texto-suave); }
+.boton:active { transform: scale(0.97); }
+
+.datos { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.datos dt { color: var(--texto-suave); font-size: 12px; }
+.datos dd { margin: 0; font-weight: 500; }
+.datos small { color: var(--texto-suave); font-weight: 400; }
+.alertas { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12px; font-weight: 600; padding: 2px 8px; border: 1px solid currentColor; border-radius: 999px; }
