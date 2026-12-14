@@ -175,3 +175,15 @@ test('mock D28: los 4 originales no tienen pagos atrasados', async () => {
     assert.deepEqual(de(await alertasMock(id), 'pagos_atrasados'), [], id);
   }
 });
+
+test('mock D28: cada comercio nuevo dispara exactamente la alerta para la que fue diseñado', async () => {
+  const esperado: Record<string, [string, string][]> = {
+    'c-ganaderia-2': [], 'c-ganaderia-3': [['cobertura_baja', 'atencion']], 'c-ganaderia-4': [],
+    'c-lavadero-2': [], 'c-lavadero-3': [['pagos_atrasados', 'atencion']], 'c-lavadero-4': [['pagos_atrasados', 'riesgo']],
+    'c-restaurante-2': [], 'c-restaurante-3': [['cobertura_baja', 'riesgo']], 'c-restaurante-4': [],
+    'c-salon-2': [], 'c-salon-3': [['cobertura_baja', 'atencion']], 'c-salon-4': [],
+  };
+  for (const [id, alertas] of Object.entries(esperado)) {
+    assert.deepEqual((await alertasMock(id)).map((a) => [a.tipo, a.severidad]), alertas, id);
+  }
+});

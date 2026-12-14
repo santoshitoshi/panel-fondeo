@@ -77,12 +77,19 @@ function caidaDeVentas(ventas: readonly Venta[], rango: RangoFechas): AlertaCaid
   };
 }
 
+/** Estado que corresponde a una cobertura: bajo 3x Atención, bajo 1,5x Riesgo; 3x y 1,5x exactos caen arriba. */
+export function estadoCobertura(cobertura: number): Estado {
+  if (cobertura >= COBERTURA_ATENCION) return 'ok';
+  return cobertura < COBERTURA_RIESGO ? 'riesgo' : 'atencion';
+}
+
 function coberturaBaja(ventas: readonly Venta[], cuotaSemanal: Centavos, corte: string): AlertaCoberturaBaja | null {
   const cobertura = coberturaCuota(ventas, cuotaSemanal, corte);
-  if (cobertura >= COBERTURA_ATENCION) return null;
+  const estado = estadoCobertura(cobertura);
+  if (estado === 'ok') return null;
   return {
     tipo: 'cobertura_baja',
-    severidad: cobertura < COBERTURA_RIESGO ? 'riesgo' : 'atencion',
+    severidad: estado,
     evidencia: { cobertura, ventasSemanales: Math.round(ventasSemanalesPromedio(ventas, corte)), cuotaSemanal },
   };
 }
