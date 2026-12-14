@@ -2,18 +2,11 @@
 
 import type { PuntoDiario } from '../../core/metricas.ts';
 import { formatearCentavos, formatearFechaLarga } from '../../core/formato.ts';
+import { maximoDelEje } from '../../core/grafico.ts';
 
 const ANCHO = 720;
 const ALTO = 200;
 const MARGEN = { izq: 64, der: 8, arriba: 8, abajo: 22 };
-
-/** Un máximo "redondo" para el eje: 1, 2, 2.5 o 5 por una potencia de 10, en centavos. */
-function maximoDelEje(maximo: number): number {
-  if (maximo <= 0) return 100;
-  const potencia = 10 ** Math.floor(Math.log10(maximo));
-  const paso = [1, 2, 2.5, 5, 10].find((m) => m * potencia >= maximo)!;
-  return Math.round(paso * potencia);
-}
 
 export function GraficoVentas({ serie }: { serie: PuntoDiario[] }) {
   const tope = maximoDelEje(Math.max(0, ...serie.map((p) => p.caja + p.web)));

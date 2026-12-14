@@ -126,3 +126,19 @@ test('mock D6: el efectivo de la semana abierta de lavadero queda pendiente (185
   const { pendiente } = await conciliarMock('c-lavadero', 4);
   assert.equal(pendiente.efectivo, 185_943);
 });
+
+// ---------- Tolerancia de $1.00 (D39) ----------
+
+test('D39: una diferencia menor a $1.00 se considera igual, aunque en porcentaje pase el 5%', () => {
+  const ef = (depositado: number) => conciliar([v('2026-12-01', 1_000)], [dep('2026-12-07', depositado, 'efectivo')], RANGO, 1).semanas[0]!.efectivo;
+  assert.deepEqual(ef(901), { esperado: 1_000, depositado: 901, diferencia: 0, faltante: 0, marcada: false }); // faltó 99 centavos (9,9%)
+  assert.equal(ef(900).diferencia, 100); // exactamente $1.00 ya es diferencia
+  assert.equal(ef(900).marcada, true);
+});
+
+test('D39: un sobrante menor a $1.00 también se considera igual', () => {
+  const ef = conciliar([v('2026-12-01', 1_000)], [dep('2026-12-07', 1_099, 'efectivo')], RANGO, 1).semanas[0]!.efectivo;
+  assert.equal(ef.diferencia, 0);
+  const grande = conciliar([v('2026-12-01', 1_000)], [dep('2026-12-07', 1_100, 'efectivo')], RANGO, 1).semanas[0]!.efectivo;
+  assert.equal(grande.diferencia, -100);
+});

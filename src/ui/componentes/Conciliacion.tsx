@@ -31,7 +31,7 @@ export function Conciliacion({ conciliacion }: { conciliacion: InformeCliente['c
       )}
       <p className="nota">
         Pendiente de depositar, todavía sin vencer (no es una diferencia): efectivo {formatearCentavos(pendiente.efectivo)}, tarjetas {formatearCentavos(pendiente.tarjetas)}.
-        En rojo, faltante de más de 5%.
+        En rojo, faltante de más de 5%. Diferencias menores a $1.00 se consideran iguales (redondeo de comisión).
       </p>
     </section>
   );

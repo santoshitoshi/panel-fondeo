@@ -10,6 +10,8 @@ import type { Centavos, Deposito, FechaISO, RangoFechas, Venta } from '../domain
 
 export const COMISION_TARJETA_PCT = 3;
 export const UMBRAL_FALTANTE = 0.05;
+/** Diferencias menores a $1.00 son redondeo de comisión y se consideran iguales (D39). */
+export const TOLERANCIA_CENTAVOS = 100;
 
 export type Comparacion = {
   esperado: Centavos;
@@ -44,7 +46,8 @@ const sumar = (xs: readonly { monto: Centavos }[]) => xs.reduce((s, x) => s + x.
 const netoDeComision = (bruto: Centavos): Centavos => Math.round((bruto * (100 - COMISION_TARJETA_PCT)) / 100);
 
 function comparar(esperado: Centavos, depositado: Centavos): Comparacion {
-  const diferencia = esperado - depositado;
+  const bruta = esperado - depositado;
+  const diferencia = Math.abs(bruta) < TOLERANCIA_CENTAVOS ? 0 : bruta;
   const faltante = esperado === 0 ? null : diferencia / esperado;
   return { esperado, depositado, diferencia, faltante, marcada: faltante !== null && faltante > UMBRAL_FALTANTE };
 }

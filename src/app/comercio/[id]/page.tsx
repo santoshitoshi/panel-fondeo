@@ -33,6 +33,7 @@ export default async function Detalle({ params }: { params: Promise<{ id: string
       <p className="corte">{etiquetaRubro(c.rubro)} · Corte al {formatearFechaLarga(c.fechaCorte)}</p>
 
       <Alertas alertas={c.alertas} />
+      <Renovacion renovacion={c.renovacion} />
 
       <section className="seccion">
         <h2>Ventas</h2>
@@ -97,7 +98,6 @@ export default async function Detalle({ params }: { params: Promise<{ id: string
       </section>
 
       <Estimaciones proyeccion={c.proyeccion} />
-      <Renovacion renovacion={c.renovacion} />
       <Conciliacion conciliacion={c.conciliacion} />
     </main>
   );
