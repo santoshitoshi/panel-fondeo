@@ -114,3 +114,19 @@ li.tarjeta:has(.enlace-tarjeta):hover { border-color: var(--texto-suave); }
 .tabla-scroll { overflow-x: auto; }
 .tabla td small { display: block; color: var(--texto-suave); font-size: 11px; }
 .seccion > .boton { margin-top: 12px; cursor: pointer; font: inherit; }
+
+.enlace { text-decoration: underline; text-underline-offset: 2px; }
+.boton-primario { background: var(--texto); color: var(--superficie); border-color: var(--texto); cursor: pointer; font: inherit; }
+.boton-primario:hover { border-color: var(--texto); opacity: 0.9; }
+.informe-tipo { margin: 0 0 4px; color: var(--texto-suave); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+.informe-cabecera { margin-bottom: 16px; }
+
+@page { size: A4; margin: 14mm; }
+@media print {
+  :root { --fondo: #fff; }
+  body { background: #fff; font-size: 12px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .no-imprimir { display: none !important; }
+  .pagina { max-width: none; padding: 0; }
+  .seccion { break-inside: avoid; margin-bottom: 12px; padding: 12px; }
+  .grafico svg { max-height: 220px; }
+}
