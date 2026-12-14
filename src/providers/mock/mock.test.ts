@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { providersMock } from './index.ts';
-import { FECHA_FIN, sumarDias } from './datos.ts';
+import { FECHA_FIN } from './datos.ts';
+import { sumarDias } from '../../domain/fechas.ts';
 
 const ultimos = (dias: number) => ({ desde: sumarDias(FECHA_FIN, -(dias - 1)), hasta: FECHA_FIN });
 const total = (xs: { monto: number }[]) => xs.reduce((s, x) => s + x.monto, 0);

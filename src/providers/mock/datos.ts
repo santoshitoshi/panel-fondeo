@@ -8,6 +8,7 @@
 //   - tarjeta/online: se liquidan al día siguiente, descontando 3% de comisión.
 //   - efectivo: se deposita todo junto cada lunes (lo vendido de lunes a domingo anterior).
 
+import { diaSemana, sumarDias } from '../../domain/fechas.ts';
 import type { Centavos, Cliente, Deposito, FechaISO, Venta } from '../../domain/types.ts';
 
 export const FECHA_FIN: FechaISO = '2026-12-13'; // último día con datos
@@ -43,16 +44,6 @@ function prng(seed: number): () => number {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-export function sumarDias(fecha: FechaISO, n: number): FechaISO {
-  const d = new Date(`${fecha}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-
-function diaSemana(fecha: FechaISO): number {
-  return new Date(`${fecha}T00:00:00Z`).getUTCDay();
 }
 
 function generar(): { ventas: Venta[]; depositos: Deposito[] } {
