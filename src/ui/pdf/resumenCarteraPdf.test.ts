@@ -22,3 +22,13 @@ test('el PDF del resumen de la cartera trae el titular, las acciones, la proyecc
 test('nombreArchivoResumenCartera: lleva el corte', () => {
   assert.equal(nombreArchivoResumenCartera('2026-12-13'), 'resumen-cartera-2026-12-13.pdf');
 });
+
+test('el PDF del resumen dice "Acciones al 5 dic" cuando la fecha no es el último día cargado, y "Acciones de hoy" cuando sí (D83)', async () => {
+  const resumen = await resumirCartera(await cargarCartera('2026-12-05'));
+  const otraFecha = textoDelPdf(await generarResumenCarteraPdf(resumen, { comprimir: false, ultimoDia: '2026-12-13' }));
+  assert.ok(otraFecha.includes('Acciones al 5 dic'));
+  assert.ok(!otraFecha.includes('Acciones de hoy'));
+  const hoy = textoDelPdf(await generarResumenCarteraPdf(resumen, { comprimir: false, ultimoDia: '2026-12-05' }));
+  assert.ok(hoy.includes('Acciones de hoy'));
+  assert.ok(!hoy.includes('Acciones al'));
+});

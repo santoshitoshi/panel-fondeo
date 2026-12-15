@@ -2,6 +2,7 @@
 // Reusa el estilo y las piezas del informe (informePdf.ts).
 
 import PDFDocument from 'pdfkit';
+import { momentoDeFecha, textoSinAcciones, tituloAcciones } from '../../core/cobranza.ts';
 import { etiquetaSector } from '../../core/sectores.ts';
 import { formatearCentavos, formatearFechaLarga, formatearPorcentaje, formatearVariacion } from '../../core/formato.ts';
 import type { ProyeccionCobranza } from '../../core/proyeccionCartera.ts';
@@ -39,10 +40,10 @@ function riesgos(doc: Doc, r: ResumenCartera): void {
   for (const t of r.riesgos) parrafo(doc, `•  ${t}`);
 }
 
-function acciones(doc: Doc, r: ResumenCartera): void {
-  titulo(doc, 'Acciones de hoy');
+function acciones(doc: Doc, r: ResumenCartera, momento: string): void {
+  titulo(doc, tituloAcciones(momento));
   if (r.acciones.length === 0) {
-    parrafo(doc, 'Nada pendiente por hoy.');
+    parrafo(doc, textoSinAcciones(momento));
     return;
   }
   for (const a of r.acciones) {
@@ -85,7 +86,8 @@ function proyeccion(doc: Doc, r: ResumenCartera): void {
   parrafo(doc, 'La barra clara es lo que hay que cobrar (cuotas atrasadas más las que vencen); la zona más oscura va de la peor a la mejor semana reciente; la marca verde es la estimación central.', { suave: true });
 }
 
-export function generarResumenCarteraPdf(r: ResumenCartera, { comprimir = true }: { comprimir?: boolean } = {}): Promise<Uint8Array> {
+/** `ultimoDia` es el último día cargado: si el corte del resumen es otro, las acciones dicen "al 5 dic" en vez de "de hoy" (D83). */
+export function generarResumenCarteraPdf(r: ResumenCartera, { comprimir = true, ultimoDia = r.corte }: { comprimir?: boolean; ultimoDia?: string } = {}): Promise<Uint8Array> {
   return new Promise((resolver, rechazar) => {
     const doc = new PDFDocument({
       size: 'A4', margin: MARGEN, compress: comprimir, bufferPages: true,
@@ -99,7 +101,7 @@ export function generarResumenCarteraPdf(r: ResumenCartera, { comprimir = true }
     cabecera(doc, r);
     mensual(doc, r);
     riesgos(doc, r);
-    acciones(doc, r);
+    acciones(doc, r, momentoDeFecha(r.corte, ultimoDia));
     proyeccion(doc, r);
     doc.moveDown(0.8);
     parrafo(doc, `Resumen con datos al ${formatearFechaLarga(r.corte)}. ${r.origen.etiqueta}. Las proyecciones son estimaciones, no una garantía: no consideran tendencia, estacionalidad ni feriados. Datos de demostración.`, { suave: true });
