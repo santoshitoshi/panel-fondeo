@@ -12,10 +12,10 @@ import { IconoSector } from './IconoSector.tsx';
 export function Lista({ id, titulo, tono, icono, cantidad, pie, children }: { id: string; titulo: string; tono: string; icono: ReactNode; cantidad: number; pie?: ReactNode; children: ReactNode }) {
   return (
     <section className="lista-inicio" aria-labelledby={id}>
-      <header className="lista-cabeza">
+      <header className={`lista-cabeza cinta-lista cinta-${tono}`}>
         <span className={`kpi-sector-icono kpi-${tono}`}>{icono}</span>
         <h2 id={id}>{titulo}</h2>
-        <span className="lista-cantidad">{cantidad}</span>
+        <span className="lista-cantidad cinta-cantidad">{cantidad}</span>
       </header>
       {cantidad === 0 ? <p className="lista-vacia">Nada pendiente</p> : <ul className="lista-filas">{children}</ul>}
       {cantidad > 0 && pie}
@@ -58,7 +58,7 @@ export function CandidatosRenovar({ candidatos, telefonos }: { candidatos: reado
       {candidatos.map((c) => (
         <li key={c.clienteId} className="fila-lista">
           <span className="fila-principal">
-            <Link href={`/comercio/${c.clienteId}`} className="fila-nombre fila-nombre-enlace">{c.nombre}</Link>
+            <Link href={`/comercio/${c.clienteId}`} className="fila-nombre fila-nombre-enlace" data-tic="fila-comercio">{c.nombre}</Link>
             <span className="fila-dato"><strong>{formatearPorcentaje(c.fraccionPagada)}</strong> pagado</span>
           </span>
           <BotonLlamar nombre={c.nombre} telefono={telefonos[c.clienteId] ?? null} />

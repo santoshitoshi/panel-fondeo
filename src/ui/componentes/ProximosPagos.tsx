@@ -15,7 +15,7 @@ function Fila({ p }: { p: PagoProximo }) {
   return (
     <li className="fila-lista">
       <span className="fila-principal">
-        <Link href={`/comercio/${p.clienteId}`} className="fila-nombre fila-nombre-enlace">{p.nombre}</Link>
+        <Link href={`/comercio/${p.clienteId}`} className="fila-nombre fila-nombre-enlace" data-tic="fila-comercio">{p.nombre}</Link>
         <span className="fila-dato">{formatearFechaLarga(p.fecha)}</span>
         {cuotas && <span className={`chip-severidad severidad-${cuotas.estado}`}>{cuotas.texto}</span>}
       </span>
@@ -29,7 +29,7 @@ export function ProximosPagos({ pagos }: { pagos: readonly PagoProximo[] }) {
   const idResto = useId();
   const { visibles, resto } = dividirLista(pagos, VISIBLES);
   return (
-    <Lista id="lista-pagos" titulo="Próximos pagos (7 días)" tono="indigo" cantidad={pagos.length}
+    <Lista id="lista-pagos" titulo="Próximos pagos (7 días)" tono="azul" cantidad={pagos.length}
       icono={<Trazos><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8 3v4M16 3v4" /></Trazos>}
       pie={resto.length > 0 && (
         <button type="button" className="ver-todos" aria-expanded={todos} aria-controls={idResto} onClick={() => setTodos((t) => !t)}>
