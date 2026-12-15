@@ -19,5 +19,9 @@ export function analisisClaude(): AnalisisProvider {
     analizarMes: async () => {
       throw new Error('El análisis con la API de Claude todavía no está implementado (fase 2).');
     },
+    // Mismo criterio que arriba: entra el `InformeCartera` (datos planos en centavos) y sale el mismo `ResumenCartera` del demo (D68).
+    resumirCartera: async () => {
+      throw new Error('El resumen de la cartera con la API de Claude todavía no está implementado (fase 2).');
+    },
   };
 }

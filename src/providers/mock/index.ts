@@ -1,5 +1,6 @@
 import type { RangoFechas } from '../../domain/types.ts';
 import { redactarAnalisisDemo } from '../../core/analisisDemo.ts';
+import { redactarResumenCarteraDemo } from '../../core/resumenCartera.ts';
 import type { AnalisisProvider, BancoProvider, ClientesProvider, PagosProvider, Providers, VentasProvider } from '../interfaces.ts';
 import { CLIENTES, DATOS, FECHA_FIN, PAGOS } from './datos.ts';
 import { enviosSimulados } from './envios.ts';
@@ -29,6 +30,7 @@ export const pagosMock: PagosProvider = {
 /** Análisis de demostración: reglas, sin IA ni red. */
 export const analisisDemo: AnalisisProvider = {
   analizarMes: async (informe, mes) => redactarAnalisisDemo(informe, mes),
+  resumirCartera: async (informe) => redactarResumenCarteraDemo(informe),
 };
 
 export const providersMock: Providers = {

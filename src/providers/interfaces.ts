@@ -6,7 +6,8 @@
 import type { AnalisisMensual } from '../core/analisisDemo.ts';
 import type { Mes } from '../core/analisis.ts';
 import type { CanalEnvio } from '../core/envios.ts';
-import type { InformeCliente } from '../core/informe.ts';
+import type { InformeCartera, InformeCliente } from '../core/informe.ts';
+import type { ResumenCartera } from '../core/resumenCartera.ts';
 import type { InformeParaCliente } from '../core/informeParaCliente.ts';
 import type { Cliente, Deposito, FechaISO, Pago, RangoFechas, Venta } from '../domain/types.ts';
 
@@ -34,6 +35,8 @@ export interface PagosProvider {
 // Fase 2: la API de Claude, siempre del lado del servidor (ver providers/claude/analisisClaude.ts).
 export interface AnalisisProvider {
   analizarMes(informe: InformeCliente, mes: Mes): Promise<AnalisisMensual>;
+  /** Resumen de toda la cartera para Inicio (D68): cómo le fue, riesgos, acciones de hoy y proyección de cobranza. */
+  resumirCartera(informe: InformeCartera): Promise<ResumenCartera>;
 }
 
 /** A dónde se le manda el informe mensual al comercio. En la demostración son datos ficticios del mock. */

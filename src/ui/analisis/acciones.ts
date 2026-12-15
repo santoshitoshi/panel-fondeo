@@ -1,7 +1,8 @@
 'use server';
 
 import type { AnalisisMensual } from '../../core/analisisDemo.ts';
-import { analizarMes, cargarCartera } from '../datos/cargarCartera.ts';
+import type { ResumenCartera } from '../../core/resumenCartera.ts';
+import { analizarMes, cargarCartera, resumirCartera } from '../datos/cargarCartera.ts';
 
 export type ResultadoAnalisis = { ok: true; analisis: AnalisisMensual } | { ok: false; error: string };
 
@@ -19,5 +20,16 @@ export async function analizarMesDelComercio(clienteId: string, mes: string): Pr
     return { ok: true, analisis: await analizarMes(informe, mes) };
   } catch {
     return { ok: false, error: 'No pudimos armar el análisis. Intenta de nuevo.' };
+  }
+}
+
+export type ResultadoResumenCartera = { ok: true; resumen: ResumenCartera } | { ok: false; error: string };
+
+/** Resumen de la cartera para el panel de Inicio (D68). Acción de servidor, igual que arriba: el proveedor nunca corre en el navegador. */
+export async function resumirLaCartera(): Promise<ResultadoResumenCartera> {
+  try {
+    return { ok: true, resumen: await resumirCartera(await cargarCartera()) };
+  } catch {
+    return { ok: false, error: 'No pudimos armar el resumen. Intenta de nuevo.' };
   }
 }

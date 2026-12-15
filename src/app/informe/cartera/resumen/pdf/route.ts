@@ -1,0 +1,17 @@
+import { cargarCartera, resumirCartera } from '../../../../../ui/datos/cargarCartera.ts';
+import { generarResumenCarteraPdf, nombreArchivoResumenCartera } from '../../../../../ui/pdf/resumenCarteraPdf.ts';
+
+export const dynamic = 'force-dynamic';
+
+/** Descarga del resumen de la cartera (el del panel de Inicio) como PDF (D68). El proxy ya exige sesión. */
+export async function GET(): Promise<Response> {
+  const resumen = await resumirCartera(await cargarCartera());
+  const pdf = await generarResumenCarteraPdf(resumen);
+  return new Response(Buffer.from(pdf), {
+    headers: {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${nombreArchivoResumenCartera(resumen.corte)}"`,
+      'Cache-Control': 'no-store',
+    },
+  });
+}
