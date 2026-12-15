@@ -80,6 +80,9 @@ export function mesParaEnviar(meses: readonly Pick<ResumenMes, 'mes' | 'parcial'
   return (meses.filter((m) => !m.parcial).at(-1) ?? meses.at(-1))?.mes ?? null;
 }
 
+/** Cierre de todo mensaje al cliente (el informe mensual y los avisos de cobranza). */
+export const CIERRE_CLIENTE = 'Gracias por confiar en nosotros.';
+
 const MEDIOS: [MedioPago, string][] = [['efectivo', 'efectivo'], ['tarjeta', 'tarjeta'], ['online', 'pago en línea'], ['cripto', 'cripto (USDC/USDT)']];
 
 /** El mensaje que recibe el cliente (email o WhatsApp). Solo usa campos del informe del cliente. */
@@ -107,7 +110,7 @@ export function textoParaCliente(i: InformeParaCliente): { asunto: string; cuerp
     pagos,
     ...prestamo,
     '',
-    'Gracias por confiar en nosotros.',
+    CIERRE_CLIENTE,
   ];
   return { asunto: `Tu resumen de ${i.etiquetaMes} · ${i.comercio}`, cuerpo: lineas.join('\n') };
 }

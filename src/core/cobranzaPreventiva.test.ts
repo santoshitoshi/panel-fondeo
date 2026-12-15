@@ -1,0 +1,78 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cargarCartera } from '../ui/datos/cargarCartera.ts';
+import { CONFIGS_PREDETERMINADAS } from './agentes.ts';
+import { casosDeCobranza, textoTareaAnalista, type CasoCobranza } from './cobranzaPreventiva.ts';
+
+const config = { ...CONFIGS_PREDETERMINADAS.cobranza, activo: true };
+const por = (casos: readonly CasoCobranza[], paso: CasoCobranza['paso']) => casos.filter((c) => c.paso === paso).map((c) => c.clienteId).sort();
+
+test('mock al corte 2026-12-13, valores calculados a mano: lavadero-3 amable (6 días), autos, ferretería y lavadero-4 firmes (13 días), lavadero recordatorio', async () => {
+  const casos = casosDeCobranza(await cargarCartera(), config);
+  assert.deepEqual(por(casos, 'recordatorio'), ['c-lavadero']);
+  assert.deepEqual(por(casos, 'amable'), ['c-lavadero-3']);
+  assert.deepEqual(por(casos, 'firme'), ['c-autos', 'c-ferreteria', 'c-lavadero-4']);
+  assert.deepEqual(por(casos, 'aviso_analista'), []);
+  const l3 = casos.find((c) => c.clienteId === 'c-lavadero-3')!;
+  assert.equal(l3.diasAtraso, 6);
+  assert.equal(l3.cuota.fecha, '2026-12-07');
+  assert.equal(l3.cuotasAtrasadas, 1);
+  const l4 = casos.find((c) => c.clienteId === 'c-lavadero-4')!;
+  assert.equal(l4.diasAtraso, 13);
+  assert.equal(l4.cuotasAtrasadas, 2);
+  const rec = casos.find((c) => c.clienteId === 'c-lavadero')!;
+  assert.equal(rec.diasParaVencer, 2);
+  assert.deepEqual(rec.cuota, { fecha: '2026-12-15', monto: 45_000 });
+});
+
+test('el monto atrasado es el mismo que muestra la alerta de pagos atrasados (no se recalcula)', async () => {
+  const informe = await cargarCartera();
+  for (const caso of casosDeCobranza(informe, config).filter((c) => c.cuotasAtrasadas > 0)) {
+    const alerta = informe.clientes.find((c) => c.clienteId === caso.clienteId)!.alertas.find((a) => a.tipo === 'pagos_atrasados');
+    assert.ok(alerta !== undefined && alerta.tipo === 'pagos_atrasados');
+    assert.equal(caso.montoAtrasado, alerta.evidencia.montoAtrasado, caso.clienteId);
+  }
+});
+
+test('bordes de los escalones: el umbral es inclusivo (6 días es amable desde 6, y no hay aviso con 7)', async () => {
+  const informe = await cargarCartera();
+  const paso = (cfg: Partial<typeof config>, id: string) => casosDeCobranza(informe, { ...config, ...cfg }).find((c) => c.clienteId === id)?.paso ?? null;
+  assert.equal(paso({ diasAmable: 6, diasFirme: 8 }, 'c-lavadero-3'), 'amable');
+  assert.equal(paso({ diasAmable: 7, diasFirme: 8 }, 'c-lavadero-3'), null);
+  assert.equal(paso({ diasFirme: 13 }, 'c-lavadero-4'), 'firme');
+  assert.equal(paso({ diasFirme: 14 }, 'c-lavadero-4'), 'amable');
+  assert.equal(paso({ diasAnalista: 13 }, 'c-lavadero-4'), 'aviso_analista');
+  assert.equal(paso({ diasAnalista: 14 }, 'c-lavadero-4'), 'firme');
+});
+
+test('el recordatorio solo sale cuando faltan exactamente `diasAntes` días: otro día no hay aviso repetido', async () => {
+  const informe = await cargarCartera();
+  const ids = (diasAntes: number) => casosDeCobranza(informe, { ...config, diasAntes }).filter((c) => c.paso === 'recordatorio').map((c) => c.clienteId);
+  assert.ok(ids(2).includes('c-lavadero') && !ids(1).includes('c-lavadero') && !ids(3).includes('c-lavadero'));
+  assert.ok(ids(3).includes('c-restaurante')); // vence el 12-16
+  assert.ok(ids(1).length > 20); // casi toda la cartera vence el 12-14
+});
+
+test('quien está atrasado no recibe recordatorio de la próxima cuota, y un préstamo saldado no recibe nada', async () => {
+  const informe = await cargarCartera();
+  const casos = casosDeCobranza(informe, { ...config, diasAntes: 1 });
+  for (const atrasado of ['c-autos', 'c-lavadero-3']) assert.ok(!casos.some((c) => c.clienteId === atrasado && c.paso === 'recordatorio'));
+  const saldados = informe.clientes.filter((c) => c.estadoPrestamo.saldado).map((c) => c.clienteId);
+  assert.ok(saldados.length > 0);
+  for (const id of saldados) assert.ok(!casos.some((c) => c.clienteId === id), id);
+});
+
+test('orden: lo más grave primero, y a igual paso, más días de atraso primero', async () => {
+  const casos = casosDeCobranza(await cargarCartera(), config);
+  const rango = { aviso_analista: 0, firme: 1, amable: 2, recordatorio: 3 };
+  for (let i = 1; i < casos.length; i++) assert.ok(rango[casos[i - 1]!.paso] <= rango[casos[i]!.paso]);
+});
+
+test('el aviso al analista es una tarea interna con lo que ya se hizo; no es un mensaje al cliente', async () => {
+  const casos = casosDeCobranza(await cargarCartera(), { ...config, diasAnalista: 10 });
+  const caso = casos.find((c) => c.clienteId === 'c-lavadero-4')!;
+  assert.equal(caso.paso, 'aviso_analista');
+  assert.ok(textoTareaAnalista(caso).includes(caso.nombre));
+  assert.match(textoTareaAnalista(caso), /13 días/);
+  assert.match(textoTareaAnalista(caso), /contacto directo/);
+});
