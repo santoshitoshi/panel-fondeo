@@ -1,7 +1,7 @@
 import { etiquetaSector, type ResumenSector } from '../../core/sectores.ts';
 import { IconoSector } from './IconoSector.tsx';
 import { ItemNav } from './ItemNav.tsx';
-import { salir } from '../sesion/acciones.ts';
+import { MenuPerfil } from './MenuPerfil.tsx';
 
 /** Navegación fija: Inicio y los sectores, cada uno con la cantidad de comercios en Riesgo (número y punto, no solo color). */
 export function BarraLateral({ sectores }: { sectores: ResumenSector[] }) {
@@ -26,20 +26,7 @@ export function BarraLateral({ sectores }: { sectores: ResumenSector[] }) {
           )}
         </ItemNav>
       ))}
-      <div className="pie-nav">
-        <div className="usuario-nav">
-          <span className="avatar-nav" aria-hidden="true">AN</span>
-          <span><strong>Analista</strong><span>Demo</span></span>
-        </div>
-      <form action={salir} className="salir">
-        <button type="submit" className="item-nav item-salir">
-          <span className="icono-nav"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 4H5v16h4" /><path d="M16 8l4 4-4 4" /><path d="M20 12H9" />
-          </svg></span>
-          Salir
-        </button>
-      </form>
-      </div>
+      <div className="pie-nav"><MenuPerfil /></div>
     </nav>
   );
 }
