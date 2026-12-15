@@ -33,7 +33,7 @@ export function RequierenAtencion({ comercios }: { comercios: readonly ComercioE
       icono={<Trazos><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16v.1" /></Trazos>}>
       {comercios.map((c) => (
         <li key={c.clienteId}>
-          <Link href={`/comercio/${c.clienteId}`} className={`fila-lista fila-enlace sector-${c.sector}`}>
+          <Link href={`/comercio/${c.clienteId}`} className={`fila-lista fila-enlace sector-${c.sector}`} data-tic="fila-comercio">
             <span className="fila-principal">
               <span className="fila-nombre">{c.nombre}</span>
               <span className="fila-sector"><IconoSector sector={c.sector} tamano={13} />{etiquetaSector(c.sector)}</span>

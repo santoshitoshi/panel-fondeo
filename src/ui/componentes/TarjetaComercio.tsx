@@ -51,7 +51,7 @@ export function TarjetaComercio({ fila: c }: { fila: FilaCartera }) {
   return (
     <li className={`tarjeta-comercio franja-${c.estado}`} data-id={c.clienteId}>
       <div className="tc-cabeza">
-        <Link href={`/comercio/${c.clienteId}`} className="tc-nombre enlace-tarjeta">{c.nombre}</Link>
+        <Link href={`/comercio/${c.clienteId}`} className="tc-nombre enlace-tarjeta" data-tic="tarjeta-comercio">{c.nombre}</Link>
         <span className={`tc-estado severidad-${c.estado}`}><IconoEstado estado={c.estado} tamano={15} />{etiquetaEstado(c.estado)}</span>
       </div>
       <span className="etiqueta-subrubro">{etiquetaRubro(c.rubro)}</span>

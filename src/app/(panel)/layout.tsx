@@ -3,6 +3,7 @@ import { carteraDeLaPeticion } from '../../ui/datos/carteraDeLaPeticion.ts';
 import { BarraLateral } from '../../ui/componentes/BarraLateral.tsx';
 import { sesionActual } from '../../ui/sesion/sesionActual.ts';
 import { SonidoDeIngreso } from '../../ui/componentes/SonidoDeIngreso.tsx';
+import { SonidoDeNavegacion } from '../../ui/componentes/SonidoDeNavegacion.tsx';
 import { redirect } from 'next/navigation';
 import { resumirSectores } from '../../core/sectores.ts';
 
@@ -18,6 +19,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
       <BarraLateral sectores={resumirSectores(cartera)} sesion={sesion} />
       <div className="contenido">{children}</div>
       <SonidoDeIngreso />
+      <SonidoDeNavegacion />
     </div>
   );
 }

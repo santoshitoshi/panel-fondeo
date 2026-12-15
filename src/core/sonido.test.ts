@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FACTOR_VOLUMEN, MIN_ENTRE_POPS_MS, PARAMETROS_POP, SONIDOS, puedeSonar, sonidoDeEvento, tonosDeSonido } from './sonido.ts';
+import { ELEMENTOS_CON_TIC, FACTOR_VOLUMEN, eventoDeToque, MIN_ENTRE_POPS_MS, PARAMETROS_POP, SONIDOS, puedeSonar, sonidoDeEvento, tonosDeSonido } from './sonido.ts';
 
 test('los tres pops duran entre 120 y 180 ms, con volumen bajo y ataque sin clic', () => {
   for (const p of Object.values(PARAMETROS_POP)) {
@@ -63,4 +63,16 @@ test('el volumen escala los tonos y nunca supera un tope seguro', () => {
     for (const t of tonosDeSonido(id, 'alto')) assert.ok(t.volumen <= 0.15);
     assert.ok(tonosDeSonido(id, 'bajo')[0]!.volumen < tonosDeSonido(id, 'alto')[0]!.volumen);
   }
+});
+
+test('D80: qué elementos de navegación hacen tic al tocarlos', () => {
+  assert.deepEqual([...ELEMENTOS_CON_TIC], ['tarjeta-sector', 'item-barra', 'tarjeta-comercio', 'fila-comercio']);
+  for (const e of ELEMENTOS_CON_TIC) {
+    assert.equal(eventoDeToque(e), 'tic-navegacion');
+    assert.equal(sonidoDeEvento(eventoDeToque(e)!), 'tic'); // el mismo tic del selector de volumen
+  }
+});
+
+test('D80: nada más hace tic: ni elementos sin marca, ni botones, ni valores raros', () => {
+  for (const v of [null, undefined, '', 'boton', 'hover', 'tarjeta', 'ITEM-BARRA', 'constructor']) assert.equal(eventoDeToque(v), null, String(v));
 });

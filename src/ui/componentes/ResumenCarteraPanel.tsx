@@ -35,7 +35,7 @@ function Mensual({ resumen }: { resumen: ResumenCartera }) {
           <ul className="resumen-acciones">
             {resumen.acciones.map((a) => (
               <li key={`${a.tipo}-${a.clienteId}`}>
-                <Link href={`/comercio/${encodeURIComponent(a.clienteId)}`}>{a.nombre}</Link>
+                <Link href={`/comercio/${encodeURIComponent(a.clienteId)}`} data-tic="fila-comercio">{a.nombre}</Link>
                 <span className={`chip-severidad ${a.tipo === 'riesgo' ? 'severidad-riesgo' : 'severidad-ok'}`}>{a.tipo === 'riesgo' ? 'Riesgo' : 'Renovación'}</span>
                 <small>{a.texto}</small>
               </li>
