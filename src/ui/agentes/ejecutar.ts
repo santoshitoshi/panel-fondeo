@@ -7,7 +7,7 @@ import type { ConfigCobranza } from '../../core/agentes.ts';
 import { armarAvisoParaCliente, CONTACTO_COBRANZA_DEMO } from '../../core/avisoParaCliente.ts';
 import { casosDeCobranza, esAvisoAlCliente, evaluarCobranza, itemsDeCobranza, textoTareaAnalista } from '../../core/cobranzaPreventiva.ts';
 import { momentoDeFecha } from '../../core/cobranza.ts';
-import type { ItemBandeja } from '../../core/bandeja.ts';
+import type { Entregado, Preparado } from '../../core/ejecucionAgentes.ts';
 import type { CanalEnvio } from '../../core/envios.ts';
 import { informeParaClienteDe } from '../../core/informeParaCliente.ts';
 import type { InformeCartera } from '../../core/informe.ts';
@@ -36,15 +36,6 @@ export const DEPENDENCIAS_REALES: Dependencias = {
 export type Opciones = { config: ConfigCobranza; fecha?: string | null };
 export type OpcionesPreparar = Opciones & { canales: Readonly<Record<string, CanalEnvio>> };
 
-export type Preparado = {
-  fecha: FechaISO;
-  /** Lo que queda pendiente de aprobación en la bandeja. */
-  items: ItemBandeja[];
-  /** Los casos que pasaron al analista: tareas internas, no mensajes. */
-  avisosAlAnalista: { clienteId: string; nombre: string; texto: string }[];
-  vistaPrevia: { asunto: string; cuerpo: string } | null;
-};
-
 /** "Simular ahora" de los agentes que pasan por aprobación: arma lo que se mandaría y NO envía nada. */
 export async function prepararAgente(agente: 'informe_prestamista' | 'cobranza', d: Dependencias, { config, canales, fecha }: OpcionesPreparar): Promise<Preparado> {
   const cartera = await d.cartera(fecha ?? null);
@@ -60,8 +51,6 @@ export async function prepararAgente(agente: 'informe_prestamista' | 'cobranza',
     vistaPrevia: null,
   };
 }
-
-export type Entregado = { fecha: FechaISO; acciones: number; avisosAlAnalista: number; asunto: string; cuerpo: string; destinatario: string };
 
 /** El resumen diario es interno (va al correo del analista): se entrega sin pasar por la bandeja de aprobación. */
 export async function entregarResumenDiario(d: Dependencias, { config, fecha }: Opciones): Promise<Entregado> {

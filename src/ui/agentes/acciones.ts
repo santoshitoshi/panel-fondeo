@@ -3,9 +3,10 @@
 import { leerConfigs } from '../../core/agentes.ts';
 import type { Persona } from '../../core/actividad.ts';
 import { leerCanales, leerPedidos } from '../../core/pedidoMensaje.ts';
+import type { Entregado, Preparado } from '../../core/ejecucionAgentes.ts';
 import { carteraDeLaPeticion } from '../datos/carteraDeLaPeticion.ts';
 import { sesionActual } from '../sesion/sesionActual.ts';
-import { DEPENDENCIAS_REALES, entregarResumenDiario, prepararAgente, resolverPedidos, type Dependencias, type Entregado, type Preparado, type ResultadoPedido } from './ejecutar.ts';
+import { DEPENDENCIAS_REALES, entregarResumenDiario, prepararAgente, resolverPedidos, type Dependencias, type ResultadoPedido } from './ejecutar.ts';
 
 /**
  * Acciones de servidor de la sección "Agentes" (D87). Toda la lógica está en `ejecutar.ts`; acá solo se leen la sesión y lo que llega
