@@ -67,14 +67,14 @@ export type MezclaMedios = Record<MedioPago, number>;
 
 /** Participación (0 a 1) de cada medio de pago sobre el total de la ventana. Sin ventas: null. */
 export function mezclaMedios(ventas: readonly Venta[], corte: FechaISO, dias: number): MezclaMedios | null {
-  const montos: MezclaMedios = { efectivo: 0, tarjeta: 0, online: 0 };
+  const montos: MezclaMedios = { efectivo: 0, tarjeta: 0, online: 0, cripto: 0 };
   let suma = 0;
   for (const venta of ventasEnVentana(ventas, corte, dias)) {
     montos[venta.medio] += venta.monto;
     suma += venta.monto;
   }
   if (suma === 0) return null;
-  return { efectivo: montos.efectivo / suma, tarjeta: montos.tarjeta / suma, online: montos.online / suma };
+  return { efectivo: montos.efectivo / suma, tarjeta: montos.tarjeta / suma, online: montos.online / suma, cripto: montos.cripto / suma };
 }
 
 export type ProductoTop = { producto: string; monto: Centavos; /** Fracción (0 a 1) de las ventas de la ventana. */ participacion: number };
@@ -148,7 +148,7 @@ export function coberturaCuota(ventas: readonly Venta[], cuotaSemanal: Centavos,
 
 /** Centavos exactos de cada medio de pago en la ventana (la mezcla en monto, no en fracción). Sin ventas: null. */
 export function montosPorMedio(ventas: readonly Venta[], corte: FechaISO, dias: number): Record<MedioPago, Centavos> | null {
-  const montos: Record<MedioPago, Centavos> = { efectivo: 0, tarjeta: 0, online: 0 };
+  const montos: Record<MedioPago, Centavos> = { efectivo: 0, tarjeta: 0, online: 0, cripto: 0 };
   const dentro = ventasEnVentana(ventas, corte, dias);
   for (const venta of dentro) montos[venta.medio] += venta.monto;
   return dentro.length === 0 ? null : montos;

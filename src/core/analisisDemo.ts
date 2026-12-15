@@ -82,7 +82,7 @@ function claveAlertas(m: ResumenMes): ValorClave {
   return { valor: plural(m.alertas.length, 'alerta', 'alertas'), tono: m.alertas.some((a) => a.severidad === 'riesgo') ? 'riesgo' : 'atencion' };
 }
 
-const MEDIO: Record<keyof ResumenMes['montosMedios'], string> = { efectivo: 'efectivo', tarjeta: 'tarjeta', online: 'pago en línea' };
+const MEDIO: Record<keyof ResumenMes['montosMedios'], string> = { efectivo: 'efectivo', tarjeta: 'tarjeta', online: 'pago en línea', cripto: 'cripto (USDC/USDT)' };
 
 function puntoCanal(m: ResumenMes): string | null {
   if (m.total === 0) return null;

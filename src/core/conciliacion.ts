@@ -1,12 +1,14 @@
 // Conciliación de ventas contra depósitos del banco. Función pura, dinero en centavos enteros.
 // Reglas (las mismas que simulan los mocks, ver PLAN sección 4):
 //   - tarjeta/online: se liquidan al día siguiente, netas de 3% de comisión.
+//   - cripto (simulado): no pasa por el banco. Se concilia aparte, por semana, contra las transferencias recibidas en la
+//     billetera del comercio (misma semana lunes-domingo, sin comisión ni demora).
 //   - efectivo: se deposita cada lunes todo lo vendido de lunes a domingo de la semana anterior.
 // Decisiones: D6 (solo períodos cerrados, lo demás es "pendiente"), D7 (semanas incompletas al inicio
 // de los datos se ignoran), D8 y D9 (faltante > 5%, por origen y en total), D10 (una redondeada por semana).
 
 import { lunesDeSemana, sumarDias } from '../domain/fechas.ts';
-import type { Centavos, Deposito, FechaISO, RangoFechas, Venta } from '../domain/types.ts';
+import type { Centavos, Deposito, FechaISO, RangoFechas, TransferenciaCripto, Venta } from '../domain/types.ts';
 
 export const COMISION_TARJETA_PCT = 3;
 export const UMBRAL_FALTANTE = 0.05;
@@ -29,6 +31,9 @@ export type SemanaConciliada = {
   lunes: FechaISO;
   efectivo: Comparacion;
   tarjetas: Comparacion;
+  /** Ventas en cripto contra transferencias recibidas en la billetera. Aparte del banco: no entra en `total`. */
+  cripto: Comparacion;
+  /** Solo banco: efectivo y tarjetas. */
   total: Comparacion;
 };
 
@@ -52,11 +57,18 @@ function comparar(esperado: Centavos, depositado: Centavos): Comparacion {
   return { esperado, depositado, diferencia, faltante, marcada: faltante !== null && faltante > UMBRAL_FALTANTE };
 }
 
-function conciliarSemana(ventas: readonly Venta[], depositos: readonly Deposito[], lunes: FechaISO): SemanaConciliada {
+function conciliarSemana(
+  ventas: readonly Venta[],
+  depositos: readonly Deposito[],
+  transferencias: readonly TransferenciaCripto[],
+  lunes: FechaISO,
+): SemanaConciliada {
   const semana = { desde: lunes, hasta: sumarDias(lunes, 6) };
   const delasemana = ventas.filter((venta) => enRango(venta.fecha, semana));
   const efectivoEsperado = sumar(delasemana.filter((venta) => venta.medio === 'efectivo'));
-  const tarjetasEsperado = netoDeComision(sumar(delasemana.filter((venta) => venta.medio !== 'efectivo')));
+  const tarjetasEsperado = netoDeComision(sumar(delasemana.filter((venta) => venta.medio === 'tarjeta' || venta.medio === 'online')));
+  const criptoEsperado = sumar(delasemana.filter((venta) => venta.medio === 'cripto'));
+  const criptoRecibido = sumar(transferencias.filter((t) => enRango(t.fecha, semana)));
 
   // El efectivo se deposita el lunes siguiente; las tarjetas del lunes al domingo se liquidan de martes a lunes.
   const lunesSiguiente = sumarDias(lunes, 7);
@@ -72,6 +84,7 @@ function conciliarSemana(ventas: readonly Venta[], depositos: readonly Deposito[
     lunes,
     efectivo: comparar(efectivoEsperado, efectivoDepositado),
     tarjetas: comparar(tarjetasEsperado, tarjetasDepositado),
+    cripto: comparar(criptoEsperado, criptoRecibido),
     total: comparar(efectivoEsperado + tarjetasEsperado, efectivoDepositado + tarjetasDepositado),
   };
 }
@@ -86,25 +99,26 @@ export function conciliar(
   depositos: readonly Deposito[],
   rango: RangoFechas,
   semanas = 4,
+  transferencias: readonly TransferenciaCripto[] = [],
 ): Conciliacion {
   const ultimoLunesCerrado = sumarDias(lunesDeSemana(rango.hasta), -7);
   const resultado: SemanaConciliada[] = [];
   for (let i = 0; i < semanas; i++) {
     const lunes = sumarDias(ultimoLunesCerrado, -7 * i);
     if (lunes < rango.desde) break; // semana incompleta al inicio de los datos (D7)
-    resultado.unshift(conciliarSemana(ventas, depositos, lunes));
+    resultado.unshift(conciliarSemana(ventas, depositos, transferencias, lunes));
   }
 
   const semanaAbierta = { desde: lunesDeSemana(rango.hasta), hasta: rango.hasta };
   const pendiente: Pendiente = {
     efectivo: sumar(ventas.filter((v) => v.medio === 'efectivo' && enRango(v.fecha, semanaAbierta))),
-    tarjetas: netoDeComision(sumar(ventas.filter((v) => v.medio !== 'efectivo' && v.fecha === rango.hasta))),
+    tarjetas: netoDeComision(sumar(ventas.filter((v) => (v.medio === 'tarjeta' || v.medio === 'online') && v.fecha === rango.hasta))),
   };
   return { semanas: resultado, pendiente };
 }
 
 /** La semana tiene un faltante mayor al umbral en el total o en algún origen (D9). */
-export const semanaMarcada = (s: SemanaConciliada): boolean => s.total.marcada || s.efectivo.marcada || s.tarjetas.marcada;
+export const semanaMarcada = (s: SemanaConciliada): boolean => s.total.marcada || s.efectivo.marcada || s.tarjetas.marcada || s.cripto.marcada;
 
 /** Esperado y depositado difieren, ya aplicada la tolerancia de redondeo: faltante o sobrante. Si no, la celda está conciliada. */
 export const hayDiferencia = (c: Comparacion): boolean => c.diferencia !== 0;

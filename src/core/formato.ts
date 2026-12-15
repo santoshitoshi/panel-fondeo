@@ -73,6 +73,7 @@ function origenesMarcados(s: SemanaConciliada): { origen: string; c: Comparacion
   const origenes = [
     { origen: 'efectivo', c: s.efectivo },
     { origen: 'tarjetas', c: s.tarjetas },
+    { origen: 'cripto', c: s.cripto },
   ].filter(({ c }) => c.marcada);
   if (origenes.length === 0) return s.total.marcada ? [{ origen: 'total', c: s.total }] : [];
   return origenes;

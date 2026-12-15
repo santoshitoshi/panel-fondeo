@@ -3,6 +3,7 @@ import { redactarAnalisisDemo } from '../../core/analisisDemo.ts';
 import { redactarResumenCarteraDemo } from '../../core/resumenCartera.ts';
 import type { AnalisisProvider, BancoProvider, ClientesProvider, PagosProvider, Providers, VentasProvider } from '../interfaces.ts';
 import { sumarDias } from '../../domain/fechas.ts';
+import { billeteraMock } from './billetera.ts';
 import { CLIENTES, DATOS, DIAS, FECHA_FIN, PAGOS } from './datos.ts';
 import { enviosSimulados } from './envios.ts';
 
@@ -39,6 +40,7 @@ export const providersMock: Providers = {
   ventas: ventasMock,
   banco: bancoMock,
   pagos: pagosMock,
+  billetera: billeteraMock,
   analisis: analisisDemo,
   envios: enviosSimulados,
   fechaCorte: () => FECHA_FIN,

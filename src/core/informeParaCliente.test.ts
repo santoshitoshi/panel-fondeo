@@ -10,7 +10,7 @@ const entrada = (): EntradaInformeCliente => ({
   comercio: 'Salón X',
   mes: {
     mes: '2026-11', parcial: false, total: 1_000_000, variacion: 0.25,
-    montosMedios: { efectivo: 200_000, tarjeta: 500_000, online: 300_000 },
+    montosMedios: { efectivo: 200_000, tarjeta: 500_000, online: 300_000, cripto: 0 },
     productoTop: { producto: 'Corte', monto: 400_000, participacion: 0.4 },
     pagos: { cantidad: 4, monto: 400_000 },
   },
@@ -23,7 +23,7 @@ test('el informe del cliente trae solo los campos de la lista blanca', () => {
   assert.deepEqual(Object.keys(i).sort(), [...CAMPOS_DEL_INFORME_PARA_CLIENTE].sort());
   assert.equal(i.ventas.total, 1_000_000);
   assert.equal(i.ventas.variacion, 0.25);
-  assert.deepEqual(i.mediosDePago, { efectivo: 200_000, tarjeta: 500_000, online: 300_000 });
+  assert.deepEqual(i.mediosDePago, { efectivo: 200_000, tarjeta: 500_000, online: 300_000, cripto: 0 });
   assert.deepEqual(i.productoTop, { producto: 'Corte', monto: 400_000 });
   assert.deepEqual(i.pagosRealizados, { cantidad: 4, monto: 400_000 });
   assert.equal(i.saldo, 1_500_000);
@@ -75,9 +75,9 @@ test('mesParaEnviar: el último mes completo; si no hay, el último', () => {
   assert.equal(mesParaEnviar([]), null);
 });
 
-test('con los 16 comercios: ningún dato interno ni de otro comercio llega al cliente', async () => {
+test('con los 20 comercios: ningún dato interno ni de otro comercio llega al cliente', async () => {
   const { clientes } = await cargarCartera();
-  assert.equal(clientes.length, 16);
+  assert.equal(clientes.length, 20);
   for (const c of clientes) {
     for (const m of c.meses) {
       const i = informeParaClienteDe(c, m.mes);

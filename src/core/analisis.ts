@@ -58,7 +58,7 @@ function mesAnterior(mes: Mes): Mes {
   return mesDe(sumarDias(primerDia(mes), -1));
 }
 
-export function resumenesMensuales({ cliente, ventas, depositos, pagos, rango }: DatosCliente): ResumenMes[] {
+export function resumenesMensuales({ cliente, ventas, depositos, pagos, rango, transferencias = [] }: DatosCliente): ResumenMes[] {
   const corte = rango.hasta;
   const inicial = primerDia(mesDe(rango.desde)) < rango.desde ? mesSiguiente(mesDe(rango.desde)) : mesDe(rango.desde);
   const resumenes: ResumenMes[] = [];
@@ -78,14 +78,14 @@ export function resumenesMensuales({ cliente, ventas, depositos, pagos, rango }:
     const delMes = pagos.filter((p) => p.fecha >= desde && p.fecha <= hasta);
     const cierre = resumirPrestamo(cliente.prestamo, pagos, hasta);
     const alertas = diasEntre(rango.desde, hasta) + 1 >= DIAS_PARA_ALERTAS
-      ? evaluarAlertas(cliente, ventas, depositos, { desde: rango.desde, hasta }, pagos)
+      ? evaluarAlertas(cliente, ventas, depositos, { desde: rango.desde, hasta }, pagos, transferencias)
       : null;
 
     resumenes.push({
       mes, desde, hasta, dias,
       parcial: hasta < ultimoDia(mes),
       total, caja, web: total - caja,
-      montosMedios: montosPorMedio(ventas, hasta, dias) ?? { efectivo: 0, tarjeta: 0, online: 0 },
+      montosMedios: montosPorMedio(ventas, hasta, dias) ?? { efectivo: 0, tarjeta: 0, online: 0, cripto: 0 },
       productoTop: productoMasVendido(ventas, hasta, dias),
       previo: previoTotal === null ? null : { mes: anterior, total: previoTotal, dias: diasBase },
       variacion: previoTotal === null || previoTotal === 0 ? null : (total - previoTotal) / previoTotal,

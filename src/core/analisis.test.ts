@@ -42,7 +42,7 @@ test('totales del mes: por canal, por medio y producto top', () => {
   const nov = resumenesMensuales(datos(ventas)).find((m) => m.mes === '2026-11')!;
   assert.equal(nov.total, 17_000);
   assert.deepEqual({ caja: nov.caja, web: nov.web }, { caja: 12_000, web: 5_000 });
-  assert.deepEqual(nov.montosMedios, { efectivo: 10_000, tarjeta: 2_000, online: 5_000 });
+  assert.deepEqual(nov.montosMedios, { efectivo: 10_000, tarjeta: 2_000, online: 5_000, cripto: 0 });
 });
 
 test('el producto top es el de más monto', () => {

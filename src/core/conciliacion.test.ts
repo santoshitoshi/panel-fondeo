@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { crearProviders } from '../providers/index.ts';
-import type { Canal, Deposito, MedioPago, Venta } from '../domain/types.ts';
+import type { Canal, Deposito, MedioPago, TransferenciaCripto, Venta } from '../domain/types.ts';
 import { sumarDias } from '../domain/fechas.ts';
 import { conciliar, hayDiferencia, semanaMarcada, type SemanaConciliada } from './conciliacion.ts';
 
@@ -145,7 +145,7 @@ test('D39: un sobrante menor a $1.00 también se considera igual', () => {
 
 test('D46 semanaMarcada: marcada si el total o cualquier origen supera el umbral', () => {
   const cmp = (marcada: boolean) => ({ esperado: 1, depositado: 1, diferencia: 0, faltante: 0, marcada });
-  const semana = (e: boolean, t: boolean, tot: boolean): SemanaConciliada => ({ lunes: '2026-11-30', efectivo: cmp(e), tarjetas: cmp(t), total: cmp(tot) });
+  const semana = (e: boolean, t: boolean, tot: boolean): SemanaConciliada => ({ lunes: '2026-11-30', efectivo: cmp(e), tarjetas: cmp(t), cripto: cmp(false), total: cmp(tot) });
   assert.equal(semanaMarcada(semana(false, false, false)), false);
   assert.equal(semanaMarcada(semana(true, false, false)), true);
   assert.equal(semanaMarcada(semana(false, true, false)), true);
@@ -158,4 +158,35 @@ test('hayDiferencia: solo cuando esperado y depositado difieren más que la tole
   assert.equal(hayDiferencia(dif(1_000, 1_099)), false); // menos de $1.00: se considera igual
   assert.equal(hayDiferencia(dif(1_000, 700)), true); // faltante
   assert.equal(hayDiferencia(dif(1_000, 1_300)), true); // sobrante
+});
+
+// ---------- Cripto (simulado): se concilia contra la billetera, no contra el banco ----------
+
+const tr = (fecha: string, monto: number): TransferenciaCripto => ({
+  id: `t${seq++}`, clienteId: 'x', fecha, monto, activo: 'USDC', hash: `0x${'ab'.repeat(32)}`,
+});
+
+test('cripto: las ventas en cripto no se esperan en el banco ni crean diferencias falsas', () => {
+  const ventas = [v('2026-12-01', 10_000, 'efectivo'), v('2026-12-02', 20_000, 'tarjeta'), v('2026-12-03', 5_000, 'cripto')];
+  const depositos = [dep('2026-12-07', 10_000, 'efectivo'), dep('2026-12-03', 19_400, 'liquidacion_tarjetas')];
+  const s = conciliar(ventas, depositos, RANGO, 1, [tr('2026-12-03', 5_000)]).semanas[0]!;
+  assert.equal(s.tarjetas.esperado, 19_400);
+  assert.equal(s.total.esperado, 29_400);
+  assert.equal(s.total.diferencia, 0);
+  assert.equal(semanaMarcada(s), false);
+});
+
+test('cripto: concilia las ventas en cripto de la semana contra las transferencias recibidas en la billetera', () => {
+  const ventas = [v('2026-12-01', 10_000, 'cripto'), v('2026-12-04', 10_000, 'cripto')];
+  const s = conciliar(ventas, [], RANGO, 1, [tr('2026-12-01', 10_000), tr('2026-12-04', 7_000)]).semanas[0]!;
+  assert.deepEqual(s.cripto, { esperado: 20_000, depositado: 17_000, diferencia: 3_000, faltante: 0.15, marcada: true });
+  assert.equal(semanaMarcada(s), true);
+  assert.equal(s.total.marcada, false); // el faltante cripto no se mezcla con el banco
+});
+
+test('cripto: transferencias de otra semana no cuentan, y sin ventas cripto no hay nada esperado', () => {
+  const s = conciliar([v('2026-12-01', 10_000, 'cripto')], [], RANGO, 1, [tr('2026-12-01', 10_000), tr('2026-12-09', 99_000)]).semanas[0]!;
+  assert.equal(s.cripto.diferencia, 0);
+  const sin = conciliar([v('2026-12-01', 10_000)], [dep('2026-12-07', 10_000, 'efectivo')], RANGO, 1).semanas[0]!;
+  assert.deepEqual(sin.cripto, { esperado: 0, depositado: 0, diferencia: 0, faltante: null, marcada: false });
 });

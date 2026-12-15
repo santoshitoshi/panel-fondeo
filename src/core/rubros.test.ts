@@ -69,6 +69,7 @@ async function carteraMock(): Promise<FilaCartera[]> {
       ventas: await p.ventas.ventas(cliente.id, rango),
       depositos: await p.banco.depositos(cliente.id, rango),
       pagos: await p.pagos.pagos(cliente.id, { desde: cliente.prestamo.fechaInicio, hasta }),
+      transferencias: await p.billetera.transferencias(cliente.id, rango),
     })),
   );
   return construirCartera(datos);
@@ -77,16 +78,16 @@ async function carteraMock(): Promise<FilaCartera[]> {
 test('mock D28: tres sectores en orden alfabético con los conteos de los casos diseñados', async () => {
   const conteos = resumirSectores(await carteraMock()).map(({ sector, comercios, riesgo, atencion, ok, candidatos }) => ({ sector, comercios, riesgo, atencion, ok, candidatos }));
   assert.deepEqual(conteos, [
-    { sector: 'agropecuario', comercios: 4, riesgo: 1, atencion: 1, ok: 2, candidatos: 1 },
-    { sector: 'gastronomia', comercios: 4, riesgo: 2, atencion: 0, ok: 2, candidatos: 1 },
-    { sector: 'servicios', comercios: 8, riesgo: 2, atencion: 2, ok: 4, candidatos: 1 },
+    { sector: 'agropecuario', comercios: 5, riesgo: 1, atencion: 1, ok: 3, candidatos: 1 },
+    { sector: 'gastronomia', comercios: 5, riesgo: 3, atencion: 0, ok: 2, candidatos: 1 }, // D84: Mar y Sol, con el faltante cripto
+    { sector: 'servicios', comercios: 10, riesgo: 2, atencion: 2, ok: 6, candidatos: 1 },
   ]);
 });
 
 test('mock D28: los tres órdenes de los lavaderos', async () => {
   const filas = await carteraMock();
   const ids = (o: 'alfabetico' | 'mejor' | 'peor') => comerciosDeSector(filas, 'servicios', 'lavadero', o).map((f) => f.clienteId);
-  assert.deepEqual(ids('alfabetico'), ['c-lavadero-2', 'c-lavadero', 'c-lavadero-4', 'c-lavadero-3']); // AutoSpa, Burbujas, El Brillo, Express
+  assert.deepEqual(ids('alfabetico'), ['c-lavadero-2', 'c-lavadero', 'c-lavadero-4', 'c-lavadero-3', 'c-lavadero-5']); // AutoSpa, Burbujas, El Brillo, Express
   const peor = comerciosDeSector(filas, 'servicios', 'lavadero', 'peor');
   assert.deepEqual(peor.slice(0, 2).map((f) => [f.clienteId, f.estado]), [['c-lavadero-4', 'riesgo'], ['c-lavadero-3', 'atencion']]);
   assert.deepEqual(ids('mejor'), [...ids('peor')].reverse());
@@ -108,7 +109,7 @@ test('totalesCartera: comercios y conteo por estado de toda la cartera', async (
   const resumenes = resumirSectores(await carteraMock());
   const suma = (k: 'comercios' | 'riesgo' | 'atencion' | 'ok') => resumenes.reduce((s, r) => s + r[k], 0);
   assert.deepEqual(totalesCartera(await carteraMock()), { comercios: suma('comercios'), riesgo: suma('riesgo'), atencion: suma('atencion'), ok: suma('ok') });
-  assert.deepEqual(totalesCartera(await carteraMock()), { comercios: 16, riesgo: 5, atencion: 3, ok: 8 });
+  assert.deepEqual(totalesCartera(await carteraMock()), { comercios: 20, riesgo: 6, atencion: 3, ok: 11 });
 });
 
 test('proporcion: parte de un total entre 0 y 1; sin total es 0', () => {

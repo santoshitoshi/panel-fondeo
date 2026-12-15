@@ -29,7 +29,7 @@ test('informeCliente: reúne resumen, métricas, serie, alertas y conciliación 
   assert.equal(informe.variacion30d, 1);
   assert.equal(informe.cobertura, 3);
   assert.equal(informe.ticketPromedio, 9_000); // 18.000 / 2 ventas en 90 días (D19)
-  assert.deepEqual(informe.mezclaMedios, { efectivo: 0, tarjeta: 1, online: 0 });
+  assert.deepEqual(informe.mezclaMedios, { efectivo: 0, tarjeta: 1, online: 0, cripto: 0 });
   assert.equal(informe.mejorPeorDia?.mejor.dia, 6); // sábado 12-12
   assert.equal(informe.serie.length, 90);
   assert.deepEqual(informe.serie[88], { fecha: hace(1), caja: 12_000, web: 0 });

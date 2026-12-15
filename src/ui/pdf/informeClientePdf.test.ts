@@ -27,7 +27,7 @@ test('el PDF del cliente trae sus cifras y ningún dato interno', async () => {
 test('aunque la entrada traiga campos internos de más, no llegan al PDF', async () => {
   const base: EntradaInformeCliente = {
     comercio: 'Salón X',
-    mes: { mes: '2026-11', parcial: false, total: 1_000_000, variacion: null, montosMedios: { efectivo: 1, tarjeta: 2, online: 3 }, productoTop: null, pagos: { cantidad: 0, monto: 0 } },
+    mes: { mes: '2026-11', parcial: false, total: 1_000_000, variacion: null, montosMedios: { efectivo: 1, tarjeta: 2, online: 3, cripto: 0 }, productoTop: null, pagos: { cantidad: 0, monto: 0 } },
     prestamo: { saldo: 500_000, cuotaSemanal: 100_000, proximoPago: '2026-12-18', fechaSaldo: '2027-01-01', saldado: false },
     fechaCorte: '2026-12-13',
   };

@@ -9,7 +9,7 @@ import type { CanalEnvio } from '../core/envios.ts';
 import type { InformeCartera, InformeCliente } from '../core/informe.ts';
 import type { ResumenCartera } from '../core/resumenCartera.ts';
 import type { InformeParaCliente } from '../core/informeParaCliente.ts';
-import type { Cliente, Deposito, FechaISO, Pago, RangoFechas, Venta } from '../domain/types.ts';
+import type { Cliente, Deposito, FechaISO, Pago, RangoFechas, TransferenciaCripto, Venta } from '../domain/types.ts';
 
 export interface ClientesProvider {
   listar(): Promise<Cliente[]>;
@@ -29,6 +29,17 @@ export interface BancoProvider {
 // Cuotas del préstamo ya pagadas. Vienen del sistema de cobranza del prestamista, no del banco del cliente.
 export interface PagosProvider {
   pagos(clienteId: string, rango: RangoFechas): Promise<Pago[]>;
+}
+
+// Transferencias cripto (stablecoins USDC/USDT) recibidas en la billetera de cada comercio (D84). Hoy: simulado.
+// Fase 2: implementar este contrato SOLO del lado del servidor, con una de dos fuentes, y sin guardar claves privadas ni
+// semillas (la app solo lee, nunca firma ni mueve fondos):
+//   - lectura de blockchain pública: consultar un nodo o un indexador por las direcciones públicas de los comercios; o
+//   - un procesador de pagos cripto: leer sus pagos por su API, con la clave de API en una variable de entorno.
+// Se elige en providers/index.ts. La conciliación y las pantallas no cambian. Antes de operar con dinero real, la empresa
+// debe revisar con legal/compliance la regulación aplicable, la conversión a dólares y la contabilidad.
+export interface BilleteraProvider {
+  transferencias(clienteId: string, rango: RangoFechas): Promise<TransferenciaCripto[]>;
 }
 
 // Redacta el análisis mensual de un comercio a partir de su informe ya armado (D62). Hoy: reglas de demostración.
@@ -58,6 +69,7 @@ export type Providers = {
   ventas: VentasProvider;
   banco: BancoProvider;
   pagos: PagosProvider;
+  billetera: BilleteraProvider;
   analisis: AnalisisProvider;
   envios: EnviosProvider;
   // Último día con datos completos. La lógica de negocio la recibe por parámetro y

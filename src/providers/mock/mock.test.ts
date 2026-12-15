@@ -20,11 +20,11 @@ test('los 4 clientes originales siguen y todos los montos son centavos enteros',
   }
 });
 
-test('hay 4 comercios por rubro y los ids son únicos (D28)', async () => {
+test('hay 5 comercios por rubro y los ids son únicos (D28)', async () => {
   const clientes = await providersMock.clientes.listar();
-  assert.equal(new Set(clientes.map((c) => c.id)).size, 16);
+  assert.equal(new Set(clientes.map((c) => c.id)).size, 20);
   for (const rubro of ['ganaderia', 'lavadero', 'restaurante', 'salon']) {
-    assert.equal(clientes.filter((c) => c.rubro === rubro).length, 4, rubro);
+    assert.equal(clientes.filter((c) => c.rubro === rubro).length, 5, rubro);
   }
 });
 
@@ -104,4 +104,46 @@ test('escenario: c-restaurante deposita menos efectivo del que vende', async () 
   const efectivo = total((await providersMock.ventas.ventas('c-restaurante', rango)).filter((v) => v.medio === 'efectivo'));
   const deps = total((await providersMock.banco.depositos('c-restaurante', { desde: sumarDias(FECHA_FIN, -20), hasta: FECHA_FIN })).filter((d) => d.origen === 'efectivo'));
   assert.ok(deps < efectivo * 0.85, `efectivo=${efectivo} depositado=${deps}`);
+});
+
+// ---------- Cripto (D84, simulado) ----------
+
+const CON_CRIPTO = ['c-ganaderia-5', 'c-restaurante-5', 'c-lavadero-5', 'c-salon-5'];
+
+test('D84: solo 4 comercios nuevos, de los tres sectores, cobran 5-15% en cripto; los demás no', async () => {
+  const clientes = await providersMock.clientes.listar();
+  const rubros = new Set(clientes.filter((c) => CON_CRIPTO.includes(c.id)).map((c) => c.rubro));
+  assert.deepEqual([...rubros].sort(), ['ganaderia', 'lavadero', 'restaurante', 'salon']);
+  for (const c of clientes) {
+    const ventas = await providersMock.ventas.ventas(c.id, ultimos(120));
+    const cripto = ventas.filter((v) => v.medio === 'cripto');
+    if (!CON_CRIPTO.includes(c.id)) { assert.equal(cripto.length, 0, c.id); continue; }
+    const parte = total(cripto) / total(ventas);
+    assert.ok(parte >= 0.04 && parte <= 0.16, `${c.id}: ${(parte * 100).toFixed(1)}%`);
+    assert.ok(cripto.every((v) => v.activo === 'USDC' || v.activo === 'USDT'));
+    assert.ok(ventas.filter((v) => v.medio !== 'cripto').every((v) => v.activo === undefined));
+  }
+});
+
+test('D84: cada cobro en cripto llega a la billetera con su hash, salvo el faltante de c-restaurante-5', async () => {
+  for (const id of CON_CRIPTO) {
+    const ventas = (await providersMock.ventas.ventas(id, ultimos(120))).filter((v) => v.medio === 'cripto');
+    const trs = await providersMock.billetera.transferencias(id, ultimos(120));
+    assert.ok(trs.every((t) => /^0x[0-9a-f]{64}$/.test(t.hash)), id);
+    assert.equal(new Set(trs.map((t) => t.hash)).size, trs.length, `${id}: hashes únicos`);
+    if (id === 'c-restaurante-5') assert.ok(total(trs) < total(ventas), 'faltante');
+    else assert.equal(total(trs), total(ventas), id);
+  }
+  assert.deepEqual(await providersMock.billetera.transferencias('c-lavadero', ultimos(120)), []);
+});
+
+test('D84: algunas cuotas de los comercios con cripto se pagaron en USDC con hash; las de los demás, nunca', async () => {
+  const todos = await providersMock.clientes.listar();
+  for (const c of todos) {
+    const pagos = await providersMock.pagos.pagos(c.id, { desde: '2026-01-01', hasta: FECHA_FIN });
+    const enCripto = pagos.filter((p) => p.cripto !== undefined);
+    if (!CON_CRIPTO.includes(c.id)) { assert.equal(enCripto.length, 0, c.id); continue; }
+    assert.ok(enCripto.length > 0 && enCripto.length < pagos.length, c.id);
+    assert.ok(enCripto.every((p) => p.cripto!.activo === 'USDC' && /^0x[0-9a-f]{64}$/.test(p.cripto!.hash)));
+  }
 });

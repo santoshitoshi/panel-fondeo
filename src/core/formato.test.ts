@@ -108,7 +108,7 @@ const comparacion = (esperado: number, depositado: number, marcada: boolean): Co
   esperado, depositado, diferencia: esperado - depositado, faltante: esperado === 0 ? null : (esperado - depositado) / esperado, marcada,
 });
 const semana = (lunes: string, efectivo: Comparacion, tarjetas: Comparacion, total: Comparacion): SemanaConciliada => ({
-  lunes, efectivo, tarjetas, total,
+  lunes, efectivo, tarjetas, cripto: comparacion(1, 1, false), total,
 });
 
 test('la conciliación dice qué origen falló, semana por semana (D9)', () => {
@@ -177,8 +177,8 @@ test('filasConciliacion: una fila por origen marcado, con montos y porcentaje po
   const cmp = (esperado: number, depositado: number, marcada: boolean) => ({
     esperado, depositado, diferencia: esperado - depositado, faltante: esperado === 0 ? null : (esperado - depositado) / esperado, marcada,
   });
-  const semana = { lunes: '2026-11-30', efectivo: cmp(100_000, 70_000, true), tarjetas: cmp(50_000, 50_000, false), total: cmp(150_000, 120_000, true) };
-  const sinOrigen = { lunes: '2026-12-07', efectivo: cmp(10_000, 10_000, false), tarjetas: cmp(10_000, 10_000, false), total: cmp(20_000, 18_000, true) };
+  const semana = { lunes: '2026-11-30', efectivo: cmp(100_000, 70_000, true), tarjetas: cmp(50_000, 50_000, false), cripto: comparacion(0, 0, false), total: cmp(150_000, 120_000, true) };
+  const sinOrigen = { lunes: '2026-12-07', efectivo: cmp(10_000, 10_000, false), tarjetas: cmp(10_000, 10_000, false), cripto: comparacion(0, 0, false), total: cmp(20_000, 18_000, true) };
   const filas = filasConciliacion({ tipo: 'conciliacion', severidad: 'riesgo', evidencia: { semanas: [semana, sinOrigen] } });
   assert.deepEqual(filas, [
     { semana: '30 nov 2026', origen: 'Efectivo', depositado: '$700.00', esperado: '$1,000.00', faltante: '$300.00', pct: '30%' },

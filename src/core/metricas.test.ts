@@ -82,7 +82,7 @@ test('mezclaMedios: participación de cada medio sobre el total', () => {
     v(hace(1), 5000, 'caja', 'efectivo'), v(hace(2), 3000, 'caja', 'tarjeta'), v(hace(3), 2000, 'web', 'online'),
     v(hace(50), 90_000, 'caja', 'efectivo'), // fuera de la ventana
   ];
-  assert.deepEqual(mezclaMedios(ventas, CORTE, 10), { efectivo: 0.5, tarjeta: 0.3, online: 0.2 });
+  assert.deepEqual(mezclaMedios(ventas, CORTE, 10), { efectivo: 0.5, tarjeta: 0.3, online: 0.2, cripto: 0 });
   assert.equal(mezclaMedios([], CORTE, 10), null);
 });
 
@@ -192,7 +192,7 @@ test('D46 montosPorMedio: centavos exactos de cada medio en la ventana; sin vent
     v(hace(50), 90_000, 'caja', 'efectivo'), // fuera de la ventana
   ];
   const montos = montosPorMedio(ventas, CORTE, 10)!;
-  assert.deepEqual(montos, { efectivo: 5002, tarjeta: 3000, online: 1999 });
+  assert.deepEqual(montos, { efectivo: 5002, tarjeta: 3000, online: 1999, cripto: 0 });
   assert.equal(montos.efectivo + montos.tarjeta + montos.online, 10_001); // suma exacta, sin redondeo
   assert.equal(montosPorMedio([], CORTE, 10), null);
 });

@@ -53,7 +53,7 @@ export function armarInformeParaCliente({ comercio, mes, prestamo, fechaCorte }:
     parcial: mes.parcial,
     alCorte: fechaCorte,
     ventas: { total: mes.total, variacion: mes.variacion },
-    mediosDePago: { efectivo: mes.montosMedios.efectivo, tarjeta: mes.montosMedios.tarjeta, online: mes.montosMedios.online },
+    mediosDePago: { efectivo: mes.montosMedios.efectivo, tarjeta: mes.montosMedios.tarjeta, online: mes.montosMedios.online, cripto: mes.montosMedios.cripto },
     productoTop: mes.productoTop === null ? null : { producto: mes.productoTop.producto, monto: mes.productoTop.monto },
     pagosRealizados: { cantidad: mes.pagos.cantidad, monto: mes.pagos.monto },
     saldo: prestamo.saldo,
@@ -80,13 +80,13 @@ export function mesParaEnviar(meses: readonly Pick<ResumenMes, 'mes' | 'parcial'
   return (meses.filter((m) => !m.parcial).at(-1) ?? meses.at(-1))?.mes ?? null;
 }
 
-const MEDIOS: [MedioPago, string][] = [['efectivo', 'efectivo'], ['tarjeta', 'tarjeta'], ['online', 'pago en línea']];
+const MEDIOS: [MedioPago, string][] = [['efectivo', 'efectivo'], ['tarjeta', 'tarjeta'], ['online', 'pago en línea'], ['cripto', 'cripto (USDC/USDT)']];
 
 /** El mensaje que recibe el cliente (email o WhatsApp). Solo usa campos del informe del cliente. */
 export function textoParaCliente(i: InformeParaCliente): { asunto: string; cuerpo: string } {
   const cuando = i.parcial ? `en lo que va de ${i.etiquetaMes}` : `en ${i.etiquetaMes}`;
   const variacion = i.ventas.variacion === null ? '' : ` (${formatearVariacion(i.ventas.variacion)} frente al mes anterior)`;
-  const medios = MEDIOS.map(([medio, nombre]) => `${nombre} ${formatearCentavos(i.mediosDePago[medio])}`).join(' · ');
+  const medios = MEDIOS.filter(([medio]) => medio !== 'cripto' || i.mediosDePago.cripto > 0).map(([medio, nombre]) => `${nombre} ${formatearCentavos(i.mediosDePago[medio])}`).join(' · ');
   const pagos = i.pagosRealizados.cantidad === 0
     ? 'No registramos pagos de cuotas este mes.'
     : `Pagos realizados: ${i.pagosRealizados.cantidad === 1 ? '1 cuota' : `${i.pagosRealizados.cantidad} cuotas`} por ${formatearCentavos(i.pagosRealizados.monto)}.`;

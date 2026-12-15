@@ -72,9 +72,9 @@ export type InformeCartera = {
 };
 
 export function informeCliente(datos: DatosCliente): InformeCliente {
-  const { cliente, ventas, depositos, pagos, rango } = datos;
+  const { cliente, ventas, depositos, pagos, rango, transferencias = [] } = datos;
   const corte = rango.hasta;
-  const alertas = evaluarAlertas(cliente, ventas, depositos, rango, pagos);
+  const alertas = evaluarAlertas(cliente, ventas, depositos, rango, pagos, transferencias);
   return {
     clienteId: cliente.id,
     nombre: cliente.nombre,
@@ -93,7 +93,7 @@ export function informeCliente(datos: DatosCliente): InformeCliente {
     mejorPeorDia: mejorPeorDia(ventas, corte, DIAS_DETALLE),
     serie: serieDiaria(ventas, corte, DIAS_DETALLE),
     alertas,
-    conciliacion: conciliar(ventas, depositos, rango, SEMANAS_CONCILIACION),
+    conciliacion: conciliar(ventas, depositos, rango, SEMANAS_CONCILIACION, transferencias),
     estadoPrestamo: resumirPrestamo(cliente.prestamo, pagos, corte),
     pagos: pagosHastaCorte(pagos, corte),
     renovacion: evaluarRenovacion(cliente.prestamo, pagos, alertas, corte),

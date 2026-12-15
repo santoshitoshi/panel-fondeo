@@ -7,7 +7,7 @@ const ORIGINALES = ['c-salon', 'c-restaurante', 'c-ganaderia', 'c-lavadero'];
 test('cargarCartera: arma la cartera del mock; los 4 originales quedan en el orden de D12', async () => {
   const informe = await cargarCartera();
   assert.equal(informe.fechaCorte, '2026-12-13');
-  assert.equal(informe.cartera.length, 16);
+  assert.equal(informe.cartera.length, 20);
   assert.deepEqual(informe.cartera.map((f) => f.clienteId).filter((id) => ORIGINALES.includes(id)), ORIGINALES);
   assert.deepEqual(informe.clientes.map((c) => c.clienteId), informe.cartera.map((f) => f.clienteId));
 });

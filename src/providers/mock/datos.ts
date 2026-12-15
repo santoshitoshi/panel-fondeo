@@ -7,12 +7,16 @@
 //   - Los 12 comercios con sufijo -2, -3, -4 se agregaron después (D28) y van al final de la lista: así los
 //     números aleatorios de los 4 originales no cambian (lo fija originales.test.ts). Cada uno trae un caso:
 //     préstamo nuevo, cobertura baja (Atención o Riesgo), cuotas atrasadas, saldado o candidato a renovar.
+//   - Los 4 comercios con sufijo -5 (D84) cobran una parte en cripto (USDC/USDT, simulado). Es un medio aparte: no se
+//     liquida en el banco, llega como transferencia a la billetera del comercio (TRANSFERENCIAS). Van al final, y sus
+//     números aleatorios salen de generadores propios, así que nada de lo anterior cambia. c-restaurante-5 deja de
+//     recibir ~1 de cada 3 transferencias en las últimas 4 semanas: es el faltante cripto de la conciliación.
 // Reglas de depósito simuladas:
 //   - tarjeta/online: se liquidan al día siguiente, descontando 3% de comisión.
 //   - efectivo: se deposita todo junto cada lunes (lo vendido de lunes a domingo anterior).
 
 import { diaSemana, sumarDias } from '../../domain/fechas.ts';
-import type { Centavos, Cliente, Deposito, FechaISO, Pago, Rubro, Venta } from '../../domain/types.ts';
+import type { ActivoCripto, Centavos, Cliente, Deposito, FechaISO, Pago, Rubro, TransferenciaCripto, Venta } from '../../domain/types.ts';
 
 export const FECHA_FIN: FechaISO = '2026-12-13'; // último día con datos
 export const DIAS = 120;
@@ -52,6 +56,15 @@ export const CLIENTES: Cliente[] = [
     prestamo: { montoOtorgado: 2_000_000, totalAPagar: 2_300_000, cuotaSemanal: 1_000_00, fechaInicio: '2026-09-21' } },
   { id: 'c-salon-4', nombre: 'Salón Luna', rubro: 'salon',
     prestamo: { montoOtorgado: 700_000, totalAPagar: 805_000, cuotaSemanal: 300_00, fechaInicio: '2026-09-28' } }, // D36: ~37% pagado, aún no puede renovar
+  // D84: comercios que también cobran y pagan en cripto (simulado), uno por sector (el salón y el lavadero son de Servicios).
+  { id: 'c-ganaderia-5', nombre: 'Hacienda Río Grande', rubro: 'ganaderia',
+    prestamo: { montoOtorgado: 2_000_000, totalAPagar: 2_300_000, cuotaSemanal: 800_00, fechaInicio: '2026-09-21' } },
+  { id: 'c-restaurante-5', nombre: 'Marisquería Mar y Sol', rubro: 'restaurante',
+    prestamo: { montoOtorgado: 2_000_000, totalAPagar: 2_300_000, cuotaSemanal: 800_00, fechaInicio: '2026-10-05' } },
+  { id: 'c-lavadero-5', nombre: 'Lavado Digital Condado', rubro: 'lavadero',
+    prestamo: { montoOtorgado: 1_000_000, totalAPagar: 1_150_000, cuotaSemanal: 400_00, fechaInicio: '2026-10-19' } },
+  { id: 'c-salon-5', nombre: 'Estudio Capelli', rubro: 'salon',
+    prestamo: { montoOtorgado: 900_000, totalAPagar: 1_035_000, cuotaSemanal: 350_00, fechaInicio: '2026-09-14' } },
 ];
 
 // Venta diaria base (centavos) y factor por día de semana (0 = domingo).
@@ -61,7 +74,8 @@ const SEMANA: Record<Rubro, number[]> = {
   restaurante: [1.5, 0.6, 0.8, 0.9, 1.0, 1.4, 1.7],
   ganaderia: [0.2, 1.1, 1.0, 1.0, 1.1, 1.2, 0.6],
 };
-const PERFIL: Record<string, { base: Centavos; semana: number[]; webShare: number; efectivoShare: number }> = {
+/** `criptoShare`: fracción de las ventas que se cobra en cripto (D84). Sin él, el comercio no usa cripto. */
+const PERFIL: Record<string, { base: Centavos; semana: number[]; webShare: number; efectivoShare: number; criptoShare?: number }> = {
   'c-lavadero':    { base: 650_00,  semana: [1.4, 0.7, 0.8, 0.8, 0.9, 1.2, 1.6], webShare: 0.10, efectivoShare: 0.45 },
   'c-salon':       { base: 520_00,  semana: [0.0, 0.6, 0.9, 1.0, 1.1, 1.4, 1.6], webShare: 0.25, efectivoShare: 0.30 },
   'c-restaurante': { base: 1400_00, semana: [1.5, 0.6, 0.8, 0.9, 1.0, 1.4, 1.7], webShare: 0.20, efectivoShare: 0.40 },
@@ -79,6 +93,10 @@ const PERFIL: Record<string, { base: Centavos; semana: number[]; webShare: numbe
   'c-salon-2':       { base: 480_00,  semana: SEMANA.salon, webShare: 0.25, efectivoShare: 0.30 },
   'c-salon-3':       { base: 400_00,  semana: SEMANA.salon, webShare: 0.25, efectivoShare: 0.30 },
   'c-salon-4':       { base: 560_00,  semana: SEMANA.salon, webShare: 0.25, efectivoShare: 0.30 },
+  'c-ganaderia-5':   { base: 700_00,  semana: SEMANA.ganaderia, webShare: 0.05, efectivoShare: 0.20, criptoShare: 0.08 },
+  'c-restaurante-5': { base: 1000_00, semana: SEMANA.restaurante, webShare: 0.20, efectivoShare: 0.40, criptoShare: 0.12 },
+  'c-lavadero-5':    { base: 600_00,  semana: SEMANA.lavadero, webShare: 0.10, efectivoShare: 0.45, criptoShare: 0.06 },
+  'c-salon-5':       { base: 500_00,  semana: SEMANA.salon, webShare: 0.25, efectivoShare: 0.30, criptoShare: 0.10 },
 };
 
 // Cuotas más recientes que cada comercio NO pagó (D28). Los 4 originales pagan todo a tiempo.
@@ -106,6 +124,13 @@ function elegirProducto(rubro: Rubro, posicion: number, r: number): string {
   return catalogo[catalogo.length - 1]!.producto;
 }
 
+/** Hash de transacción simulado (0x + 64 hexadecimales). Determinístico; no corresponde a ninguna blockchain real. */
+function hashSimulado(r: () => number): string {
+  let hex = '';
+  for (let i = 0; i < 8; i++) hex += Math.floor(r() * 0x100000000).toString(16).padStart(8, '0');
+  return `0x${hex}`;
+}
+
 // PRNG mulberry32: determinístico y sin dependencias.
 function prng(seed: number): () => number {
   let a = seed >>> 0;
@@ -118,9 +143,10 @@ function prng(seed: number): () => number {
   };
 }
 
-function generar(): { ventas: Venta[]; depositos: Deposito[] } {
+function generar(): { ventas: Venta[]; depositos: Deposito[]; transferencias: TransferenciaCripto[] } {
   const ventas: Venta[] = [];
   const depositos: Deposito[] = [];
+  const transferencias: TransferenciaCripto[] = [];
   const inicio = sumarDias(FECHA_FIN, -(DIAS - 1));
 
   CLIENTES.forEach((cliente, ci) => {
@@ -128,6 +154,9 @@ function generar(): { ventas: Venta[]; depositos: Deposito[] } {
     const rnd = prng(1000 + ci);
     // Aparte de `rnd` a propósito: los productos no deben consumir números del flujo que fija montos y fechas.
     const rndProducto = prng(7000 + ci);
+    // Idem para el cripto (D84): activo, hash y cuáles transferencias no llegan.
+    const rndCripto = prng(9000 + ci);
+    let nCripto = 0;
     let efectivoSemana = 0;
     let n = 0;
 
@@ -161,9 +190,22 @@ function generar(): { ventas: Venta[]; depositos: Deposito[] } {
         restante -= montoFinal;
         const r = rnd();
         const canal = r < perfil.webShare ? 'web' : 'caja';
-        const medio = canal === 'web' ? 'online' : rnd() < perfil.efectivoShare / (1 - perfil.webShare) ? 'efectivo' : 'tarjeta';
-        ventas.push({ id: `${cliente.id}-v${n++}`, clienteId: cliente.id, fecha, monto: montoFinal, canal, medio, producto: elegirProducto(cliente.rubro, ci, rndProducto()) });
-        if (medio === 'efectivo') efectivoSemana += montoFinal;
+        const medioBanco = canal === 'web' ? 'online' : rnd() < perfil.efectivoShare / (1 - perfil.webShare) ? 'efectivo' : 'tarjeta';
+        // El cripto reemplaza parte de lo que sería tarjeta u online; `criptoShare` ya es sobre el total, de ahí la división.
+        const esCripto = perfil.criptoShare !== undefined && medioBanco !== 'efectivo' && rndCripto() < perfil.criptoShare / (1 - perfil.efectivoShare);
+        const medio = esCripto ? 'cripto' : medioBanco;
+        const activo: ActivoCripto | undefined = esCripto ? (rndCripto() < 0.7 ? 'USDC' : 'USDT') : undefined;
+        ventas.push({
+          id: `${cliente.id}-v${n++}`, clienteId: cliente.id, fecha, monto: montoFinal, canal, medio, producto: elegirProducto(cliente.rubro, ci, rndProducto()),
+          ...(activo === undefined ? {} : { activo }),
+        });
+        if (activo !== undefined) {
+          // Lo cobrado llega a la billetera el mismo día. El faltante de la demo: ~1 de cada 3 no llega en las últimas 4 semanas.
+          const noLlega = cliente.id === 'c-restaurante-5' && diasAlFinal < 28 && nCripto % 3 === 0;
+          nCripto++;
+          const hash = hashSimulado(rndCripto);
+          if (!noLlega) transferencias.push({ id: `${cliente.id}-t${transferencias.length}`, clienteId: cliente.id, fecha, monto: montoFinal, activo, hash });
+        } else if (medio === 'efectivo') efectivoSemana += montoFinal;
         else tarjetasDia += montoFinal;
       }
 
@@ -177,13 +219,14 @@ function generar(): { ventas: Venta[]; depositos: Deposito[] } {
     }
   });
 
-  return { ventas, depositos };
+  return { ventas, depositos, transferencias };
 }
 
 /** Una cuota por semana desde la fecha de inicio, hasta el corte; los atrasos se omiten desde el final (D28). */
 function generarPagos(): Pago[] {
   const pagos: Pago[] = [];
-  for (const cliente of CLIENTES) {
+  CLIENTES.forEach((cliente, ci) => {
+    const rndHash = prng(9800 + ci);
     const { cuotaSemanal, totalAPagar, fechaInicio } = cliente.prestamo;
     const cuotas = Math.ceil(totalAPagar / cuotaSemanal);
     const vencidas: FechaISO[] = [];
@@ -193,9 +236,11 @@ function generarPagos(): Pago[] {
     pagadas.forEach((fecha, i) => {
       const monto = Math.min(cuotaSemanal, totalAPagar - acumulado);
       acumulado += monto;
-      pagos.push({ id: `${cliente.id}-p${i}`, clienteId: cliente.id, fecha, monto });
+      // D84: los comercios con cripto pagan una de cada tres cuotas en USDC (simulado).
+      const cripto = PERFIL[cliente.id]?.criptoShare !== undefined && i % 3 === 1 ? { activo: 'USDC' as const, hash: hashSimulado(rndHash) } : undefined;
+      pagos.push({ id: `${cliente.id}-p${i}`, clienteId: cliente.id, fecha, monto, ...(cripto === undefined ? {} : { cripto }) });
     });
-  }
+  });
   return pagos;
 }
 

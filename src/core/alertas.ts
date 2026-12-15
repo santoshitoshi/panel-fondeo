@@ -1,7 +1,7 @@
 // Motor de reglas de alertas (PLAN sección 3). Función pura. Cada alerta lleva evidencia
 // estructurada en centavos; el texto para mostrar se arma aparte en core/formato.ts (D14).
 
-import type { Centavos, Cliente, Deposito, Pago, RangoFechas, Venta } from '../domain/types.ts';
+import type { Centavos, Cliente, Deposito, Pago, RangoFechas, TransferenciaCripto, Venta } from '../domain/types.ts';
 import { sumarDias } from '../domain/fechas.ts';
 import { conciliar, semanaMarcada, type SemanaConciliada } from './conciliacion.ts';
 import { coberturaCuota, totalVentas, ultimosDias, ventasSemanalesPromedio } from './metricas.ts';
@@ -100,8 +100,9 @@ function diferenciaConciliacion(
   ventas: readonly Venta[],
   depositos: readonly Deposito[],
   rango: RangoFechas,
+  transferencias: readonly TransferenciaCripto[],
 ): AlertaConciliacion | null {
-  const { semanas } = conciliar(ventas, depositos, rango, SEMANAS_CONCILIACION);
+  const { semanas } = conciliar(ventas, depositos, rango, SEMANAS_CONCILIACION, transferencias);
   const marcadas = semanas.filter(semanaMarcada);
   return marcadas.length === 0 ? null : { tipo: 'conciliacion', severidad: 'riesgo', evidencia: { semanas: marcadas } };
 }
@@ -128,13 +129,14 @@ export function evaluarAlertas(
   depositos: readonly Deposito[],
   rango: RangoFechas,
   pagos: readonly Pago[],
+  transferencias: readonly TransferenciaCripto[] = [],
 ): Alerta[] {
   const saldado = resumirPrestamo(cliente.prestamo, pagos, rango.hasta).saldado;
   const candidatas = [
     caidaDeVentas(ventas, rango),
     // Con saldo cero no hay cuota que cubrir (D35).
     saldado ? null : coberturaBaja(ventas, cliente.prestamo.cuotaSemanal, rango.hasta),
-    diferenciaConciliacion(ventas, depositos, rango),
+    diferenciaConciliacion(ventas, depositos, rango, transferencias),
     pagosAtrasados(cliente, pagos, rango.hasta),
   ];
   return candidatas.filter((a): a is Alerta => a !== null);

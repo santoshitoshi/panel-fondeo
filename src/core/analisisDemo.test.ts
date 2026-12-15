@@ -6,7 +6,7 @@ import { ETIQUETA_DEMO, redactarAnalisisDemo } from './analisisDemo.ts';
 
 const mes = (extra: Partial<ResumenMes> = {}): ResumenMes => ({
   mes: '2026-11', desde: '2026-11-01', hasta: '2026-11-30', dias: 30, parcial: false,
-  total: 1_000_000, caja: 700_000, web: 300_000, montosMedios: { efectivo: 200_000, tarjeta: 500_000, online: 300_000 },
+  total: 1_000_000, caja: 700_000, web: 300_000, montosMedios: { efectivo: 200_000, tarjeta: 500_000, online: 300_000, cripto: 0 },
   productoTop: { producto: 'Corte', monto: 400_000, participacion: 0.4 },
   previo: { mes: '2026-10', total: 800_000, dias: 30 }, variacion: 0.25,
   pagos: { cantidad: 4, monto: 400_000 }, cuotasAtrasadasAlCierre: 0, saldadoAlCierre: false, alertas: [], estado: 'ok', ...extra,
@@ -40,7 +40,7 @@ test('de 3 a 5 puntos, y cada uno cita sus números', () => {
 });
 
 test('un mes sin ventas no inventa canal, medio ni producto', () => {
-  const a = analizar({ total: 0, caja: 0, web: 0, montosMedios: { efectivo: 0, tarjeta: 0, online: 0 }, productoTop: null, variacion: null });
+  const a = analizar({ total: 0, caja: 0, web: 0, montosMedios: { efectivo: 0, tarjeta: 0, online: 0, cripto: 0 }, productoTop: null, variacion: null });
   const todo = a.puntos.map((p) => p.texto).join(' ');
   assert.doesNotMatch(todo, /NaN|undefined|null/);
   assert.match(todo, /no registró ventas/i);
@@ -136,7 +136,7 @@ test('valor clave de ventas: sube, parecido, baja y baja mucho', () => {
   assert.deepEqual(clave({ variacion: -0.08 }).ventas, { valor: '-8%', tono: 'atencion' });
   assert.deepEqual(clave({ variacion: -0.38 }).ventas, { valor: '-38%', tono: 'riesgo' });
   assert.deepEqual(clave({ variacion: null, previo: null }).ventas, { valor: '$10,000', tono: 'neutro' });
-  assert.deepEqual(clave({ total: 0, caja: 0, web: 0, montosMedios: { efectivo: 0, tarjeta: 0, online: 0 }, productoTop: null, variacion: null, previo: null }).ventas, { valor: 'Sin ventas', tono: 'atencion' });
+  assert.deepEqual(clave({ total: 0, caja: 0, web: 0, montosMedios: { efectivo: 0, tarjeta: 0, online: 0, cripto: 0 }, productoTop: null, variacion: null, previo: null }).ventas, { valor: 'Sin ventas', tono: 'atencion' });
 });
 
 test('valor clave de pagos y alertas', () => {

@@ -52,7 +52,7 @@ test('resumen de la cartera: los principales riesgos cuentan los comercios en Ri
   const informe = await cargarCartera();
   const r = redactarResumenCarteraDemo(informe);
   const enRiesgo = informe.cartera.filter((f) => f.estado === 'riesgo').length;
-  assert.ok(r.riesgos[0]!.startsWith(`${enRiesgo} comercios están en Riesgo de 16`), r.riesgos[0]);
+  assert.ok(r.riesgos[0]!.startsWith(`${enRiesgo} comercios están en Riesgo de 20`), r.riesgos[0]);
   const atrasadas = informe.cartera.reduce((s, f) => s + f.cuotasAtrasadas, 0);
   assert.ok(r.riesgos.some((t) => t.startsWith(`${atrasadas} cuotas atrasadas`)));
 });
