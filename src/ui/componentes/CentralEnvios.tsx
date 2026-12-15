@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  aprobarTodos, filasCentral, ordenarFilasCentral, pendientesDeAprobacion, registrarEnviados, resumenCentral, simularEnvioDelMes, textoResultadoSimulacion,
+  aprobarTodos, filasCentral, ordenarFilasCentral, pendientesDeAprobacion, registrarEnviados, registrarPendientes, resumenCentral, simularEnvioDelMes, textoResultadoSimulacion,
   type ComercioEnvio, type Contacto, type EstadoMes, type GuardadosPorComercio, type PedidoEnvio,
 } from '../../core/centralEnvios.ts';
 import { claveGuardado, ETIQUETA_CANAL, leerGuardado, serializarGuardado } from '../../core/envios.ts';
@@ -87,12 +87,12 @@ export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar }
   })));
 
   /** Pide al servidor armar y enviar (simulado) cada informe; devuelve lo que confirmó. Un error del pedido entero no confirma nada. */
-  const enviar = async (pedidos: PedidoEnvio[], aprobacion: boolean): Promise<{ enviados: (PedidoEnvio & { fecha: string })[]; error: string | null }> => {
+  const enviar = async (pedidos: PedidoEnvio[], aprobacion: boolean): Promise<{ enviados: (PedidoEnvio & { fecha: string })[]; pendientes: PedidoEnvio[]; error: string | null }> => {
     try {
       const r = await enviarInformesDelMes(pedidos, aprobacion);
-      return r.ok ? { enviados: r.enviados, error: r.fallidos.length > 0 ? `${r.fallidos.length} sin poder enviar.` : null } : { enviados: [], error: r.error };
+      return r.ok ? { enviados: r.enviados, pendientes: r.pendientes, error: r.fallidos.length > 0 ? `${r.fallidos.length} sin poder enviar.` : null } : { enviados: [], pendientes: [], error: r.error };
     } catch {
-      return { enviados: [], error: 'No pudimos enviar los informes. Intenta de nuevo.' };
+      return { enviados: [], pendientes: [], error: 'No pudimos enviar los informes. Intenta de nuevo.' };
     }
   };
 
@@ -110,17 +110,19 @@ export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar }
     if (ocupado) return;
     setOcupado(true);
     setAviso(null);
-    const r = simularEnvioDelMes(comercios, guardados, contactos, fechaCorte);
+    const r = simularEnvioDelMes(comercios, guardados, contactos, fechaCorte, !puedeAprobar);
     setGuardados(r.guardados);
     let enviados = 0;
+    let aPendiente = 0; // los que el servidor dejó pendientes porque el rol no puede enviar sin aprobación (D71)
     let error: string | null = null;
     if (r.enviar.length > 0) {
       const respuesta = await enviar(r.enviar, false); // lo que sale acá no pasó por una aprobación: el "día de envío" simulado
       enviados = respuesta.enviados.length;
+      aPendiente = respuesta.pendientes.length;
       error = respuesta.error;
-      setGuardados((g) => registrarEnviados(g, respuesta.enviados, contactos));
+      setGuardados((g) => registrarPendientes(registrarEnviados(g, respuesta.enviados, contactos), respuesta.pendientes, contactos, fechaCorte));
     }
-    setAviso({ texto: error !== null && enviados === 0 && r.enviar.length > 0 ? error : textoResultadoSimulacion(r.resultado, enviados), error: error !== null && enviados === 0 && r.enviar.length > 0 });
+    setAviso({ texto: error !== null && enviados === 0 && r.enviar.length > 0 ? error : textoResultadoSimulacion({ ...r.resultado, pendientes: r.resultado.pendientes + aPendiente, aEnviar: r.resultado.aEnviar - aPendiente }, enviados), error: error !== null && enviados === 0 && r.enviar.length > 0 });
     setOcupado(false);
   };
 

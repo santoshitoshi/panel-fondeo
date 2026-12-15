@@ -56,6 +56,8 @@ export type ResultadoSimulacion = { pendientes: number; aEnviar: number; yaTenia
  */
 export function simularEnvioDelMes(
   comercios: readonly ComercioEnvio[], guardados: GuardadosPorComercio, contactos: Readonly<Record<string, Contacto>>, fecha: FechaISO,
+  /** Si es true (el rol no puede saltarse la aprobación, D71) todo queda pendiente, diga lo que diga la configuración. */
+  forzarAprobacion = false,
 ): { guardados: GuardadosPorComercio; enviar: PedidoEnvio[]; resultado: ResultadoSimulacion } {
   const nuevos: Record<string, Guardado> = { ...guardados };
   const enviar: PedidoEnvio[] = [];
@@ -67,7 +69,7 @@ export function simularEnvioDelMes(
     if (!activo) resultado.inactivos++;
     else if (mes === null || contacto === undefined) resultado.sinDatos++;
     else if (!puedeSimular(g, mes, canal)) resultado.yaTenian++;
-    else if (requiereAprobacion) {
+    else if (requiereAprobacion || forzarAprobacion) {
       nuevos[clienteId] = agregarPendiente(g, { mes, canal, destinatario: direccion(contacto, canal), fecha }, idEntrada(mes, canal));
       resultado.pendientes++;
     } else {
@@ -127,6 +129,20 @@ export function registrarEnviados(
     const g = guardadoDe(nuevos, clienteId);
     if (contacto === undefined || !puedeSimular(g, mes, canal)) continue;
     nuevos[clienteId] = agregarEnviado(g, { mes, canal, destinatario: direccion(contacto, canal), fecha }, idEntrada(mes, canal));
+  }
+  return nuevos;
+}
+
+/** Deja "Pendiente de aprobación" los envíos que el servidor no mandó porque el rol no puede enviar sin aprobación. */
+export function registrarPendientes(
+  guardados: GuardadosPorComercio, pedidos: readonly PedidoEnvio[], contactos: Readonly<Record<string, Contacto>>, fecha: FechaISO,
+): GuardadosPorComercio {
+  const nuevos: Record<string, Guardado> = { ...guardados };
+  for (const { clienteId, mes, canal } of pedidos) {
+    const contacto = contactos[clienteId];
+    const g = guardadoDe(nuevos, clienteId);
+    if (contacto === undefined || !puedeSimular(g, mes, canal)) continue;
+    nuevos[clienteId] = agregarPendiente(g, { mes, canal, destinatario: direccion(contacto, canal), fecha }, idEntrada(mes, canal));
   }
   return nuevos;
 }

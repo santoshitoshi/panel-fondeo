@@ -9,7 +9,7 @@ import { formatearFechaLarga, nombreMes } from '../../core/formato.ts';
 import { textoParaCliente, type InformeParaCliente } from '../../core/informeParaCliente.ts';
 import { motivoSinPermiso } from '../../core/permisos.ts';
 import type { Destinatario } from '../../providers/interfaces.ts';
-import { enviarInformeMensual } from '../envios/acciones.ts';
+import { cambiarRequiereAprobacion, enviarInformeMensual } from '../envios/acciones.ts';
 import { IconoAgentes, IconoDescarga } from './Cabecera.tsx';
 import { PanelLateral } from './PanelLateral.tsx';
 
@@ -58,30 +58,45 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
   }, [guardado, cargado, clienteId]);
 
   const { config, historial } = guardado;
+  const puedeDesactivarAprobacion = puedeAprobar; // mismos roles que aprobar (permisos.ts: aprobar_envios y desactivar_aprobacion)
   const cambiar = (parcial: Partial<ConfigEnvio>) => setGuardado((g) => ({ ...g, config: { ...g.config, ...parcial } }));
   const texto = informe === null ? null : textoParaCliente(informe);
   const destino = direccion(destinatario, config.canal);
   const idEntrada = (mes: string, canal: CanalEnvio) => `${mes}-${canal}`;
+
+  // Apagar la aprobación lo autoriza el servidor según el rol; prenderla no necesita permiso (D71).
+  const cambiarAprobacion = async (requiere: boolean) => {
+    setError(null);
+    try {
+      const r = await cambiarRequiereAprobacion(requiere);
+      if (r.ok) cambiar({ requiereAprobacion: requiere });
+      else setError(r.error);
+    } catch {
+      setError('No pudimos cambiar la opción. Intenta de nuevo.');
+    }
+  };
 
   // No hay un programador real: este botón hace como si hubiera llegado el día de envío.
   const simular = async () => {
     if (informe === null || !config.activo || !puedeSimular(guardado, informe.mes, config.canal)) return;
     const entrada = { mes: informe.mes, canal: config.canal, destinatario: destino, fecha: fechaCorte };
     const id = idEntrada(informe.mes, config.canal);
-    if (config.requiereAprobacion) {
-      setGuardado((g) => agregarPendiente(g, entrada, id));
+    const alPendiente = (g: Guardado) => agregarPendiente(g, entrada, id);
+    if (config.requiereAprobacion || !puedeDesactivarAprobacion) { // quien no puede saltarse la aprobación siempre deja pendiente (D71)
+      setGuardado(alPendiente);
       return;
     }
-    await enviar(id, informe.mes, config.canal, false, (g, fecha) => agregarEnviado(g, { ...entrada, fecha }, id));
+    await enviar(id, informe.mes, config.canal, false, (g, fecha) => agregarEnviado(g, { ...entrada, fecha }, id), alPendiente);
   };
 
-  const enviar = async (id: string, mes: string, canal: CanalEnvio, aprobacion: boolean, aplicar: (g: Guardado, fecha: string) => Guardado) => {
+  const enviar = async (id: string, mes: string, canal: CanalEnvio, aprobacion: boolean, aplicar: (g: Guardado, fecha: string) => Guardado, alPendiente?: (g: Guardado) => Guardado) => {
     setEnviando(id);
     setError(null);
     try {
       const r = await enviarInformeMensual(clienteId, mes, canal, aprobacion);
-      if (r.ok) setGuardado((g) => aplicar(g, r.fecha));
-      else setError(r.error);
+      if (!r.ok) setError(r.error);
+      else if ('pendiente' in r) setGuardado((g) => (alPendiente ? alPendiente(g) : g)); // el servidor no lo envió: el rol no puede enviar sin aprobación
+      else setGuardado((g) => aplicar(g, r.fecha));
     } catch {
       setError('No pudimos enviar el informe. Intenta de nuevo.');
     } finally {
@@ -125,9 +140,10 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
               </dl>
             </div>
             <label className="interruptor">
-              <input type="checkbox" checked={config.requiereAprobacion} onChange={(e) => cambiar({ requiereAprobacion: e.target.checked })} />
+              <input type="checkbox" checked={config.requiereAprobacion || !puedeDesactivarAprobacion} disabled={!puedeDesactivarAprobacion} aria-describedby={puedeDesactivarAprobacion ? undefined : `${idBase}-sin-permiso`} onChange={(e) => cambiarAprobacion(e.target.checked)} />
               <span>Requiere aprobación antes de enviar</span>
             </label>
+            {!puedeDesactivarAprobacion && <p id={`${idBase}-sin-permiso`} className="envio-nota">{motivoSinPermiso('desactivar_aprobacion')}</p>}
             {sinAlmacenamiento && <p className="vacio" role="status">Este navegador no deja guardar la configuración: los cambios valen hasta que cierres la página.</p>}
           </section>
 

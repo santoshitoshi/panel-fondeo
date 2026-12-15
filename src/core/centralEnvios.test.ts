@@ -4,7 +4,7 @@ import { cargarCartera, destinatariosDe } from '../ui/datos/cargarCartera.ts';
 import { enviosSimulados } from '../providers/mock/envios.ts';
 import { CONFIG_PREDETERMINADA, agregarEnviado, agregarPendiente, type Guardado } from './envios.ts';
 import {
-  aprobarTodos, armarSolicitudesDeEnvio, filasCentral, ordenarFilasCentral, pendientesDeAprobacion, registrarEnviados, resumenCentral, simularEnvioDelMes, textoResultadoSimulacion, type ComercioEnvio, type Contacto,
+  aprobarTodos, armarSolicitudesDeEnvio, filasCentral, ordenarFilasCentral, pendientesDeAprobacion, registrarEnviados, registrarPendientes, resumenCentral, simularEnvioDelMes, textoResultadoSimulacion, type ComercioEnvio, type Contacto,
 } from './centralEnvios.ts';
 import { CAMPOS_DEL_INFORME_PARA_CLIENTE, mesParaEnviar, textoParaCliente } from './informeParaCliente.ts';
 
@@ -180,4 +180,22 @@ test('textoResultadoSimulacion: dice qué pasó con cada grupo y avisa cuando no
   assert.equal(textoResultadoSimulacion({ pendientes: 1, aEnviar: 0, yaTenian: 0, sinDatos: 0, inactivos: 0 }, 0), '1 pendiente de aprobación.');
   assert.match(textoResultadoSimulacion({ pendientes: 0, aEnviar: 2, yaTenian: 0, sinDatos: 0, inactivos: 0 }, 1), /1 sin poder enviar/);
   assert.equal(textoResultadoSimulacion({ pendientes: 0, aEnviar: 0, yaTenian: 0, sinDatos: 0, inactivos: 16 }, 0), 'No hay envíos activos: activa al menos un comercio.');
+});
+
+test('D71: simularEnvioDelMes con forzarAprobacion deja todo pendiente aunque la configuración no pida aprobación, y no pide enviar nada', () => {
+  const guardados = { a: activo({ requiereAprobacion: false }), b: activo({ requiereAprobacion: false, canal: 'whatsapp' }) };
+  const r = simularEnvioDelMes(comercios, guardados, contactos, FECHA, true);
+  assert.deepEqual(r.enviar, []);
+  assert.equal(r.resultado.aEnviar, 0);
+  assert.equal(r.resultado.pendientes, 2);
+  assert.equal(r.guardados.a!.historial[0]!.estado, 'pendiente_aprobacion');
+  assert.equal(r.guardados.b!.historial[0]!.estado, 'pendiente_aprobacion');
+});
+
+test('D71: registrarPendientes deja Pendiente de aprobación lo que el servidor no envió, sin duplicar', () => {
+  const pedidos = [{ clienteId: 'a', mes: '2026-11', canal: 'email' as const }];
+  const una = registrarPendientes({ a: activo({ requiereAprobacion: false }) }, pedidos, contactos, FECHA);
+  assert.equal(una.a!.historial[0]!.estado, 'pendiente_aprobacion');
+  assert.equal(una.a!.historial[0]!.destinatario, 'a@x.example');
+  assert.equal(registrarPendientes(una, pedidos, contactos, FECHA).a!.historial.length, 1);
 });
