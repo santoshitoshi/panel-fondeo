@@ -183,7 +183,10 @@ test('mock D28: cada comercio tiene un producto más vendido y los comercios de 
     assert.ok(top && top.participacion > 0 && top.participacion < 1, c.id);
     tops.set(c.rubro, (tops.get(c.rubro) ?? new Set()).add(top.producto));
   }
-  for (const [rubro, productos] of tops) assert.ok(productos.size > 1, rubro);
+  // Solo donde hay varios comercios del mismo rubro: los sectores nuevos (D86) tienen uno por subrubro.
+  const porRubro = new Map<string, number>();
+  for (const c of await p.clientes.listar()) porRubro.set(c.rubro, (porRubro.get(c.rubro) ?? 0) + 1);
+  for (const [rubro, productos] of tops) if ((porRubro.get(rubro) ?? 0) > 1) assert.ok(productos.size > 1, rubro);
 });
 
 test('D46 montosPorMedio: centavos exactos de cada medio en la ventana; sin ventas: null', () => {

@@ -7,7 +7,7 @@ const ORIGINALES = ['c-salon', 'c-restaurante', 'c-ganaderia', 'c-lavadero'];
 test('cargarCartera: arma la cartera del mock; los 4 originales quedan en el orden de D12', async () => {
   const informe = await cargarCartera();
   assert.equal(informe.fechaCorte, '2026-12-13');
-  assert.equal(informe.cartera.length, 20);
+  assert.equal(informe.cartera.length, 32); // 20 + 12 de los sectores nuevos (D86)
   assert.deepEqual(informe.cartera.map((f) => f.clienteId).filter((id) => ORIGINALES.includes(id)), ORIGINALES);
   assert.deepEqual(informe.clientes.map((c) => c.clienteId), informe.cartera.map((f) => f.clienteId));
 });
@@ -43,11 +43,11 @@ test('cargarCartera: las cuotas atrasadas llegan a la UI (D30)', async () => {
   assert.equal(estado('c-lavadero'), 'ok'); // un original sigue sano
 });
 
-test('D36: hay exactamente 3 candidatos a renovar, cada uno en un rubro distinto', async () => {
+test('D36, D86: hay exactamente 6 candidatos a renovar (3 originales y 3 de los sectores nuevos), cada uno en un rubro distinto', async () => {
   const { clientes } = await cargarCartera();
   const candidatos = clientes.filter((c) => c.renovacion.candidato);
-  assert.deepEqual(candidatos.map((c) => c.clienteId).sort(), ['c-ganaderia', 'c-lavadero-2', 'c-restaurante-4']);
-  assert.equal(new Set(candidatos.map((c) => c.rubro)).size, 3);
+  assert.deepEqual(candidatos.map((c) => c.clienteId).sort(), ['c-ganaderia', 'c-lavadero-2', 'c-optica', 'c-restaurante-4', 'c-ropa', 'c-tours']);
+  assert.equal(new Set(candidatos.map((c) => c.rubro)).size, 6);
 });
 
 test('D36: un comercio con el préstamo saldado y caída de ventas puede aplicar pero no es candidato', async () => {

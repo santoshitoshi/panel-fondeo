@@ -15,7 +15,9 @@ const fila = (clienteId: string, nombre: string, rubro: Rubro, estado: Estado, c
 });
 
 test('RUBROS y esRubro: validan el rubro que llega por la URL', () => {
-  assert.deepEqual([...RUBROS].sort(), ['ganaderia', 'lavadero', 'restaurante', 'salon']);
+  assert.deepEqual([...RUBROS].sort(), [
+    'autos', 'clinica', 'colmado', 'consultorio', 'farmacia', 'ferreteria', 'ganaderia', 'hotel', 'laboratorio', 'lavadero', 'libreria', 'minimercado', 'optica', 'parador', 'restaurante', 'ropa', 'salon', 'tours',
+  ]);
   assert.equal(esRubro('salon'), true);
   assert.equal(esRubro('panaderia'), false);
   assert.equal(esRubro(undefined), false);
@@ -75,12 +77,15 @@ async function carteraMock(): Promise<FilaCartera[]> {
   return construirCartera(datos);
 }
 
-test('mock D28: tres sectores en orden alfabético con los conteos de los casos diseñados', async () => {
+test('mock D28, D86: seis sectores en orden alfabético con los conteos de los casos diseñados', async () => {
   const conteos = resumirSectores(await carteraMock()).map(({ sector, comercios, riesgo, atencion, ok, candidatos }) => ({ sector, comercios, riesgo, atencion, ok, candidatos }));
   assert.deepEqual(conteos, [
     { sector: 'agropecuario', comercios: 5, riesgo: 1, atencion: 1, ok: 3, candidatos: 1 },
+    { sector: 'minorista', comercios: 4, riesgo: 1, atencion: 1, ok: 2, candidatos: 1 }, // D86: un Estable, un Atención, un Riesgo y un candidato
     { sector: 'gastronomia', comercios: 5, riesgo: 3, atencion: 0, ok: 2, candidatos: 1 }, // D84: Mar y Sol, con el faltante cripto
+    { sector: 'salud', comercios: 4, riesgo: 1, atencion: 1, ok: 2, candidatos: 1 },
     { sector: 'servicios', comercios: 10, riesgo: 2, atencion: 2, ok: 6, candidatos: 1 },
+    { sector: 'turismo', comercios: 4, riesgo: 1, atencion: 1, ok: 2, candidatos: 1 },
   ]);
 });
 
@@ -109,7 +114,7 @@ test('totalesCartera: comercios y conteo por estado de toda la cartera', async (
   const resumenes = resumirSectores(await carteraMock());
   const suma = (k: 'comercios' | 'riesgo' | 'atencion' | 'ok') => resumenes.reduce((s, r) => s + r[k], 0);
   assert.deepEqual(totalesCartera(await carteraMock()), { comercios: suma('comercios'), riesgo: suma('riesgo'), atencion: suma('atencion'), ok: suma('ok') });
-  assert.deepEqual(totalesCartera(await carteraMock()), { comercios: 20, riesgo: 6, atencion: 3, ok: 11 });
+  assert.deepEqual(totalesCartera(await carteraMock()), { comercios: 32, riesgo: 9, atencion: 6, ok: 17 });
 });
 
 test('proporcion: parte de un total entre 0 y 1; sin total es 0', () => {

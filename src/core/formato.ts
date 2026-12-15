@@ -44,7 +44,12 @@ export function formatearFechaLarga(fecha: FechaISO): string {
   return `${Number(dia)} ${MESES[Number(mes) - 1]} ${anio}`;
 }
 
-const ETIQUETAS_RUBRO: Record<Rubro, string> = { ganaderia: 'Ganadería', lavadero: 'Lavadero', restaurante: 'Restaurante', salon: 'Salón' };
+const ETIQUETAS_RUBRO: Record<Rubro, string> = {
+  ganaderia: 'Ganadería', lavadero: 'Lavadero', restaurante: 'Restaurante', salon: 'Salón',
+  colmado: 'Colmado', minimercado: 'Minimercado', ferreteria: 'Ferretería', ropa: 'Tienda de ropa', libreria: 'Librería',
+  farmacia: 'Farmacia', clinica: 'Clínica', consultorio: 'Consultorio', laboratorio: 'Laboratorio', optica: 'Óptica',
+  hotel: 'Hotel pequeño', parador: 'Parador', tours: 'Tours', autos: 'Alquiler de autos',
+};
 export const etiquetaRubro = (rubro: Rubro): string => ETIQUETAS_RUBRO[rubro];
 
 const ETIQUETAS_ALERTA: Record<Alerta['tipo'], string> = {

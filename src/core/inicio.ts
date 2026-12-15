@@ -63,7 +63,7 @@ export type DetalleKpis = { prestamos: number; comerciosAtrasados: number; candi
 
 /** Lo que acompaña a las KPI de Inicio: cuántos préstamos, cuántos comercios con cuotas atrasadas y los candidatos de cada sector. */
 export function detalleKpis(filas: readonly FilaCartera[]): DetalleKpis {
-  const candidatosPorSector: Record<Sector, number> = { agropecuario: 0, gastronomia: 0, servicios: 0 };
+  const candidatosPorSector = Object.fromEntries(SECTORES.map((s) => [s, 0])) as Record<Sector, number>;
   for (const f of filas) if (f.candidatoRenovar) candidatosPorSector[sectorDeRubro(f.rubro)]++;
   return { prestamos: filas.length, comerciosAtrasados: filas.filter((f) => f.cuotasAtrasadas > 0).length, candidatosPorSector };
 }

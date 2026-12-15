@@ -303,6 +303,10 @@ li.medio-item { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6
 .sector-agropecuario { --tono: #65a30d; --tono-suave: #ecf5dc; --tono-claro: #bef264; }
 .sector-gastronomia { --tono: #ea580c; --tono-suave: #fde9dc; --tono-claro: #fdba74; }
 .sector-servicios { --tono: #7c3aed; --tono-suave: #ede6fd; --tono-claro: #c4b5fd; }
+/* D86: marrón cuero (minorista), rosa (salud) y azul cobalto (turismo). Lejos de índigo, cian, fucsia, el azul pizarra de cripto y los tres estados; contraste medido en sectores.test.ts. */
+.sector-minorista { --tono: #6d4c41; --tono-suave: #f1e8e4; --tono-claro: #d7b8a8; }
+.sector-salud { --tono: #db2777; --tono-suave: #fde8f1; --tono-claro: #f9a8d4; }
+.sector-turismo { --tono: #2563eb; --tono-suave: #e0eafd; --tono-claro: #93c5fd; }
 /* En la barra oscura los íconos usan la versión clara del mismo color (D53). */
 .barra-lateral .icono-nav { background: color-mix(in srgb, var(--tono-claro, #94a3b8) 16%, transparent); color: var(--tono-claro, #94a3b8); }
 .icono-nav { display: grid; place-items: center; flex: none; width: 1.8667rem; height: 1.8667rem; border-radius: 0.5333rem; background: var(--tono-suave); color: var(--tono); }

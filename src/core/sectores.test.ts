@@ -12,6 +12,14 @@ const fila = (clienteId: string, nombre: string, rubro: Rubro, estado: Estado, c
   clienteId, nombre, rubro, ventas30d: 0, variacion30d: null, cobertura, estado, alertas: [], montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null, cobradoMes: 0, cuotasAtrasadas: 0, montoProximoPago: 0,
 });
 
+test('D86: los subrubros nuevos van a Comercio minorista, Salud y Turismo y hospedaje', () => {
+  for (const r of ['colmado', 'minimercado', 'ferreteria', 'ropa', 'libreria'] as const) assert.equal(sectorDeRubro(r), 'minorista', r);
+  for (const r of ['farmacia', 'clinica', 'consultorio', 'laboratorio', 'optica'] as const) assert.equal(sectorDeRubro(r), 'salud', r);
+  for (const r of ['hotel', 'parador', 'tours', 'autos'] as const) assert.equal(sectorDeRubro(r), 'turismo', r);
+  assert.deepEqual(subrubrosDeSector('minorista'), ['colmado', 'minimercado', 'ferreteria', 'ropa', 'libreria']);
+  assert.deepEqual(subrubrosDeSector('turismo'), ['hotel', 'parador', 'tours', 'autos']);
+});
+
 test('mapa subrubro → sector: ganadería agropecuario, restaurante gastronomía, lavadero y salón servicios', () => {
   assert.equal(sectorDeRubro('ganaderia'), 'agropecuario');
   assert.equal(sectorDeRubro('restaurante'), 'gastronomia');
@@ -26,11 +34,13 @@ test('todo subrubro tiene sector y los subrubros de cada sector lo recorren sin 
 });
 
 test('SECTORES, esSector y etiquetaSector: validan la URL y dan el nombre', () => {
-  assert.deepEqual([...SECTORES], ['agropecuario', 'gastronomia', 'servicios']);
+  assert.deepEqual([...SECTORES], ['agropecuario', 'minorista', 'gastronomia', 'salud', 'servicios', 'turismo']);
   assert.equal(esSector('servicios'), true);
   assert.equal(esSector('ganaderia'), false);
   assert.equal(esSector(undefined), false);
-  assert.deepEqual(SECTORES.map(etiquetaSector), ['Agropecuario', 'Gastronomía', 'Servicios']);
+  assert.deepEqual(SECTORES.map(etiquetaSector), ['Agropecuario', 'Comercio minorista', 'Gastronomía', 'Salud', 'Servicios', 'Turismo y hospedaje']);
+  assert.equal(esSector('turismo'), true);
+  assert.equal(esSector('hotel'), false);
 });
 
 test('subrubroDesdeTexto: solo vale un subrubro de ese sector; lo demás es "todos" (null)', () => {

@@ -24,7 +24,7 @@ test('resumen de la cartera: compara el mes en curso con el mismo tramo del mes 
 
 test('resumen de la cartera: el sector que mejoró y el que empeoró salen de las ventas contra el mes anterior', async () => {
   const r = redactarResumenCarteraDemo(await cargarCartera());
-  assert.equal(r.sectores.length, 3);
+  assert.equal(r.sectores.length, 6);
   const por = Object.fromEntries(r.sectores.map((s) => [s.sector, s.variacion!]));
   const mejor = Object.entries(por).sort((a, b) => b[1] - a[1])[0]!;
   const peor = Object.entries(por).sort((a, b) => a[1] - b[1])[0]!;
@@ -52,7 +52,7 @@ test('resumen de la cartera: los principales riesgos cuentan los comercios en Ri
   const informe = await cargarCartera();
   const r = redactarResumenCarteraDemo(informe);
   const enRiesgo = informe.cartera.filter((f) => f.estado === 'riesgo').length;
-  assert.ok(r.riesgos[0]!.startsWith(`${enRiesgo} comercios están en Riesgo de 20`), r.riesgos[0]);
+  assert.ok(r.riesgos[0]!.startsWith(`${enRiesgo} comercios están en Riesgo de 32`), r.riesgos[0]);
   const atrasadas = informe.cartera.reduce((s, f) => s + f.cuotasAtrasadas, 0);
   assert.ok(r.riesgos.some((t) => t.startsWith(`${atrasadas} cuotas atrasadas`)));
 });

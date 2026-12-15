@@ -3,7 +3,13 @@
 import type { Rubro } from '../domain/types.ts';
 import type { FilaCartera } from './cartera.ts';
 
-export const RUBROS: readonly Rubro[] = ['ganaderia', 'lavadero', 'restaurante', 'salon'];
+/** Los 4 originales y, después, los de cada sector nuevo (D86) en el orden en que se muestran como chips. */
+export const RUBROS: readonly Rubro[] = [
+  'ganaderia', 'lavadero', 'restaurante', 'salon',
+  'colmado', 'minimercado', 'ferreteria', 'ropa', 'libreria',
+  'farmacia', 'clinica', 'consultorio', 'laboratorio', 'optica',
+  'hotel', 'parador', 'tours', 'autos',
+];
 
 /** Valida el subrubro que llega por la URL. */
 export function esRubro(texto: string | null | undefined): texto is Rubro {

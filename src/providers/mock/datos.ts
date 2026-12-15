@@ -11,6 +11,10 @@
 //     liquida en el banco, llega como transferencia a la billetera del comercio (TRANSFERENCIAS). Van al final, y sus
 //     números aleatorios salen de generadores propios, así que nada de lo anterior cambia. c-restaurante-5 deja de
 //     recibir ~1 de cada 3 transferencias en las últimas 4 semanas: es el faltante cripto de la conciliación.
+//   - Los 12 comercios de los sectores nuevos (D86: Comercio minorista, Salud, Turismo y hospedaje) van al final, con
+//     generadores propios por posición, así que nada de lo anterior cambia. Cada sector trae uno Estable, uno en
+//     Atención, uno en Riesgo y uno candidato a renovar. Turismo tiene temporada alta de diciembre a abril (ver
+//     `temporada`): las ventas de octubre son la mitad de las de diciembre. Ropa y Tours cobran parte en cripto.
 // Reglas de depósito simuladas:
 //   - tarjeta/online: se liquidan al día siguiente, descontando 3% de comisión.
 //   - efectivo: se deposita todo junto cada lunes (lo vendido de lunes a domingo anterior).
@@ -65,6 +69,31 @@ export const CLIENTES: Cliente[] = [
     prestamo: { montoOtorgado: 1_000_000, totalAPagar: 1_150_000, cuotaSemanal: 400_00, fechaInicio: '2026-10-19' } },
   { id: 'c-salon-5', nombre: 'Estudio Capelli', rubro: 'salon',
     prestamo: { montoOtorgado: 900_000, totalAPagar: 1_035_000, cuotaSemanal: 350_00, fechaInicio: '2026-09-14' } },
+  // D86: sectores nuevos. Escenario de cada uno entre paréntesis; los números se calibraron con la cobertura de las últimas 4 semanas.
+  { id: 'c-colmado', nombre: 'Colmado Los Hermanos', rubro: 'colmado', // Estable
+    prestamo: { montoOtorgado: 800_000, totalAPagar: 920_000, cuotaSemanal: 300_00, fechaInicio: '2026-10-19' } },
+  { id: 'c-minimercado', nombre: 'Minimercado La Esquina', rubro: 'minimercado', // Atención: cobertura ~2,3x
+    prestamo: { montoOtorgado: 2_000_000, totalAPagar: 2_300_000, cuotaSemanal: 1_000_00, fechaInicio: '2026-10-26' } },
+  { id: 'c-ferreteria', nombre: 'Ferretería El Tornillo', rubro: 'ferreteria', // Riesgo: 2 cuotas atrasadas
+    prestamo: { montoOtorgado: 1_500_000, totalAPagar: 1_725_000, cuotaSemanal: 600_00, fechaInicio: '2026-09-28' } },
+  { id: 'c-ropa', nombre: 'Moda Isleña', rubro: 'ropa', // Candidato a renovar (74% pagado); cobra en cripto
+    prestamo: { montoOtorgado: 1_000_000, totalAPagar: 1_150_000, cuotaSemanal: 500_00, fechaInicio: '2026-08-10' } },
+  { id: 'c-farmacia', nombre: 'Farmacia San Lucas', rubro: 'farmacia', // Estable
+    prestamo: { montoOtorgado: 1_500_000, totalAPagar: 1_725_000, cuotaSemanal: 600_00, fechaInicio: '2026-10-12' } },
+  { id: 'c-clinica', nombre: 'Clínica Familiar Borinquen', rubro: 'clinica', // Atención: cobertura ~2,4x
+    prestamo: { montoOtorgado: 3_500_000, totalAPagar: 4_025_000, cuotaSemanal: 1_300_00, fechaInicio: '2026-10-05' } },
+  { id: 'c-consultorio', nombre: 'Consultorio Dra. Rivera', rubro: 'consultorio', // Riesgo: cobertura ~1,3x
+    prestamo: { montoOtorgado: 3_000_000, totalAPagar: 3_450_000, cuotaSemanal: 1_400_00, fechaInicio: '2026-10-19' } },
+  { id: 'c-optica', nombre: 'Óptica Visión Clara', rubro: 'optica', // Candidato a renovar (78% pagado)
+    prestamo: { montoOtorgado: 900_000, totalAPagar: 1_035_000, cuotaSemanal: 450_00, fechaInicio: '2026-08-03' } },
+  { id: 'c-hotel', nombre: 'Hotel Casa del Mar', rubro: 'hotel', // Estable (temporada alta)
+    prestamo: { montoOtorgado: 5_000_000, totalAPagar: 5_750_000, cuotaSemanal: 1_200_00, fechaInicio: '2026-09-14' } },
+  { id: 'c-parador', nombre: 'Parador Los Flamboyanes', rubro: 'parador', // Atención: cobertura ~2,4x
+    prestamo: { montoOtorgado: 4_000_000, totalAPagar: 4_600_000, cuotaSemanal: 1_500_00, fechaInicio: '2026-10-12' } },
+  { id: 'c-autos', nombre: 'Autos Isla Rent', rubro: 'autos', // Riesgo: 2 cuotas atrasadas
+    prestamo: { montoOtorgado: 2_500_000, totalAPagar: 2_875_000, cuotaSemanal: 1_000_00, fechaInicio: '2026-09-21' } },
+  { id: 'c-tours', nombre: 'Tours Isla Bonita', rubro: 'tours', // Candidato a renovar (74% pagado); cobra en cripto
+    prestamo: { montoOtorgado: 1_000_000, totalAPagar: 1_150_000, cuotaSemanal: 500_00, fechaInicio: '2026-08-10' } },
 ];
 
 // Venta diaria base (centavos) y factor por día de semana (0 = domingo).
@@ -73,9 +102,35 @@ const SEMANA: Record<Rubro, number[]> = {
   salon: [0.0, 0.6, 0.9, 1.0, 1.1, 1.4, 1.6],
   restaurante: [1.5, 0.6, 0.8, 0.9, 1.0, 1.4, 1.7],
   ganaderia: [0.2, 1.1, 1.0, 1.0, 1.1, 1.2, 0.6],
+  // D86: el comercio minorista vende más el fin de semana (excepto ferretería y librería); la salud, de lunes a viernes; el turismo, de viernes a domingo.
+  colmado: [1.2, 0.8, 0.8, 0.9, 1.0, 1.4, 1.6],
+  minimercado: [1.3, 0.8, 0.8, 0.9, 1.0, 1.4, 1.6],
+  ferreteria: [0.3, 1.1, 1.1, 1.1, 1.1, 1.3, 1.0],
+  ropa: [1.0, 0.6, 0.7, 0.8, 1.0, 1.5, 1.6],
+  libreria: [0.4, 1.1, 1.0, 1.0, 1.0, 1.3, 1.0],
+  farmacia: [0.8, 1.1, 1.0, 1.0, 1.0, 1.1, 1.0],
+  clinica: [0.3, 1.2, 1.1, 1.1, 1.1, 1.0, 0.5],
+  consultorio: [0.0, 1.2, 1.1, 1.1, 1.1, 1.0, 0.3],
+  laboratorio: [0.2, 1.3, 1.2, 1.1, 1.1, 1.0, 0.4],
+  optica: [0.2, 1.1, 1.1, 1.0, 1.1, 1.2, 0.9],
+  hotel: [1.2, 0.7, 0.7, 0.8, 0.9, 1.5, 1.6],
+  parador: [1.3, 0.6, 0.7, 0.8, 0.9, 1.5, 1.7],
+  tours: [1.4, 0.6, 0.7, 0.8, 0.9, 1.5, 1.6],
+  autos: [1.1, 0.8, 0.8, 0.9, 1.0, 1.4, 1.4],
 };
-/** `criptoShare`: fracción de las ventas que se cobra en cripto (D84). Sin él, el comercio no usa cripto. */
-const PERFIL: Record<string, { base: Centavos; semana: number[]; webShare: number; efectivoShare: number; criptoShare?: number }> = {
+
+/**
+ * Temporada del turismo (D86): alta de diciembre a abril, baja el resto del año, con noviembre de transición.
+ * Multiplica la venta diaria de los comercios `estacional`. Los datos van de mediados de agosto al 13 de diciembre:
+ * agosto-octubre vende ~40% de la temporada alta, noviembre ~55% y desde el 1 de diciembre el 100%.
+ */
+export function temporada(fecha: FechaISO): number {
+  const mes = Number(fecha.slice(5, 7));
+  if (mes === 12 || mes <= 4) return 1;
+  return mes === 11 || mes === 5 ? 0.55 : 0.4;
+}
+/** `estacional`: la venta sigue la `temporada` del turismo (D86). `criptoShare`: fracción de las ventas que se cobra en cripto (D84). Sin él, el comercio no usa cripto. */
+const PERFIL: Record<string, { base: Centavos; semana: number[]; webShare: number; efectivoShare: number; criptoShare?: number; estacional?: boolean }> = {
   'c-lavadero':    { base: 650_00,  semana: [1.4, 0.7, 0.8, 0.8, 0.9, 1.2, 1.6], webShare: 0.10, efectivoShare: 0.45 },
   'c-salon':       { base: 520_00,  semana: [0.0, 0.6, 0.9, 1.0, 1.1, 1.4, 1.6], webShare: 0.25, efectivoShare: 0.30 },
   'c-restaurante': { base: 1400_00, semana: [1.5, 0.6, 0.8, 0.9, 1.0, 1.4, 1.7], webShare: 0.20, efectivoShare: 0.40 },
@@ -97,10 +152,23 @@ const PERFIL: Record<string, { base: Centavos; semana: number[]; webShare: numbe
   'c-restaurante-5': { base: 1000_00, semana: SEMANA.restaurante, webShare: 0.20, efectivoShare: 0.40, criptoShare: 0.12 },
   'c-lavadero-5':    { base: 600_00,  semana: SEMANA.lavadero, webShare: 0.10, efectivoShare: 0.45, criptoShare: 0.06 },
   'c-salon-5':       { base: 500_00,  semana: SEMANA.salon, webShare: 0.25, efectivoShare: 0.30, criptoShare: 0.10 },
+  // D86: sectores nuevos. Comercio minorista y salud cobran sobre todo en efectivo y tarjeta; el turismo vende por internet.
+  'c-colmado':       { base: 380_00,  semana: SEMANA.colmado, webShare: 0.03, efectivoShare: 0.55 },
+  'c-minimercado':   { base: 300_00,  semana: SEMANA.minimercado, webShare: 0.05, efectivoShare: 0.40 },
+  'c-ferreteria':    { base: 450_00,  semana: SEMANA.ferreteria, webShare: 0.05, efectivoShare: 0.35 },
+  'c-ropa':          { base: 600_00,  semana: SEMANA.ropa, webShare: 0.15, efectivoShare: 0.25, criptoShare: 0.08 },
+  'c-farmacia':      { base: 700_00,  semana: SEMANA.farmacia, webShare: 0.05, efectivoShare: 0.25 },
+  'c-clinica':       { base: 500_00,  semana: SEMANA.clinica, webShare: 0.10, efectivoShare: 0.20 },
+  'c-consultorio':   { base: 280_00,  semana: SEMANA.consultorio, webShare: 0.10, efectivoShare: 0.30 },
+  'c-optica':        { base: 450_00,  semana: SEMANA.optica, webShare: 0.10, efectivoShare: 0.20 },
+  'c-hotel':         { base: 900_00,  semana: SEMANA.hotel, webShare: 0.35, efectivoShare: 0.10, estacional: true },
+  'c-parador':       { base: 600_00,  semana: SEMANA.parador, webShare: 0.30, efectivoShare: 0.15, estacional: true },
+  'c-autos':         { base: 700_00,  semana: SEMANA.autos, webShare: 0.40, efectivoShare: 0.10, estacional: true },
+  'c-tours':         { base: 500_00,  semana: SEMANA.tours, webShare: 0.45, efectivoShare: 0.10, criptoShare: 0.12, estacional: true },
 };
 
 // Cuotas más recientes que cada comercio NO pagó (D28). Los 4 originales pagan todo a tiempo.
-const PAGOS_OMITIDOS: Record<string, number> = { 'c-lavadero-3': 1, 'c-lavadero-4': 2 };
+const PAGOS_OMITIDOS: Record<string, number> = { 'c-lavadero-3': 1, 'c-lavadero-4': 2, 'c-ferreteria': 2, 'c-autos': 2 };
 
 // Productos de cada rubro con su peso. Cada comercio rota los pesos según su posición, para que no todos
 // vendan lo mismo en primer lugar.
@@ -109,6 +177,21 @@ const CATALOGO: Record<Rubro, { producto: string; peso: number }[]> = {
   salon: [{ producto: 'Corte de cabello', peso: 40 }, { producto: 'Tinte', peso: 25 }, { producto: 'Manicura', peso: 20 }, { producto: 'Peinado', peso: 15 }],
   restaurante: [{ producto: 'Almuerzo del día', peso: 40 }, { producto: 'Mofongo', peso: 28 }, { producto: 'Bebidas', peso: 20 }, { producto: 'Postres', peso: 12 }],
   ganaderia: [{ producto: 'Leche', peso: 45 }, { producto: 'Queso', peso: 25 }, { producto: 'Ganado en pie', peso: 20 }, { producto: 'Abono', peso: 10 }],
+  // D86: solo lo que vende el comercio (productos y servicios); nunca datos de clientes ni de pacientes.
+  colmado: [{ producto: 'Abarrotes', peso: 40 }, { producto: 'Bebidas', peso: 25 }, { producto: 'Pan y lácteos', peso: 20 }, { producto: 'Recargas y lotería', peso: 15 }],
+  minimercado: [{ producto: 'Víveres', peso: 38 }, { producto: 'Carnes', peso: 24 }, { producto: 'Frutas y vegetales', peso: 22 }, { producto: 'Limpieza del hogar', peso: 16 }],
+  ferreteria: [{ producto: 'Herramientas', peso: 30 }, { producto: 'Pintura', peso: 25 }, { producto: 'Plomería', peso: 25 }, { producto: 'Electricidad', peso: 20 }],
+  ropa: [{ producto: 'Camisas y blusas', peso: 35 }, { producto: 'Pantalones', peso: 28 }, { producto: 'Calzado', peso: 22 }, { producto: 'Accesorios', peso: 15 }],
+  libreria: [{ producto: 'Útiles escolares', peso: 40 }, { producto: 'Libros', peso: 30 }, { producto: 'Papelería', peso: 18 }, { producto: 'Fotocopias', peso: 12 }],
+  farmacia: [{ producto: 'Medicamentos con receta', peso: 40 }, { producto: 'Medicamentos sin receta', peso: 25 }, { producto: 'Cuidado personal', peso: 20 }, { producto: 'Vitaminas', peso: 15 }],
+  clinica: [{ producto: 'Consultas', peso: 40 }, { producto: 'Procedimientos menores', peso: 25 }, { producto: 'Vacunación', peso: 20 }, { producto: 'Chequeos', peso: 15 }],
+  consultorio: [{ producto: 'Consulta general', peso: 45 }, { producto: 'Consulta de seguimiento', peso: 25 }, { producto: 'Procedimientos menores', peso: 20 }, { producto: 'Certificados', peso: 10 }],
+  laboratorio: [{ producto: 'Análisis de sangre', peso: 40 }, { producto: 'Pruebas de orina', peso: 20 }, { producto: 'Cultivos', peso: 20 }, { producto: 'Estudios especiales', peso: 20 }],
+  optica: [{ producto: 'Espejuelos', peso: 40 }, { producto: 'Lentes de contacto', peso: 25 }, { producto: 'Exámenes de la vista', peso: 20 }, { producto: 'Monturas', peso: 15 }],
+  hotel: [{ producto: 'Habitaciones', peso: 55 }, { producto: 'Desayunos', peso: 18 }, { producto: 'Eventos', peso: 15 }, { producto: 'Servicios extra', peso: 12 }],
+  parador: [{ producto: 'Hospedaje', peso: 40 }, { producto: 'Restaurante', peso: 35 }, { producto: 'Eventos', peso: 15 }, { producto: 'Excursiones', peso: 10 }],
+  tours: [{ producto: 'Tour bioluminiscente', peso: 35 }, { producto: 'Excursión a El Yunque', peso: 30 }, { producto: 'Paseo en catamarán', peso: 22 }, { producto: 'Traslados', peso: 13 }],
+  autos: [{ producto: 'Alquiler diario', peso: 55 }, { producto: 'Alquiler semanal', peso: 25 }, { producto: 'Seguro', peso: 12 }, { producto: 'Entrega en aeropuerto', peso: 8 }],
 };
 
 function elegirProducto(rubro: Rubro, posicion: number, r: number): string {
@@ -174,6 +257,7 @@ function generar(): { ventas: Venta[]; depositos: Deposito[]; transferencias: Tr
       }
 
       let factor = perfil.semana[dow]! * (0.85 + rnd() * 0.3);
+      if (perfil.estacional) factor *= temporada(fecha); // D86
       if (cliente.id === 'c-salon' && diasAlFinal < 14) factor *= 0.6;
       if (cliente.id === 'c-ganaderia-4' && diasAlFinal < 14) factor *= 0.6; // D36: saldado, pero con caída de ventas
       const totalDia = Math.round(perfil.base * factor);

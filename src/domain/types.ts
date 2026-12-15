@@ -4,11 +4,15 @@
 export type Centavos = number;
 export type FechaISO = string; // 'YYYY-MM-DD'
 
-/** Grupo de subrubros: Agropecuario, Gastronomía y Servicios (D54). */
-export type Sector = 'agropecuario' | 'gastronomia' | 'servicios';
+/** Grupo de subrubros (D54, D86): Agropecuario, Comercio minorista, Gastronomía, Salud, Servicios y Turismo y hospedaje. */
+export type Sector = 'agropecuario' | 'minorista' | 'gastronomia' | 'salud' | 'servicios' | 'turismo';
 
 /** Subrubro del comercio (lo que antes se llamaba rubro, D54). Su sector sale de `sectorDeRubro`. */
-export type Rubro = 'lavadero' | 'salon' | 'restaurante' | 'ganaderia';
+export type Rubro =
+  | 'lavadero' | 'salon' | 'restaurante' | 'ganaderia'
+  | 'colmado' | 'minimercado' | 'ferreteria' | 'ropa' | 'libreria'
+  | 'farmacia' | 'clinica' | 'consultorio' | 'laboratorio' | 'optica'
+  | 'hotel' | 'parador' | 'tours' | 'autos';
 
 export type Prestamo = {
   montoOtorgado: Centavos;

@@ -93,12 +93,12 @@ test('pendientesDeAprobacion y aprobarTodos: solo pasan a enviados los que el se
 
 // --- Cada cliente recibe solo lo suyo (D63, D68) ------------------------------------------------------------------
 
-test('envío masivo: ninguna solicitud lleva datos de otro comercio ni datos internos (los 20 comercios)', async () => {
+test('envío masivo: ninguna solicitud lleva datos de otro comercio ni datos internos (los 32 comercios)', async () => {
   const { clientes } = await cargarCartera();
   const contactosReales = await destinatariosDe(clientes.map((c) => c.clienteId));
   const pedidos = clientes.map((c) => ({ clienteId: c.clienteId, mes: mesParaEnviar(c.meses)!, canal: 'email' as const })).reverse(); // al revés: el orden no importa
   const resultado = armarSolicitudesDeEnvio(clientes, pedidos, contactosReales);
-  assert.equal(resultado.length, 20);
+  assert.equal(resultado.length, 32);
 
   for (const r of resultado) {
     assert.ok(r.ok, `${r.pedido.clienteId}: ${r.ok ? '' : r.error}`);

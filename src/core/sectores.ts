@@ -4,10 +4,18 @@ import type { Centavos, Rubro, Sector } from '../domain/types.ts';
 import { ordenarCartera, type FilaCartera } from './cartera.ts';
 import { RUBROS, type OrdenComercios } from './rubros.ts';
 
-export const SECTORES: readonly Sector[] = ['agropecuario', 'gastronomia', 'servicios'];
+/** En el orden alfabético de sus nombres: es el de la barra lateral y la grilla de Inicio (D86). */
+export const SECTORES: readonly Sector[] = ['agropecuario', 'minorista', 'gastronomia', 'salud', 'servicios', 'turismo'];
 
-const SECTOR_DE_RUBRO: Record<Rubro, Sector> = { ganaderia: 'agropecuario', restaurante: 'gastronomia', lavadero: 'servicios', salon: 'servicios' };
-const ETIQUETAS_SECTOR: Record<Sector, string> = { agropecuario: 'Agropecuario', gastronomia: 'Gastronomía', servicios: 'Servicios' };
+const SECTOR_DE_RUBRO: Record<Rubro, Sector> = {
+  ganaderia: 'agropecuario', restaurante: 'gastronomia', lavadero: 'servicios', salon: 'servicios',
+  colmado: 'minorista', minimercado: 'minorista', ferreteria: 'minorista', ropa: 'minorista', libreria: 'minorista',
+  farmacia: 'salud', clinica: 'salud', consultorio: 'salud', laboratorio: 'salud', optica: 'salud',
+  hotel: 'turismo', parador: 'turismo', tours: 'turismo', autos: 'turismo',
+};
+const ETIQUETAS_SECTOR: Record<Sector, string> = {
+  agropecuario: 'Agropecuario', minorista: 'Comercio minorista', gastronomia: 'Gastronomía', salud: 'Salud', servicios: 'Servicios', turismo: 'Turismo y hospedaje',
+};
 
 export const sectorDeRubro = (rubro: Rubro): Sector => SECTOR_DE_RUBRO[rubro];
 export const etiquetaSector = (sector: Sector): string => ETIQUETAS_SECTOR[sector];

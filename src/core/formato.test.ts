@@ -66,6 +66,11 @@ test('etiquetaRubro: nombre para mostrar de cada rubro (D33)', () => {
   assert.equal(etiquetaRubro('lavadero'), 'Lavadero');
   assert.equal(etiquetaRubro('restaurante'), 'Restaurante');
   assert.equal(etiquetaRubro('salon'), 'Salón');
+  // D86
+  assert.deepEqual(
+    (['colmado', 'minimercado', 'ferreteria', 'ropa', 'libreria', 'farmacia', 'clinica', 'consultorio', 'laboratorio', 'optica', 'hotel', 'parador', 'tours', 'autos'] as const).map(etiquetaRubro),
+    ['Colmado', 'Minimercado', 'Ferretería', 'Tienda de ropa', 'Librería', 'Farmacia', 'Clínica', 'Consultorio', 'Laboratorio', 'Óptica', 'Hotel pequeño', 'Parador', 'Tours', 'Alquiler de autos'],
+  );
 });
 
 test('etiquetaTipoAlerta: coincide con el título que da explicarAlerta', () => {

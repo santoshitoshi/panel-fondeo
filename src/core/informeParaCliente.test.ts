@@ -75,9 +75,9 @@ test('mesParaEnviar: el último mes completo; si no hay, el último', () => {
   assert.equal(mesParaEnviar([]), null);
 });
 
-test('con los 20 comercios: ningún dato interno ni de otro comercio llega al cliente', async () => {
+test('con los 32 comercios: ningún dato interno ni de otro comercio llega al cliente', async () => {
   const { clientes } = await cargarCartera();
-  assert.equal(clientes.length, 20);
+  assert.equal(clientes.length, 32);
   for (const c of clientes) {
     for (const m of c.meses) {
       const i = informeParaClienteDe(c, m.mes);
