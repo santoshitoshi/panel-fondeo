@@ -44,9 +44,41 @@ export function periodosDesdeConsulta(consulta: Consulta): PeriodosDetalle {
 
 const CLAVES: ClavePeriodo[] = ['periodo', 'medios', 'producto'];
 
-/** Query string que cambia un selector y conserva los otros. Los que están en 90 se omiten, salvo el que se toca. */
-export function consultaPeriodos(actual: PeriodosDetalle, clave: ClavePeriodo, valor: Periodo): string {
-  const nuevo = { ...actual, [clave]: valor };
-  const partes = CLAVES.filter((k) => k === clave || nuevo[k] !== PERIODO_POR_DEFECTO).map((k) => `${k}=${nuevo[k]}`);
+// Tipo de gráfico de cada tarjeta (D58). También vive en la URL: ?grafico=lineas&graficomedios=dona.
+export const TIPOS_VENTAS = ['barras', 'lineas', 'area'] as const;
+export type TipoVentas = (typeof TIPOS_VENTAS)[number];
+export const TIPOS_MEDIOS = ['barra', 'dona'] as const;
+export type TipoMedios = (typeof TIPOS_MEDIOS)[number];
+export type TiposGrafico = { grafico: TipoVentas; graficomedios: TipoMedios };
+export type ClaveTipo = keyof TiposGrafico;
+export const TIPOS_POR_DEFECTO: TiposGrafico = { grafico: 'barras', graficomedios: 'barra' };
+const CLAVES_TIPO: ClaveTipo[] = ['grafico', 'graficomedios'];
+
+const ETIQUETAS_TIPO: Record<TipoVentas | TipoMedios, string> = { barras: 'Barras', lineas: 'Líneas', area: 'Área', barra: 'Barra', dona: 'Dona' };
+export const etiquetaTipo = (tipo: TipoVentas | TipoMedios): string => ETIQUETAS_TIPO[tipo];
+
+export function tiposDesdeConsulta(consulta: Partial<Record<ClaveTipo, string | string[] | undefined>>): TiposGrafico {
+  return {
+    grafico: TIPOS_VENTAS.find((t) => t === texto(consulta.grafico)) ?? TIPOS_POR_DEFECTO.grafico,
+    graficomedios: TIPOS_MEDIOS.find((t) => t === texto(consulta.graficomedios)) ?? TIPOS_POR_DEFECTO.graficomedios,
+  };
+}
+
+/** Query string con todo el estado del detalle: lo que está en su valor por defecto se omite, salvo lo que se toca. */
+function armarConsulta(periodos: PeriodosDetalle, tipos: TiposGrafico, tocada: string): string {
+  const partes = [
+    ...CLAVES.filter((k) => k === tocada || periodos[k] !== PERIODO_POR_DEFECTO).map((k) => `${k}=${periodos[k]}`),
+    ...CLAVES_TIPO.filter((k) => k === tocada || tipos[k] !== TIPOS_POR_DEFECTO[k]).map((k) => `${k}=${tipos[k]}`),
+  ];
   return `?${partes.join('&')}`;
+}
+
+/** Query string que cambia un selector de período y conserva los otros y los tipos de gráfico. */
+export function consultaPeriodos(actual: PeriodosDetalle, clave: ClavePeriodo, valor: Periodo, tipos: TiposGrafico = TIPOS_POR_DEFECTO): string {
+  return armarConsulta({ ...actual, [clave]: valor }, tipos, clave);
+}
+
+/** Query string que cambia un tipo de gráfico y conserva los períodos y el otro tipo. */
+export function consultaTipos<C extends ClaveTipo>(periodos: PeriodosDetalle, actual: TiposGrafico, clave: C, valor: TiposGrafico[C]): string {
+  return armarConsulta(periodos, { ...actual, [clave]: valor }, clave);
 }

@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
 import { formatearCentavos, formatearPorcentaje } from '../../core/formato.ts';
-import type { PeriodosDetalle, VistaPeriodo } from '../../core/periodo.ts';
+import type { PeriodosDetalle, TiposGrafico, VistaPeriodo } from '../../core/periodo.ts';
+import { segmentosDona } from '../../core/grafico.ts';
+import { Dona, type SegmentoVista } from './Dona.tsx';
 import { SelectorPeriodo } from './SelectorPeriodo.tsx';
+import { SelectorTipo } from './SelectorTipo.tsx';
 
 const Trazos = ({ children }: { children: ReactNode }) => (
   <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
@@ -13,7 +16,33 @@ const MEDIOS = [
   { clave: 'online', etiqueta: 'Online', icono: <Trazos><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9S9.5 5.7 12 3z" /></Trazos> },
 ] as const;
 
-export function MediosYProducto({ medios, producto, periodos }: { medios: VistaPeriodo; producto: VistaPeriodo; periodos: PeriodosDetalle }) {
+type Montos = NonNullable<VistaPeriodo['montosMedios']>;
+
+/** Dona de medios de pago con el total en el centro y la leyenda con montos y porcentajes. */
+function MediosDona({ montos, mezcla }: { montos: Montos; mezcla: NonNullable<VistaPeriodo['mezclaMedios']> }) {
+  const total = MEDIOS.reduce((suma, m) => suma + montos[m.clave], 0);
+  const segmentos: SegmentoVista[] = segmentosDona(MEDIOS.map((m) => montos[m.clave]), 50, 50, 46, 31).map((g) => {
+    const m = MEDIOS[g.indice]!;
+    return { clave: m.clave, d: g.d, etiqueta: m.etiqueta, monto: formatearCentavos(montos[m.clave]), pct: formatearPorcentaje(mezcla[m.clave]), medio: g.medio };
+  });
+  const etiqueta = `Medios de pago: ${MEDIOS.map((m) => `${m.etiqueta} ${formatearPorcentaje(mezcla[m.clave])}, ${formatearCentavos(montos[m.clave])}`).join('; ')}`;
+  return (
+    <div className="medios-dona">
+      <Dona segmentos={segmentos} etiqueta={etiqueta} centro={{ valor: formatearCentavos(total), texto: 'total' }} />
+      <ul className="dona-leyenda dona-leyenda-grande">
+        {MEDIOS.map((m) => (
+          <li key={m.clave}>
+            <span className="medio-nombre"><i className={`punto dona-punto dona-${m.clave}`} /> {m.etiqueta}</span>
+            <span className="leyenda-monto">{m.icono} {formatearCentavos(montos[m.clave])}</span>
+            <span className={`chip-pct chip-${m.clave}`}>{formatearPorcentaje(mezcla[m.clave])}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function MediosYProducto({ medios, producto, periodos, tipos }: { medios: VistaPeriodo; producto: VistaPeriodo; periodos: PeriodosDetalle; tipos: TiposGrafico }) {
   const { mezclaMedios: mezcla, montosMedios: montos } = medios;
   const top = producto.productoTop;
   return (
@@ -21,9 +50,12 @@ export function MediosYProducto({ medios, producto, periodos }: { medios: VistaP
       <section className="seccion">
         <div className="encabezado-tarjeta">
           <h2>Medios de pago <small>{medios.periodo} días</small></h2>
-          <SelectorPeriodo clave="medios" periodos={periodos} etiqueta="Período de medios de pago" chico />
+          <div className="selectores-tarjeta">
+            <SelectorTipo clave="graficomedios" periodos={periodos} tipos={tipos} etiqueta="Tipo de gráfico de medios de pago" />
+            <SelectorPeriodo clave="medios" periodos={periodos} tipos={tipos} etiqueta="Período de medios de pago" chico />
+          </div>
         </div>
-        {mezcla === null || montos === null ? <p className="vacio">Sin ventas.</p> : (
+        {mezcla === null || montos === null ? <p className="vacio">Sin ventas.</p> : tipos.graficomedios === 'dona' ? <MediosDona montos={montos} mezcla={mezcla} /> : (
           <>
             <div
               className="barra-medios" role="img"
@@ -45,7 +77,7 @@ export function MediosYProducto({ medios, producto, periodos }: { medios: VistaP
       <section className="seccion">
         <div className="encabezado-tarjeta">
           <h2>Producto más vendido <small>{producto.periodo} días</small></h2>
-          <SelectorPeriodo clave="producto" periodos={periodos} etiqueta="Período del producto más vendido" chico />
+          <SelectorPeriodo clave="producto" periodos={periodos} tipos={tipos} etiqueta="Período del producto más vendido" chico />
         </div>
         {top === null ? <p className="vacio">Sin ventas.</p> : (
           <>

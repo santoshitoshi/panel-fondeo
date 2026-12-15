@@ -1,16 +1,16 @@
 import Link from 'next/link';
-import { consultaPeriodos, PERIODOS, type ClavePeriodo, type PeriodosDetalle } from '../../core/periodo.ts';
+import { consultaPeriodos, PERIODOS, type ClavePeriodo, type PeriodosDetalle, type TiposGrafico } from '../../core/periodo.ts';
 
 /**
  * Botones tipo segmento. El período vive en la URL (?periodo=30, ?medios=60, ?producto=30): son enlaces, no estado del cliente.
  * Cada selector toca solo su clave y conserva las otras (D50).
  */
-export function SelectorPeriodo({ clave, periodos, etiqueta, chico }: { clave: ClavePeriodo; periodos: PeriodosDetalle; etiqueta: string; chico?: boolean }) {
+export function SelectorPeriodo({ clave, periodos, tipos, etiqueta, chico }: { clave: ClavePeriodo; periodos: PeriodosDetalle; tipos: TiposGrafico; etiqueta: string; chico?: boolean }) {
   const id = `etiqueta-${clave}`;
   const grupo = (
     <div className={chico ? 'segmentos segmentos-chico' : 'segmentos'} role="group" aria-labelledby={id}>
       {PERIODOS.map((p) => (
-        <Link key={p} href={consultaPeriodos(periodos, clave, p)} replace scroll={false} className="segmento-boton" aria-current={p === periodos[clave] ? 'true' : undefined}>
+        <Link key={p} href={consultaPeriodos(periodos, clave, p, tipos)} replace scroll={false} className="segmento-boton" aria-current={p === periodos[clave] ? 'true' : undefined}>
           {chico ? p : `${p} días`}
         </Link>
       ))}

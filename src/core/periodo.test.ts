@@ -56,3 +56,21 @@ test('consultaPeriodos: cambia un solo selector y conserva los otros', () => {
   assert.equal(consultaPeriodos(actual, 'periodo', 90), '?periodo=90&producto=60'); // el que se toca va explícito; los que están en 90 se omiten
   assert.equal(consultaPeriodos({ periodo: 90, medios: 90, producto: 90 }, 'producto', 30), '?producto=30');
 });
+
+import { consultaTipos, tiposDesdeConsulta, TIPOS_POR_DEFECTO } from './periodo.ts';
+
+test('tiposDesdeConsulta: tipo de gráfico de ventas y de medios; un valor raro cae en el actual (barras / barra)', () => {
+  assert.deepEqual(tiposDesdeConsulta({}), TIPOS_POR_DEFECTO);
+  assert.deepEqual(tiposDesdeConsulta({ grafico: 'lineas', graficomedios: 'dona' }), { grafico: 'lineas', graficomedios: 'dona' });
+  assert.deepEqual(tiposDesdeConsulta({ grafico: 'area' }), { grafico: 'area', graficomedios: 'barra' });
+  assert.deepEqual(tiposDesdeConsulta({ grafico: 'pastel', graficomedios: ['dona', 'barra'] }), TIPOS_POR_DEFECTO);
+});
+
+test('consultas: tocar un período conserva los tipos y tocar un tipo conserva los períodos', () => {
+  const periodos = { periodo: 30 as const, medios: 90 as const, producto: 90 as const };
+  const tipos = { grafico: 'lineas' as const, graficomedios: 'barra' as const };
+  assert.equal(consultaPeriodos(periodos, 'medios', 60, tipos), '?periodo=30&medios=60&grafico=lineas');
+  assert.equal(consultaTipos(periodos, tipos, 'graficomedios', 'dona'), '?periodo=30&grafico=lineas&graficomedios=dona');
+  assert.equal(consultaTipos(periodos, tipos, 'grafico', 'barras'), '?periodo=30&grafico=barras'); // el que se toca va explícito
+  assert.equal(consultaTipos({ periodo: 90, medios: 90, producto: 90 }, TIPOS_POR_DEFECTO, 'grafico', 'area'), '?grafico=area');
+});

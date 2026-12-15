@@ -1,23 +1,26 @@
 'use client';
 
-// Ventas diarias por canal (barras apiladas) con el promedio móvil encima, en SVG propio (D24).
+// Ventas diarias por canal con el promedio móvil encima, en SVG propio (D24): barras apiladas, líneas o área apilada (D58).
 // Es de cliente solo para la tarjeta que sigue al puntero; el resto (escala, promedio, totales) viene calculado del núcleo.
 
 import { useState, type PointerEvent } from 'react';
 import type { PuntoDiario } from '../../core/metricas.ts';
 import { formatearCentavos, formatearFechaLarga } from '../../core/formato.ts';
-import { maximoDelEje } from '../../core/grafico.ts';
+import { maximoDelEje, picoDeVentas, rutaArea, rutaLinea, type Punto } from '../../core/grafico.ts';
+import type { TipoVentas } from '../../core/periodo.ts';
 
 const ANCHO = 720;
 const ALTO = 220;
 const MARGEN = { izq: 64, der: 8, arriba: 10, abajo: 22 };
 const UTIL = { ancho: ANCHO - MARGEN.izq - MARGEN.der, alto: ALTO - MARGEN.arriba - MARGEN.abajo };
 
-type Props = { serie: PuntoDiario[]; promedio: (number | null)[]; totales: { caja: number; web: number }; ventana: number };
+type Props = { serie: PuntoDiario[]; promedio: (number | null)[]; totales: { caja: number; web: number }; ventana: number; tipo: TipoVentas };
 
-export function GraficoVentas({ serie, promedio, totales, ventana }: Props) {
+const DESCRIPCION: Record<TipoVentas, string> = { barras: 'en barras apiladas', lineas: 'en líneas', area: 'en áreas apiladas' };
+
+export function GraficoVentas({ serie, promedio, totales, ventana, tipo }: Props) {
   const [activo, setActivo] = useState<number | null>(null);
-  const tope = maximoDelEje(Math.max(0, ...serie.map((p) => p.caja + p.web)));
+  const tope = maximoDelEje(picoDeVentas(serie, promedio, tipo !== 'lineas'));
   const paso = UTIL.ancho / serie.length;
   const y = (valor: number) => MARGEN.arriba + UTIL.alto * (1 - valor / tope);
   const xCentro = (i: number) => MARGEN.izq + (i + 0.5) * paso;
@@ -29,7 +32,14 @@ export function GraficoVentas({ serie, promedio, totales, ventana }: Props) {
   };
 
   const puntos = promedio.flatMap((m, i) => (m === null ? [] : [{ i, m }]));
-  const linea = puntos.map(({ i, m }) => `${xCentro(i).toFixed(1)},${y(m).toFixed(1)}`).join(' ');
+  const aPunto = (i: number, valor: number): Punto => ({ x: xCentro(i), y: y(valor) });
+  const rutaPromedio = rutaLinea(puntos.map(({ i, m }) => aPunto(i, m)));
+  const topes = {
+    caja: serie.map((p, i) => aPunto(i, p.caja)),
+    web: serie.map((p, i) => aPunto(i, p.web)),
+    total: serie.map((p, i) => aPunto(i, p.caja + p.web)),
+    base: serie.map((_, i) => aPunto(i, 0)),
+  };
   const etiquetasX = [0, Math.floor(serie.length / 2), serie.length - 1];
   const dia = activo === null ? null : serie[activo]!;
   const mediaDia = activo === null ? null : promedio[activo];
@@ -39,7 +49,7 @@ export function GraficoVentas({ serie, promedio, totales, ventana }: Props) {
     <figure className="grafico">
       <div className="grafico-lienzo">
         <svg
-          viewBox={`0 0 ${ANCHO} ${ALTO}`} role="img" aria-label="Ventas diarias de los últimos 90 días, caja y web, con el promedio de 7 días"
+          viewBox={`0 0 ${ANCHO} ${ALTO}`} role="img" aria-label={`Ventas diarias de los últimos ${serie.length} días, caja y web ${DESCRIPCION[tipo]}, con el promedio de ${ventana} días`}
           data-activo={activo !== null ? '' : undefined} onPointerMove={alMover} onPointerLeave={() => setActivo(null)}
         >
           {[0, tope / 2, tope].map((m) => (
@@ -49,7 +59,7 @@ export function GraficoVentas({ serie, promedio, totales, ventana }: Props) {
             </g>
           ))}
           {activo !== null && <rect x={MARGEN.izq + activo * paso} y={MARGEN.arriba} width={paso} height={UTIL.alto} className="grafico-banda" />}
-          {serie.map((p, i) => {
+          {tipo === 'barras' && serie.map((p, i) => {
             const x = MARGEN.izq + i * paso;
             const ancho = Math.max(1, paso - 1.2);
             return (
@@ -59,10 +69,29 @@ export function GraficoVentas({ serie, promedio, totales, ventana }: Props) {
               </g>
             );
           })}
-          <polyline points={linea} className="grafico-promedio" />
-          {puntos.filter(({ i }) => i % 7 === 6 || i === serie.length - 1 || i === activo).map(({ i, m }) => (
+          {tipo === 'area' && (
+            <>
+              <path d={rutaArea(topes.caja, topes.base)} className="area-caja" />
+              <path d={rutaArea(topes.total, topes.caja)} className="area-web" />
+            </>
+          )}
+          {tipo === 'lineas' && (
+            <>
+              <path d={rutaLinea(topes.caja)} className="linea-caja" />
+              <path d={rutaLinea(topes.web)} className="linea-web" />
+            </>
+          )}
+          <path d={rutaPromedio} className={tipo === 'lineas' ? 'grafico-promedio promedio-discontinuo' : 'grafico-promedio'} />
+          {tipo === 'barras' && puntos.filter(({ i }) => i % 7 === 6 || i === serie.length - 1 || i === activo).map(({ i, m }) => (
             <circle key={i} cx={xCentro(i)} cy={y(m)} r={i === activo ? 3.4 : 2.2} className="grafico-punto" />
           ))}
+          {tipo !== 'barras' && activo !== null && (
+            <>
+              {mediaDia !== null && mediaDia !== undefined && <circle cx={xCentro(activo)} cy={y(mediaDia)} r="3.4" className="grafico-punto" />}
+              <circle cx={xCentro(activo)} cy={topes.caja[activo]!.y} r="3.4" className="marca-caja" />
+              {(tipo === 'lineas' ? dia!.web > 0 : true) && <circle cx={xCentro(activo)} cy={(tipo === 'lineas' ? topes.web : topes.total)[activo]!.y} r="3.4" className="marca-web" />}
+            </>
+          )}
           {etiquetasX.map((i, k) => (
             <text key={i} y={ALTO - 6} className="grafico-texto" textAnchor={k === 0 ? 'start' : k === 1 ? 'middle' : 'end'}
               x={MARGEN.izq + (k === 0 ? 0 : k === 1 ? (i + 0.5) * paso : serie.length * paso)}>

@@ -41,3 +41,42 @@ test('D46 promedioMovil: ventana mayor que la serie no inventa datos', () => {
   assert.deepEqual(promedioMovil([dia(1, 1), dia(2, 2)], 7), [null, null]);
   assert.throws(() => promedioMovil([], 0), RangeError);
 });
+
+import { picoDeVentas, rutaArea, rutaLinea, segmentosDona } from './grafico.ts';
+
+test('picoDeVentas: apilado suma caja y web; en líneas manda el mayor de caja, web o promedio', () => {
+  const serie = [{ caja: 100, web: 50 }, { caja: 80, web: 90 }];
+  assert.equal(picoDeVentas(serie, [null, 120], true), 170);
+  assert.equal(picoDeVentas(serie, [null, 120], false), 120);
+  assert.equal(picoDeVentas(serie, [null, 60], false), 100);
+  assert.equal(picoDeVentas([], [], true), 0);
+});
+
+test('rutaLinea y rutaArea: trazos SVG con dos decimales como máximo', () => {
+  const a = [{ x: 0, y: 10 }, { x: 5.123, y: 4 }];
+  assert.equal(rutaLinea(a), 'M0,10L5.12,4');
+  assert.equal(rutaLinea([]), '');
+  const base = [{ x: 0, y: 20 }, { x: 5.123, y: 20 }];
+  assert.equal(rutaArea(a, base), 'M0,10L5.12,4L5.12,20L0,20Z');
+  assert.equal(rutaArea([], []), '');
+});
+
+test('segmentosDona: arranca arriba, gira a la derecha y la fracción de cada uno suma 1', () => {
+  const [mitad, otra] = segmentosDona([1, 1], 50, 50, 40, 20);
+  assert.equal(mitad!.d, 'M50,10A40,40 0 0 1 50,90L50,70A20,20 0 0 0 50,30Z');
+  assert.deepEqual(mitad!.medio, { x: 80, y: 50 }); // en el medio del anillo, a las 3
+  assert.equal(otra!.d, 'M50,90A40,40 0 0 1 50,10L50,30A20,20 0 0 0 50,70Z');
+  assert.equal(mitad!.fraccion + otra!.fraccion, 1);
+});
+
+test('segmentosDona: lo que pasa de la mitad usa el arco grande, el cero se omite y uno solo es un anillo entero', () => {
+  const tres = segmentosDona([3, 0, 1], 50, 50, 40, 20);
+  assert.deepEqual(tres.map((s) => [s.indice, s.fraccion]), [[0, 0.75], [2, 0.25]]);
+  assert.match(tres[0]!.d, /^M50,10A40,40 0 1 1 /);
+  const entero = segmentosDona([0, 7], 50, 50, 40, 20);
+  assert.equal(entero.length, 1);
+  assert.equal(entero[0]!.indice, 1);
+  assert.equal(entero[0]!.d, 'M50,10A40,40 0 1 1 50,90A40,40 0 1 1 50,10ZM50,30A20,20 0 1 0 50,70A20,20 0 1 0 50,30Z');
+  assert.deepEqual(segmentosDona([0, 0], 50, 50, 40, 20), []);
+  assert.deepEqual(segmentosDona([], 50, 50, 40, 20), []);
+});
