@@ -28,6 +28,10 @@ export function esSector(texto: string | null | undefined): texto is Sector {
 /** Subrubros de un sector, en el orden de `RUBROS`. */
 export const subrubrosDeSector = (sector: Sector): Rubro[] => RUBROS.filter((r) => SECTOR_DE_RUBRO[r] === sector);
 
+/** Los subrubros del sector que tienen al menos un comercio: son los chips de la pantalla de Sector (D86). */
+export const subrubrosConComercios = (filas: readonly FilaCartera[], sector: Sector): Rubro[] =>
+  subrubrosDeSector(sector).filter((r) => filas.some((f) => f.rubro === r));
+
 /** El filtro vive en la URL: solo vale un subrubro de ese sector; cualquier otra cosa es "Todos" (null). */
 export function subrubroDesdeTexto(texto: string | null | undefined, sector: Sector): Rubro | null {
   return subrubrosDeSector(sector).find((r) => r === texto) ?? null;

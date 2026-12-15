@@ -1221,4 +1221,3 @@ button { font-size: 0.8667rem; }
 .s6-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .s6-acepta-cripto { display: inline-flex; align-items: center; gap: 0.3333rem; padding: 1px 0.5333rem; border-radius: 66.6rem; background: #e2e8f0; box-shadow: 0 0 0 1px #b9c6d6; color: #3d556f; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
 .s6-acepta-cripto svg { color: var(--c-cripto); }
-.s6-vacio { margin: 1.3333rem 0; padding: 1.6rem; border: 1px dashed var(--borde); border-radius: 1.0667rem; background: var(--superficie); color: var(--texto-suave); text-align: center; }

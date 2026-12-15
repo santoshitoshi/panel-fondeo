@@ -5,7 +5,7 @@ import type { Estado } from './alertas.ts';
 import type { FilaCartera } from './cartera.ts';
 import { RUBROS } from './rubros.ts';
 import {
-  comerciosDeSector, esSector, etiquetaSector, kpisDeSector, resumirSectores, sectorDeRubro, SECTORES, subrubrosDeSector, subrubroDesdeTexto,
+  comerciosDeSector, esSector, etiquetaSector, kpisDeSector, resumirSectores, sectorDeRubro, SECTORES, subrubrosConComercios, subrubrosDeSector, subrubroDesdeTexto,
 } from './sectores.ts';
 
 const fila = (clienteId: string, nombre: string, rubro: Rubro, estado: Estado, cobertura: number): FilaCartera => ({
@@ -31,6 +31,13 @@ test('todo subrubro tiene sector y los subrubros de cada sector lo recorren sin 
   const todos = SECTORES.flatMap((s) => subrubrosDeSector(s));
   assert.deepEqual([...todos].sort(), [...RUBROS].sort());
   assert.deepEqual(subrubrosDeSector('servicios'), ['lavadero', 'salon']);
+});
+
+test('D86: los chips de un sector son solo los subrubros que tienen comercios', () => {
+  const filas = [fila('1', 'A', 'colmado', 'ok', 1), fila('2', 'B', 'ropa', 'ok', 1), fila('3', 'C', 'ropa', 'riesgo', 1), fila('4', 'D', 'farmacia', 'ok', 1)];
+  assert.deepEqual(subrubrosConComercios(filas, 'minorista'), ['colmado', 'ropa']); // en el orden de RUBROS; sin minimercado, ferretería ni librería
+  assert.deepEqual(subrubrosConComercios(filas, 'salud'), ['farmacia']);
+  assert.deepEqual(subrubrosConComercios(filas, 'turismo'), []);
 });
 
 test('SECTORES, esSector y etiquetaSector: validan la URL y dan el nombre', () => {

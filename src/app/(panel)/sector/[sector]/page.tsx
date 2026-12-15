@@ -5,7 +5,7 @@ import { EncabezadoSector } from '../../../../ui/componentes/KpisSector.tsx';
 import { TarjetaComercio } from '../../../../ui/componentes/TarjetaComercio.tsx';
 import { etiquetaRubro } from '../../../../core/formato.ts';
 import { etiquetaOrden, ordenDesdeTexto, ORDENES } from '../../../../core/rubros.ts';
-import { comerciosDeSector, esSector, kpisDeSector, subrubroDesdeTexto, subrubrosDeSector } from '../../../../core/sectores.ts';
+import { comerciosDeSector, esSector, kpisDeSector, subrubroDesdeTexto, subrubrosConComercios } from '../../../../core/sectores.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,8 +28,10 @@ export default async function PaginaSector({ params, searchParams }: Props) {
   if (!esSector(sector)) notFound();
   const consulta = await searchParams;
   const orden = ordenDesdeTexto(texto(consulta.orden));
-  const subrubro = subrubroDesdeTexto(texto(consulta.subrubro), sector);
   const { cartera, fechaCorte, fechasHabilitadas } = await carteraDeLaPeticion();
+  const chips = subrubrosConComercios(cartera, sector);
+  const pedido = subrubroDesdeTexto(texto(consulta.subrubro), sector);
+  const subrubro = pedido !== null && chips.includes(pedido) ? pedido : null; // un subrubro sin comercios en la URL cae en Todos
   const comercios = comerciosDeSector(cartera, sector, subrubro, orden);
   return (
     <main className="pagina pagina-sector">
@@ -37,7 +39,7 @@ export default async function PaginaSector({ params, searchParams }: Props) {
       <div className="filtros-sector">
         <nav className="chips-filtro" aria-label="Filtrar por subrubro">
           <Enlace href={enlace(null, orden)} replace scroll={false} className="chip-filtro" aria-current={subrubro === null ? 'true' : undefined}>Todos</Enlace>
-          {subrubrosDeSector(sector).map((r) => (
+          {chips.map((r) => (
             <Enlace key={r} href={enlace(subrubro === r ? null : r, orden)} replace scroll={false} className="chip-filtro" aria-current={subrubro === r ? 'true' : undefined}>{etiquetaRubro(r)}</Enlace>
           ))}
         </nav>
@@ -50,9 +52,6 @@ export default async function PaginaSector({ params, searchParams }: Props) {
           </div>
         </div>
       </div>
-      {comercios.length === 0 && subrubro !== null && (
-        <p className="s6-vacio">Todavía no hay comercios de {etiquetaRubro(subrubro).toLowerCase()} en la cartera.</p>
-      )}
       <ul className="tarjetas-comercio">
         {comercios.map((c) => <TarjetaComercio key={c.clienteId} fila={c} />)}
       </ul>
