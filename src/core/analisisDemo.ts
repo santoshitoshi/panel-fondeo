@@ -72,9 +72,11 @@ function puntoProducto(m: ResumenMes): string | null {
 
 function puntoPagos(m: ResumenMes): string {
   const pagos = m.pagos.cantidad === 0 ? 'No pagó cuotas en el mes' : `Pagó ${plural(m.pagos.cantidad, 'cuota', 'cuotas')} por ${formatearCentavos(m.pagos.monto)}`;
-  if (m.saldadoAlCierre) return `${pagos}. El préstamo quedó saldado.`;
-  if (m.cuotasAtrasadasAlCierre === 0) return `${pagos} y cerró el mes al día.`;
-  return `${pagos} y cerró el mes con ${plural(m.cuotasAtrasadasAlCierre, 'cuota atrasada', 'cuotas atrasadas')}.`;
+  const atrasadas = plural(m.cuotasAtrasadasAlCierre, 'cuota atrasada', 'cuotas atrasadas');
+  // Un mes en curso no "cerró": se habla de cómo va hoy.
+  if (m.saldadoAlCierre) return `${pagos}. El préstamo ${m.parcial ? 'ya está saldado' : 'quedó saldado'}.`;
+  if (m.cuotasAtrasadasAlCierre === 0) return `${pagos} y ${m.parcial ? 'va al día' : 'cerró el mes al día'}.`;
+  return `${pagos} y ${m.parcial ? `tiene ${atrasadas}` : `cerró el mes con ${atrasadas}`}.`;
 }
 
 function puntoAlertas(m: ResumenMes): string {

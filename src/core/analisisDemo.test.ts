@@ -58,6 +58,19 @@ test('cumplimiento de pagos: al día, atrasado y saldado', () => {
   assert.match(analizar({ saldadoAlCierre: true }).puntos.find((p) => p.tema === 'pagos')!.texto, /quedó saldado/i);
 });
 
+test('mes en curso: los pagos dicen "va al día" o "tiene N cuotas atrasadas", no "cerró el mes"', () => {
+  const enCurso = { mes: '2026-12', parcial: true, dias: 13, hasta: '2026-12-13' };
+  const pagos = (extra: Partial<ResumenMes>) => analizar({ ...enCurso, ...extra }).puntos.find((p) => p.tema === 'pagos')!.texto;
+  assert.match(pagos({}), /va al día\.$/);
+  assert.match(pagos({ cuotasAtrasadasAlCierre: 1 }), /tiene 1 cuota atrasada\.$/);
+  assert.match(pagos({ cuotasAtrasadasAlCierre: 2 }), /tiene 2 cuotas atrasadas\.$/);
+  assert.match(pagos({ saldadoAlCierre: true }), /ya está saldado/i);
+  for (const extra of [{}, { cuotasAtrasadasAlCierre: 2 }, { saldadoAlCierre: true }]) assert.doesNotMatch(pagos(extra), /cerr[óo]|quedó/i);
+  // un mes terminado sigue hablando en pasado
+  assert.match(analizar().puntos.find((p) => p.tema === 'pagos')!.texto, /cerró el mes al día/);
+  assert.match(analizar({ cuotasAtrasadasAlCierre: 2 }).puntos.find((p) => p.tema === 'pagos')!.texto, /cerró el mes con 2 cuotas atrasadas/);
+});
+
 test('alertas del mes: ninguna, con alertas, o sin historia para evaluarlas', () => {
   const t = (m: Partial<ResumenMes>) => analizar(m).puntos.find((p) => p.tema === 'alertas')!.texto;
   assert.match(t({ alertas: [] }), /sin alertas/i);
