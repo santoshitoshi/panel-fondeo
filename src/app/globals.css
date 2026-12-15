@@ -18,8 +18,8 @@
   --c-caja: #4338ca;
   --c-web: #0891b2;
   --c-efectivo: #c026d3;
-  /* Cripto (D84): verde lima oscuro, aparte del índigo, el cian, el fucsia y los tres estados. 5,1:1 sobre blanco; el texto del chip, 7,3:1. */
-  --c-cripto: #4d7c0f;
+  /* Cripto (D84): azul pizarra, apagado, aparte de índigo, cian, fucsia, de los tres estados y de los verdes de la app. 5,9:1 sobre blanco; el texto del chip, 8,2:1. */
+  --c-cripto: #4b6584;
 
   --fondo: #eeeeea;
   --superficie: #fff;
@@ -228,6 +228,10 @@ i.medio-efectivo { background: var(--c-efectivo); }
 i.medio-online { background: var(--c-web); }
 i.medio-cripto { background: var(--c-cripto); }
 .medios-tarjetas { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.6667rem; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+/* Con 4 medios (D84): 2×2 en tarjetas medianas y 4 en una fila en las anchas; nunca una sola en una fila. El ancho que cuenta es el de la tarjeta, no el de la pantalla. */
+.medios-contenedor { container-type: inline-size; }
+.medios-tarjetas.medios-cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container (min-width: 36rem) { .medios-tarjetas.medios-cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 li.medio-item { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6667rem 0.8rem; border: 1px solid var(--borde); border-radius: 0.6667rem; background: var(--superficie); box-shadow: var(--sombra); }
 .medio-nombre { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; font-size: 0.8667rem; }
 .medio-monto { display: flex; align-items: center; gap: 0.4rem; color: var(--texto-suave); font-size: 0.8667rem; }
@@ -235,9 +239,9 @@ li.medio-item { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6
 .chip-tarjeta { background: var(--indigo-suave); color: var(--indigo-oscuro); }
 .chip-efectivo { background: #fae8ff; color: #86198f; }
 .chip-online { background: #cffafe; color: #155e75; }
-.chip-cripto { background: #ecfccb; color: #3f6212; }
+.chip-cripto { background: #e2e8f0; color: #334155; }
 /* Chip "USDC" / "USDT" y hash abreviado en la lista de Pagos (D84). */
-.cripto-chip { display: inline-block; margin-left: 0.5333rem; padding: 1px 0.5333rem; border-radius: 66.6rem; background: #ecfccb; color: #3f6212; font-size: 0.8rem; font-weight: 700; vertical-align: middle; }
+.cripto-chip { display: inline-block; margin-left: 0.5333rem; padding: 1px 0.5333rem; border-radius: 66.6rem; background: #e2e8f0; color: #334155; font-size: 0.8rem; font-weight: 700; vertical-align: middle; }
 .cripto-hash { margin-left: 0.4rem; color: var(--texto-suave); font-size: 0.8rem; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; }
 
 .progreso { margin: 0 0 1.0667rem; }

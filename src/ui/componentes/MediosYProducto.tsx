@@ -69,7 +69,8 @@ export function MediosDePago({ medios, periodos, tipos }: Props & { medios: Vist
             >
               {lista.map((m) => montos[m.clave] > 0 && <i key={m.clave} className={`medio-${m.clave}`} style={{ flexGrow: montos[m.clave] }} />)}
             </div>
-            <ul className="medios-tarjetas">
+            <div className="medios-contenedor">
+            <ul className={lista.length === 4 ? 'medios-tarjetas medios-cuatro' : 'medios-tarjetas'}>
               {lista.map((m) => (
                 <li key={m.clave} className="medio-item">
                   <span className="medio-nombre"><i className={`punto medio-${m.clave}`} /> {m.etiqueta} <span className={`chip-pct chip-${m.clave}`}>{formatearPorcentaje(mezcla[m.clave])}</span></span>
@@ -77,6 +78,7 @@ export function MediosDePago({ medios, periodos, tipos }: Props & { medios: Vist
                 </li>
               ))}
             </ul>
+            </div>
           </>
         )}
     </section>
