@@ -52,7 +52,7 @@ export function MenuPerfil({ usuario, rol }: { usuario: string; rol: Rol }) {
 
   return (
     <div className="menu-perfil" ref={raiz} onKeyDown={alTeclear} data-abierto={abierto}>
-      <button ref={disparador} type="button" className="usuario-nav usuario-boton" aria-haspopup="menu" aria-expanded={abierto} aria-controls={idMenu} onClick={() => setAbierto((a) => !a)}>
+      <button ref={disparador} type="button" className="usuario-nav usuario-boton" data-tic="perfil-usuario" aria-haspopup="menu" aria-expanded={abierto} aria-controls={idMenu} onClick={() => setAbierto((a) => !a)}>
         <span className="avatar-nav" aria-hidden="true">{etiqueta.slice(0, 2).toUpperCase()}</span>
         <span className="usuario-texto"><strong>{etiqueta}</strong><span>{usuario}</span></span>
         <svg className="usuario-flecha" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" {...trazo} strokeWidth={2.2}><path d="M6 15l6-6 6 6" /></svg>
@@ -62,13 +62,13 @@ export function MenuPerfil({ usuario, rol }: { usuario: string; rol: Rol }) {
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" {...trazo}><circle cx="12" cy="8" r="3.5" /><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" /></svg>
           <span className="menu-texto">Mi perfil</span><span className="menu-pronto">Pronto</span>
         </button>
-        <button type="button" role="menuitem" className="menu-item" onClick={() => { setAbierto(false); dialogoPreferencias.current?.showModal(); }} aria-haspopup="dialog">
+        <button type="button" role="menuitem" className="menu-item" data-tic="perfil-preferencias" onClick={() => { setAbierto(false); dialogoPreferencias.current?.showModal(); }} aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" {...trazo}><circle cx="12" cy="12" r="3" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></svg>
           <span className="menu-texto">Preferencias</span>
         </button>
         <hr className="menu-separador" />
         <form action={salir}>
-          <button type="submit" role="menuitem" className="menu-item menu-salir" onClick={() => setAbierto(false)}>
+          <button type="submit" role="menuitem" className="menu-item menu-salir" data-tic="perfil-salir" onClick={() => setAbierto(false)}>
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" {...trazo}><path d="M9 4H5v16h4" /><path d="M16 8l4 4-4 4" /><path d="M20 12H9" /></svg>
             <span className="menu-texto">Cerrar sesión</span>
           </button>

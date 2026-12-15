@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ELEMENTOS_CON_TIC, FACTOR_VOLUMEN, eventoDeToque, MIN_ENTRE_POPS_MS, PARAMETROS_POP, SONIDOS, puedeSonar, sonidoDeEvento, tonosDeSonido } from './sonido.ts';
+import { ELEMENTOS_CON_TIC, ELEMENTO_DE_SALIDA, FACTOR_VOLUMEN, eventoDeToque, MIN_ENTRE_POPS_MS, PARAMETROS_POP, SONIDOS, puedeSonar, sonidoDeEvento, tonosDeSonido } from './sonido.ts';
 
 test('los tres pops duran entre 120 y 180 ms, con volumen bajo y ataque sin clic', () => {
   for (const p of Object.values(PARAMETROS_POP)) {
@@ -66,7 +66,7 @@ test('el volumen escala los tonos y nunca supera un tope seguro', () => {
 });
 
 test('D80: qué elementos de navegación hacen tic al tocarlos', () => {
-  assert.deepEqual([...ELEMENTOS_CON_TIC], ['tarjeta-sector', 'item-barra', 'tarjeta-comercio', 'fila-comercio']);
+  assert.deepEqual([...ELEMENTOS_CON_TIC], ['tarjeta-sector', 'item-barra', 'tarjeta-comercio', 'fila-comercio', 'perfil-usuario', 'perfil-preferencias']);
   for (const e of ELEMENTOS_CON_TIC) {
     assert.equal(eventoDeToque(e), 'tic-navegacion');
     assert.equal(sonidoDeEvento(eventoDeToque(e)!), 'tic'); // el mismo tic del selector de volumen
@@ -74,5 +74,14 @@ test('D80: qué elementos de navegación hacen tic al tocarlos', () => {
 });
 
 test('D80: nada más hace tic: ni elementos sin marca, ni botones, ni valores raros', () => {
-  for (const v of [null, undefined, '', 'boton', 'hover', 'tarjeta', 'ITEM-BARRA', 'constructor']) assert.equal(eventoDeToque(v), null, String(v));
+  for (const v of [null, undefined, '', 'boton', 'hover', 'tarjeta', 'ITEM-BARRA', 'constructor', 'perfil-perfil', 'perfil-mi-perfil']) assert.equal(eventoDeToque(v), null, String(v));
+});
+
+test('D82: menú de perfil: tic al abrir y en Preferencias; "Cerrar sesión" con el pop descendente; "Mi perfil" no suena', () => {
+  assert.equal(eventoDeToque('perfil-usuario'), 'tic-navegacion');
+  assert.equal(eventoDeToque('perfil-preferencias'), 'tic-navegacion');
+  assert.equal(eventoDeToque(ELEMENTO_DE_SALIDA), 'cerrar-sesion');
+  assert.equal(sonidoDeEvento('cerrar-sesion'), sonidoDeEvento('edicion-salir')); // el mismo pop que "Listo" del modo edición
+  assert.equal(sonidoDeEvento('cerrar-sesion'), 'bajada');
+  assert.equal(eventoDeToque('perfil-mi-perfil'), null);
 });

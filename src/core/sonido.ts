@@ -69,12 +69,13 @@ const SONIDO_DE_EVENTO: Readonly<Record<string, SonidoId>> = {
   'informe-listo': 'bajada',
   switch: 'tic',
   'tic-navegacion': 'tic',
+  'cerrar-sesion': 'bajada',
   'edicion-entrar': 'subida',
   'edicion-soltar': 'corto',
   'edicion-salir': 'bajada',
 };
 
-export type EventoSonido = 'ingreso' | 'error' | 'envio-aprobado' | 'aprobar-todos' | 'pdf-descargado' | 'informe-listo' | 'switch' | 'tic-navegacion' | 'edicion-entrar' | 'edicion-soltar' | 'edicion-salir';
+export type EventoSonido = 'ingreso' | 'error' | 'envio-aprobado' | 'aprobar-todos' | 'pdf-descargado' | 'informe-listo' | 'switch' | 'tic-navegacion' | 'cerrar-sesion' | 'edicion-entrar' | 'edicion-soltar' | 'edicion-salir';
 
 export function sonidoDeEvento(evento: string): SonidoId | null {
   return Object.hasOwn(SONIDO_DE_EVENTO, evento) ? SONIDO_DE_EVENTO[evento]! : null;
@@ -97,8 +98,12 @@ export const CLAVE_INGRESO_PENDIENTE = 'panel-fondeo:ingreso-pendiente';
  * Elementos de navegación que hacen "tic" al tocarlos (D80): tarjetas de sector de Inicio, ítems de la barra lateral, tarjetas de comercio
  * de la pantalla de Sector y filas de las listas de Inicio que llevan a un comercio. Se marcan con `data-tic="<valor>"`; lo que no esté acá no suena.
  */
-export const ELEMENTOS_CON_TIC = ['tarjeta-sector', 'item-barra', 'tarjeta-comercio', 'fila-comercio'] as const;
+export const ELEMENTOS_CON_TIC = ['tarjeta-sector', 'item-barra', 'tarjeta-comercio', 'fila-comercio', 'perfil-usuario', 'perfil-preferencias'] as const;
+
+/** "Cerrar sesión" del menú de perfil (D82): el pop descendente de "Listo" del modo edición, antes de salir. "Mi perfil" (deshabilitado) no lleva marca. */
+export const ELEMENTO_DE_SALIDA = 'perfil-salir';
 
 export function eventoDeToque(valorDataTic: string | null | undefined): EventoSonido | null {
+  if (valorDataTic === ELEMENTO_DE_SALIDA) return 'cerrar-sesion';
   return (ELEMENTOS_CON_TIC as readonly (string | null | undefined)[]).includes(valorDataTic) ? 'tic-navegacion' : null;
 }
