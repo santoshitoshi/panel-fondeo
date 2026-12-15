@@ -35,3 +35,8 @@ export function totalesCartera(filas: readonly FilaCartera[]): TotalesCartera {
   for (const fila of filas) totales[fila.estado]++;
   return totales;
 }
+
+/** Qué parte del total es `parte`, entre 0 y 1 (para las barras proporcionales). Sin total no hay barra. */
+export function proporcion(parte: number, total: number): number {
+  return total > 0 ? Math.min(1, Math.max(0, parte / total)) : 0;
+}

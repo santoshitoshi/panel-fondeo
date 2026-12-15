@@ -6,7 +6,7 @@ import type { Rubro } from '../domain/types.ts';
 import type { Estado } from './alertas.ts';
 import { construirCartera, ordenarCartera, type FilaCartera } from './cartera.ts';
 import {
-  esRubro, etiquetaOrden, ordenDesdeTexto, RUBROS, siguienteOrden, totalesCartera,
+  esRubro, etiquetaOrden, ordenDesdeTexto, proporcion, RUBROS, siguienteOrden, totalesCartera,
 } from './rubros.ts';
 import { comerciosDeSector, resumirSectores } from './sectores.ts';
 
@@ -111,4 +111,12 @@ test('totalesCartera: comercios y conteo por estado de toda la cartera', async (
   const suma = (k: 'comercios' | 'riesgo' | 'atencion' | 'ok') => resumenes.reduce((s, r) => s + r[k], 0);
   assert.deepEqual(totalesCartera(await carteraMock()), { comercios: suma('comercios'), riesgo: suma('riesgo'), atencion: suma('atencion'), ok: suma('ok') });
   assert.deepEqual(totalesCartera(await carteraMock()), { comercios: 16, riesgo: 5, atencion: 3, ok: 8 });
+});
+
+test('proporcion: parte de un total entre 0 y 1; sin total es 0', () => {
+  assert.equal(proporcion(1, 4), 0.25);
+  assert.equal(proporcion(4, 4), 1);
+  assert.equal(proporcion(0, 4), 0);
+  assert.equal(proporcion(3, 0), 0);
+  assert.equal(proporcion(9, 4), 1);
 });
