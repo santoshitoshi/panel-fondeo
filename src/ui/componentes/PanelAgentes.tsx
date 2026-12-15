@@ -6,12 +6,13 @@ import { AGENTES, proximaEjecucion, type AgenteId, type ConfigsAgentes } from '.
 import { aplicarEntrega, aplicarPreparacion, proximaEnTexto } from '../../core/ejecucionAgentes.ts';
 import type { ComercioEnvio, Contacto } from '../../core/centralEnvios.ts';
 import type { CanalEnvio } from '../../core/envios.ts';
-import { itemsDeGuardados } from '../../core/bandeja.ts';
-import { unificarPorClienteYDia } from '../../core/mensajesDelDia.ts';
-import { entregarResumenAhora, prepararAgenteAhora } from '../agentes/acciones.ts';
+import { aplicarResolucion, filasDeBandeja, type FilaBandeja } from '../../core/resolucionBandeja.ts';
+import { entregarResumenAhora, prepararAgenteAhora, resolverMensajes } from '../agentes/acciones.ts';
 import { useAlmacenAgentes } from '../agentes/useAlmacenAgentes.ts';
 import { useEnviosMensuales } from '../agentes/useEnviosMensuales.ts';
 import { sonar } from '../sonido/sonar.ts';
+import { ActividadAgentes } from './ActividadAgentes.tsx';
+import { BandejaAgentes } from './BandejaAgentes.tsx';
 import { CentralEnvios } from './CentralEnvios.tsx';
 import { TarjetaAgente } from './TarjetaAgente.tsx';
 
@@ -34,6 +35,8 @@ export function PanelAgentes({ fecha, comercios, contactos, puedeAprobar, person
   const { leer: leerEnvios, guardados } = envios;
   const [ejecutando, setEjecutando] = useState<AgenteId | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [resolviendo, setResolviendo] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   useEffect(() => {
     leerAlmacen();
@@ -91,7 +94,33 @@ export function PanelAgentes({ fecha, comercios, contactos, puedeAprobar, person
     }
   };
 
-  const pendientes = unificarPorClienteYDia([...almacen.bandeja, ...itemsDeGuardados(guardados, nombres)]).length + almacen.bandeja.filter((i) => i.estado === 'pendiente' && i.clienteId === null).length;
+  const filas = filasDeBandeja(almacen.bandeja, guardados, nombres);
+  const pendientes = filas.length;
+
+  /** Aprobar o rechazar desde la bandeja. El servidor decide por el rol de la sesión y arma lo que se envía; acá solo se aplica lo que confirmó. */
+  const resolver = async (lista: FilaBandeja[], decision: 'aprobar' | 'rechazar') => {
+    if (lista.length === 0 || resolviendo || ejecutando !== null || envios.ocupado) return;
+    setResolviendo(true);
+    setError(null);
+    setAviso(null);
+    try {
+      const r = await resolverMensajes(lista.map((f) => f.pedido), decision, configs.cobranza);
+      if (!r.ok) throw new Error(r.error);
+      const hecho = aplicarResolucion({ almacen, guardados }, lista, r.resultados, decision, r.por);
+      setAlmacen((a) => aplicarResolucion({ almacen: a, guardados }, lista, r.resultados, decision, r.por).almacen);
+      envios.setGuardados((g) => aplicarResolucion({ almacen, guardados: g }, lista, r.resultados, decision, r.por).guardados);
+      if (hecho.fallidas > 0) {
+        sonar('error');
+        setError(`${plural(hecho.fallidas, 'mensaje', 'mensajes')} sin poder procesar: siguen pendientes.`);
+      } else if (decision === 'aprobar') sonar(lista.length > 1 ? 'aprobar-todos' : 'envio-aprobado');
+      if (hecho.resueltas > 0) setAviso(decision === 'aprobar' ? `${plural(hecho.resueltas, 'mensaje aprobado', 'mensajes aprobados')} y enviados (simulado).` : `${plural(hecho.resueltas, 'mensaje rechazado', 'mensajes rechazados')}.`);
+    } catch (e) {
+      sonar('error');
+      setError(e instanceof Error && e.message !== '' ? e.message : 'No pudimos procesar la bandeja. Intenta de nuevo.');
+    } finally {
+      setResolviendo(false);
+    }
+  };
   const ejecutadosHoy = new Set(almacen.actividad.filter((r) => r.fecha === fecha).map((r) => r.agente)).size;
   const agentesActivos = AGENTES.filter(activo).length;
 
@@ -105,6 +134,7 @@ export function PanelAgentes({ fecha, comercios, contactos, puedeAprobar, person
 
       <div aria-live="polite">
         {error !== null && <p className="ia-error" role="alert">{error}</p>}
+        {aviso !== null && <p className="vacio" role="status">{aviso}</p>}
         {sinAlmacenamiento && <p className="vacio" role="status">Este navegador no deja guardar la configuración: los cambios valen hasta que cierres la página.</p>}
       </div>
 
@@ -124,6 +154,9 @@ export function PanelAgentes({ fecha, comercios, contactos, puedeAprobar, person
           />
         ))}
       </div>
+
+      <BandejaAgentes filas={filas} puedeAprobar={puedeAprobar} ocupado={resolviendo || ejecutando !== null || envios.ocupado} onResolver={(l, d) => void resolver(l, d)} />
+      <ActividadAgentes registros={almacen.actividad} />
     </>
   );
 }

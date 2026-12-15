@@ -4,7 +4,7 @@
 // una sola copia de la lectura y escritura del `Guardado` de cada comercio en localStorage y de "Simular envío del mes".
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  aprobarTodos, registrarEnviados, registrarPendientes, simularEnvioDelMes, textoResultadoSimulacion,
+  registrarEnviados, registrarPendientes, simularEnvioDelMes, textoResultadoSimulacion,
   type ComercioEnvio, type Contacto, type GuardadosPorComercio, type PedidoEnvio,
 } from '../../core/centralEnvios.ts';
 import { claveGuardado, leerGuardado, serializarGuardado } from '../../core/envios.ts';
@@ -70,18 +70,6 @@ export function useEnviosMensuales({ comercios, contactos, fechaCorte, puedeApro
     }
   };
 
-  const aprobar = async (lista: PedidoEnvio[]) => {
-    if (lista.length === 0 || ocupado || !puedeAprobar) return;
-    setOcupado(true);
-    setAviso(null);
-    const { enviados, error } = await enviar(lista, true);
-    setGuardados((g) => aprobarTodos(g, enviados, fechaCorte));
-    if (error !== null || enviados.length === 0) sonar('error');
-    else sonar(lista.length > 1 ? 'aprobar-todos' : 'envio-aprobado');
-    setAviso(error !== null ? { texto: error, error: true } : { texto: `${enviados.length} ${enviados.length === 1 ? 'informe enviado' : 'informes enviados'} (simulado).`, error: false });
-    setOcupado(false);
-  };
-
   /** "Simular envío del mes" para toda la cartera. Devuelve el texto del resultado para el último resultado del agente. */
   const simular = async (): Promise<Aviso | null> => {
     if (ocupado) return null;
@@ -108,5 +96,5 @@ export function useEnviosMensuales({ comercios, contactos, fechaCorte, puedeApro
     return resultado;
   };
 
-  return { guardados, setGuardados, cargado, sinAlmacenamiento, ocupado, aviso, setAviso, leer, activar, activarTodos, aprobar, simular };
+  return { guardados, setGuardados, cargado, sinAlmacenamiento, ocupado, aviso, setAviso, leer, activar, activarTodos, simular };
 }

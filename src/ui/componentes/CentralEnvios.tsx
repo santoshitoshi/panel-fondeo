@@ -3,12 +3,11 @@
 import { Enlace } from './Enlace.tsx';
 import { useRef } from 'react';
 import {
-  filasCentral, ordenarFilasCentral, pendientesDeAprobacion, resumenCentral,
+  filasCentral, ordenarFilasCentral, resumenCentral,
   type ComercioEnvio, type Contacto, type EstadoMes,
 } from '../../core/centralEnvios.ts';
 import { ETIQUETA_CANAL } from '../../core/envios.ts';
 import { formatearFechaLarga, nombreMes } from '../../core/formato.ts';
-import { motivoSinPermiso } from '../../core/permisos.ts';
 import { useEnviosMensuales } from '../agentes/useEnviosMensuales.ts';
 import { IconoAgentes } from './Cabecera.tsx';
 import { IconoBuzon, IconoCheck, IconoInfo, IconoPower, IconoReloj } from './IconosEnvio.tsx';
@@ -40,7 +39,7 @@ const ETIQUETA_ESTADO: Record<EstadoMes, string> = {
 export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar, variante = 'portada', envios }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const propio = useEnviosMensuales({ comercios, contactos, fechaCorte, puedeAprobar });
-  const { guardados, sinAlmacenamiento, ocupado, aviso, setAviso, leer, activar, activarTodos, aprobar, simular } = envios ?? propio;
+  const { guardados, sinAlmacenamiento, ocupado, aviso, setAviso, leer, activar, activarTodos, simular } = envios ?? propio;
 
   const abrir = () => {
     setAviso(null);
@@ -51,7 +50,6 @@ export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar, 
 
   const filas = ordenarFilasCentral(filasCentral(comercios, guardados));
   const resumen = resumenCentral(filas);
-  const pendientes = pendientesDeAprobacion(comercios, guardados);
 
   return (
     <>
@@ -70,10 +68,13 @@ export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar, 
 
           <div className="central-acciones">
             <button type="button" className="boton boton-primario" onClick={simular} disabled={ocupado || resumen.activos === 0}>Simular envío del mes</button>
-            <button type="button" className="boton" onClick={() => aprobar(pendientes)} disabled={ocupado || pendientes.length === 0 || !puedeAprobar} title={puedeAprobar ? undefined : motivoSinPermiso('aprobar_envios')} aria-describedby={puedeAprobar ? undefined : 'central-sin-permiso'}>Aprobar todos{pendientes.length > 0 ? ` (${pendientes.length})` : ''}</button>
             <button type="button" className="boton" onClick={() => activarTodos()} disabled={ocupado || resumen.activos === resumen.comercios}>Activar envío en todos</button>
           </div>
-          {!puedeAprobar && <p id="central-sin-permiso" className="envio-nota">{motivoSinPermiso('aprobar_envios')}</p>}
+          {resumen.pendientes > 0 && (
+            <p className="envio-nota">
+              {resumen.pendientes} {resumen.pendientes === 1 ? 'informe espera' : 'informes esperan'} aprobación. Se aprueba en la <Enlace href="/agentes#bandeja" onClick={() => dialogo.current?.close()}>bandeja de Agentes</Enlace>, junto con lo de los demás agentes.
+            </p>
+          )}
           <div aria-live="polite" className="central-aviso">
             {aviso !== null && <p className={aviso.error ? 'ia-error' : 'vacio'} role={aviso.error ? 'alert' : 'status'}>{aviso.texto}</p>}
             {sinAlmacenamiento && <p className="vacio" role="status">Este navegador no deja guardar la configuración: los cambios valen hasta que cierres la página.</p>}
@@ -89,9 +90,6 @@ export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar, 
                 </div>
                 <span className="envio-estado" data-estado={f.estado}>{ETIQUETA_ESTADO[f.estado]}</span>
                 <div className="central-controles">
-                  {f.estado === 'pendiente' && f.mes !== null && (
-                    <button type="button" className="boton" disabled={ocupado || !puedeAprobar} title={puedeAprobar ? undefined : motivoSinPermiso('aprobar_envios')} onClick={() => aprobar([{ clienteId: f.clienteId, mes: f.mes!, canal: f.canal }])}>Aprobar</button>
-                  )}
                   <Interruptor checked={f.activo} aria-label={`Envío activo de ${f.nombre}`} onChange={(activo) => activar(f.clienteId, activo)} />
                 </div>
               </li>

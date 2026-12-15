@@ -70,3 +70,8 @@ function leerItem(x: unknown): ItemBandeja | null {
 
 /** Lo que había guardado, ítem por ítem: lo inválido se descarta y nunca lanza. */
 export const leerBandeja = (crudo: unknown): ItemBandeja[] => (Array.isArray(crudo) ? crudo.map(leerItem).filter((i): i is ItemBandeja => i !== null) : []);
+
+/** Cómo se llama cada parte de un mensaje, para mostrarla en la bandeja. */
+export const ETIQUETA_PARTE: Readonly<Record<ParteMensaje, string>> = {
+  informe_mensual: 'Informe mensual', recordatorio: 'Recordatorio de cuota', amable: 'Aviso amable', firme: 'Aviso firme', informe_prestamista: 'Informe de la cartera',
+};
