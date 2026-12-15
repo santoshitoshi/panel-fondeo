@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cargarCartera } from '../ui/datos/cargarCartera.ts';
-import { ETIQUETA_DEMO, redactarResumenCarteraDemo } from './resumenCartera.ts';
+import { ETIQUETA_DEMO, redactarResumenCarteraDemo, tonoDeCobranza } from './resumenCartera.ts';
 
 test('resumen de la cartera: está rotulado como análisis de demostración', async () => {
   const r = redactarResumenCarteraDemo(await cargarCartera());
@@ -71,4 +71,24 @@ test('resumen de la cartera: trae las proyecciones a 30, 60 y 90 días, con la b
 test('resumen de la cartera: sobrevive a JSON.stringify (cruza de servidor a navegador)', async () => {
   const r = redactarResumenCarteraDemo(await cargarCartera());
   assert.deepEqual(JSON.parse(JSON.stringify(r)), r);
+});
+
+test('tonoDeCobranza: neutro por defecto, ámbar bajo 90% y rojo bajo 75% (los bordes son neutro y ámbar)', () => {
+  assert.equal(tonoDeCobranza(null), 'neutro');
+  assert.equal(tonoDeCobranza(1.2), 'neutro');
+  assert.equal(tonoDeCobranza(0.9), 'neutro');
+  assert.equal(tonoDeCobranza(0.8999), 'atencion');
+  assert.equal(tonoDeCobranza(0.75), 'atencion');
+  assert.equal(tonoDeCobranza(0.7499), 'riesgo');
+  assert.equal(tonoDeCobranza(0), 'riesgo');
+});
+
+test('el titular del resumen sigue la cobranza, no la comparación con el mes anterior', async () => {
+  const informe = await cargarCartera();
+  const con = (porcentaje: number | null, anterior: number | null) => redactarResumenCarteraDemo({ ...informe, cobranza: { ...informe.cobranza, mensual: { ...informe.cobranza.mensual, porcentajeEsperado: porcentaje, porcentajeEsperadoAnterior: anterior } } }).tono;
+  assert.equal(con(0.94, 1), 'neutro'); // bajó 6 puntos pero sigue sobre 90%
+  assert.equal(con(0.85, 0.85), 'atencion');
+  assert.equal(con(0.6, 0.6), 'riesgo');
+  assert.equal(con(0.5, null), 'riesgo');
+  assert.equal(con(null, null), 'neutro');
 });

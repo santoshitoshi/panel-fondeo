@@ -15,7 +15,7 @@ type Carga = { estado: 'cargando' } | { estado: 'error'; mensaje: string } | { e
 
 const PESTANIAS: { id: Pestania; titulo: string }[] = [{ id: 'mensual', titulo: 'Mensual' }, { id: 'proyeccion', titulo: 'Proyección' }];
 const TEMAS: Record<TemaResumen, string> = { cobranza: 'Cobranza', saldo: 'Saldo por cobrar', ventas: 'Ventas', sectores: 'Sectores' };
-const TONOS = { positivo: 'ok', neutro: 'neutro', negativo: 'riesgo' } as const;
+const TONOS = { neutro: 'neutro', atencion: 'atencion', riesgo: 'riesgo' } as const;
 
 function Mensual({ resumen }: { resumen: ResumenCartera }) {
   return (

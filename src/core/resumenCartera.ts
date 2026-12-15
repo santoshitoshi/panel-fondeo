@@ -17,8 +17,14 @@ export { ETIQUETA_DEMO };
 
 /** Un cambio menor a este umbral se dice "parecido": igual que en el análisis de cada comercio. */
 const UMBRAL_CAMBIO = 0.05;
-/** Puntos de porcentaje de diferencia en la cobranza para decir que mejoró o empeoró. */
-const UMBRAL_PUNTOS = 0.05;
+/** Cobranza (cobrado / esperado) bajo la cual el titular pasa a ámbar y a rojo. */
+export const UMBRAL_COBRANZA_ATENCION = 0.9;
+export const UMBRAL_COBRANZA_RIESGO = 0.75;
+
+export function tonoDeCobranza(porcentaje: number | null): ResumenCartera['tono'] {
+  if (porcentaje === null) return 'neutro';
+  return porcentaje < UMBRAL_COBRANZA_RIESGO ? 'riesgo' : porcentaje < UMBRAL_COBRANZA_ATENCION ? 'atencion' : 'neutro';
+}
 const MAX_ACCIONES_RIESGO = 5;
 
 export type TemaResumen = 'cobranza' | 'saldo' | 'ventas' | 'sectores';
@@ -34,7 +40,8 @@ export type ResumenCartera = {
   /** El mes no terminó: se compara el tramo del 1 al corte con el mismo tramo del mes anterior. */
   parcial: boolean;
   titular: string;
-  tono: 'positivo' | 'neutro' | 'negativo';
+  /** Color del titular: neutro por defecto; ámbar si la cobranza es menor a 90%, rojo si es menor a 75% (`tonoDeCobranza`). */
+  tono: 'neutro' | 'atencion' | 'riesgo';
   puntos: { tema: TemaResumen; texto: string }[];
   cobranza: { cobrado: Centavos; esperado: Centavos; porcentaje: number | null; porcentajeAnterior: number | null };
   /** Ventas de todos los comercios en el mes y en el mismo tramo del mes anterior. */
@@ -131,11 +138,11 @@ function riesgos(informe: InformeCartera): string[] {
 
 function titular(r: { nombre: string; parcial: boolean; porcentaje: number | null; anterior: number | null }): { texto: string; tono: ResumenCartera['tono'] } {
   const cuando = r.parcial ? `En lo que va de ${r.nombre}` : mayuscula(r.nombre);
-  if (r.porcentaje === null) return { texto: `${cuando} todavía no vence ninguna cuota.`, tono: 'neutro' };
+  const tono = tonoDeCobranza(r.porcentaje);
+  if (r.porcentaje === null) return { texto: `${cuando} todavía no vence ninguna cuota.`, tono };
   const cobro = `la cartera cobró ${formatearPorcentaje(r.porcentaje)} de lo esperado`;
-  if (r.anterior === null) return { texto: `${cuando} ${cobro}.`, tono: 'neutro' };
+  if (r.anterior === null) return { texto: `${cuando} ${cobro}.`, tono };
   const contra = `${formatearPorcentaje(r.anterior)} en el mismo tramo del mes anterior`;
-  const tono = r.porcentaje - r.anterior >= UMBRAL_PUNTOS ? 'positivo' : r.porcentaje - r.anterior <= -UMBRAL_PUNTOS ? 'negativo' : 'neutro';
   return { texto: `${cuando} ${cobro}, contra ${contra}.`, tono };
 }
 

@@ -10,7 +10,7 @@ import { ANCHO, asegurar, BASE, COLOR, grilla, MARGEN, parrafo, titulo, type Doc
 
 export const nombreArchivoResumenCartera = (corte: string): string => `resumen-cartera-${corte}.pdf`;
 
-const TONO = { positivo: COLOR.caja, neutro: COLOR.texto, negativo: '#b42318' } as const;
+const TONO = { neutro: COLOR.texto, atencion: '#855a00', riesgo: '#b42318' } as const;
 
 function cabecera(doc: Doc, r: ResumenCartera): void {
   doc.font('Helvetica').fontSize(8).fillColor(COLOR.suave).text('RESUMEN DE LA CARTERA', MARGEN, MARGEN, { characterSpacing: 0.6 });
