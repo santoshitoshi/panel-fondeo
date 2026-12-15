@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MIN_ENTRE_POPS_MS, PARAMETROS_POP, puedeSonar, serializarSonidoActivo, sonidoActivoDesdeGuardado } from './sonido.ts';
+import { FACTOR_VOLUMEN, MIN_ENTRE_POPS_MS, PARAMETROS_POP, SONIDOS, puedeSonar, sonidoDeEvento, tonosDeSonido } from './sonido.ts';
 
 test('los tres pops duran entre 120 y 180 ms, con volumen bajo y ataque sin clic', () => {
   for (const p of Object.values(PARAMETROS_POP)) {
@@ -23,13 +23,44 @@ test('puedeSonar: el primero suena y no se repite antes de 150 ms', () => {
   assert.equal(puedeSonar(1_000, 1_000 + MIN_ENTRE_POPS_MS), true);
 });
 
-test('la preferencia está activada por defecto y solo "0" la silencia', () => {
-  assert.equal(sonidoActivoDesdeGuardado(null), true);
-  assert.equal(sonidoActivoDesdeGuardado('1'), true);
-  assert.equal(sonidoActivoDesdeGuardado('basura'), true);
-  assert.equal(sonidoActivoDesdeGuardado('0'), false);
+test('qué evento suena: ingreso, error, éxito, pop, tic y modo edición', () => {
+  assert.equal(sonidoDeEvento('ingreso'), 'ingreso');
+  assert.equal(sonidoDeEvento('error'), 'error');
+  assert.equal(sonidoDeEvento('envio-aprobado'), 'exito');
+  assert.equal(sonidoDeEvento('aprobar-todos'), 'exito');
+  assert.equal(sonidoDeEvento('pdf-descargado'), 'bajada');
+  assert.equal(sonidoDeEvento('informe-listo'), 'bajada');
+  assert.equal(sonidoDeEvento('switch'), 'tic');
+  assert.equal(sonidoDeEvento('edicion-entrar'), 'subida');
+  assert.equal(sonidoDeEvento('edicion-soltar'), 'corto');
+  assert.equal(sonidoDeEvento('edicion-salir'), 'bajada');
 });
 
-test('la preferencia se guarda y se vuelve a leer igual', () => {
-  for (const activo of [true, false]) assert.equal(sonidoActivoDesdeGuardado(serializarSonidoActivo(activo)), activo);
+test('no suenan hover, navegación, filtros, orden, período ni abrir/cerrar paneles', () => {
+  for (const e of ['hover', 'navegacion', 'filtro', 'orden', 'periodo', 'panel-abrir', 'panel-cerrar', 'cualquier-cosa']) {
+    assert.equal(sonidoDeEvento(e), null, e);
+  }
+});
+
+test('todos los sonidos son cortos y bajitos; el error es grave y el ingreso asciende', () => {
+  for (const id of Object.keys(SONIDOS) as (keyof typeof SONIDOS)[]) {
+    const tonos = tonosDeSonido(id);
+    const fin = Math.max(...tonos.map((t) => t.retraso + t.duracion));
+    assert.ok(fin <= 0.3, `${id} dura ${fin}`);
+    for (const t of tonos) assert.ok(t.volumen > 0 && t.volumen <= 0.1, id);
+  }
+  const error = tonosDeSonido('error');
+  assert.ok(error.every((t) => t.desdeHz <= 260 && t.hastaHz <= t.desdeHz), 'grave y sin subir');
+  const ingreso = tonosDeSonido('ingreso');
+  assert.ok(ingreso.at(-1)!.hastaHz > ingreso[0]!.desdeHz);
+  assert.ok(tonosDeSonido('tic')[0]!.volumen < tonosDeSonido('corto')[0]!.volumen, 'el tic es más leve');
+});
+
+test('el volumen escala los tonos y nunca supera un tope seguro', () => {
+  assert.ok(FACTOR_VOLUMEN.bajo < FACTOR_VOLUMEN.medio && FACTOR_VOLUMEN.medio < FACTOR_VOLUMEN.alto);
+  assert.equal(FACTOR_VOLUMEN.medio, 1);
+  for (const id of Object.keys(SONIDOS) as (keyof typeof SONIDOS)[]) {
+    for (const t of tonosDeSonido(id, 'alto')) assert.ok(t.volumen <= 0.15);
+    assert.ok(tonosDeSonido(id, 'bajo')[0]!.volumen < tonosDeSonido(id, 'alto')[0]!.volumen);
+  }
 });
