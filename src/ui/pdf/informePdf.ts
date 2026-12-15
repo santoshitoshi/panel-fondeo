@@ -11,7 +11,7 @@ import {
 } from '../../core/formato.ts';
 import { maximoDelEje, promedioMovil, totalesPorCanal } from '../../core/grafico.ts';
 import { posicionEnRango } from '../../core/proyeccion.ts';
-import { semanaMarcada } from '../../core/conciliacion.ts';
+import { hayDiferencia, semanaMarcada } from '../../core/conciliacion.ts';
 
 type Doc = InstanceType<typeof PDFDocument>;
 
@@ -389,7 +389,8 @@ function estimaciones(doc: Doc, p: InformeCliente['proyeccion']): void {
 
 function celdaConciliacion(c: Comparacion): { texto: string; color: string } {
   const faltante = c.marcada && c.faltante !== null ? `\nfaltó ${formatearPorcentaje(c.faltante)}` : '';
-  return { texto: `${formatearCentavos(c.depositado)} de ${formatearCentavos(c.esperado)}${faltante}`, color: c.marcada ? COLOR_ESTADO.riesgo.fuerte : COLOR.texto };
+  const esperado = hayDiferencia(c) ? ` de ${formatearCentavos(c.esperado)}` : '';
+  return { texto: `${formatearCentavos(c.depositado)}${esperado}${faltante}`, color: c.marcada ? COLOR_ESTADO.riesgo.fuerte : COLOR.texto };
 }
 
 function conciliacion(doc: Doc, c: InformeCliente['conciliacion']): void {

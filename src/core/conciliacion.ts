@@ -105,3 +105,6 @@ export function conciliar(
 
 /** La semana tiene un faltante mayor al umbral en el total o en algún origen (D9). */
 export const semanaMarcada = (s: SemanaConciliada): boolean => s.total.marcada || s.efectivo.marcada || s.tarjetas.marcada;
+
+/** Esperado y depositado difieren, ya aplicada la tolerancia de redondeo: faltante o sobrante. Si no, la celda está conciliada. */
+export const hayDiferencia = (c: Comparacion): boolean => c.diferencia !== 0;

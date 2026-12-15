@@ -355,3 +355,7 @@ li.medio-item { display: flex; flex-direction: column; gap: 6px; padding: 10px 1
 .caja-info { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0 0; padding: 10px 12px; background: #eef2fb; border: 1px solid #d3def5; border-radius: 10px; color: #33415c; font-size: 12px; line-height: 1.5; }
 .caja-info strong { color: #1e2a44; }
 .caja-info-icono { flex: none; display: grid; place-items: center; width: 22px; height: 22px; color: #2f5bb7; }
+
+/* Las casillas del final se reparten todo el ancho: la última fila no deja hueco a la derecha (D51). */
+.casillas-fluidas { display: flex; flex-wrap: wrap; }
+.casillas-fluidas > .casilla-prestamo { flex: 1 1 180px; }

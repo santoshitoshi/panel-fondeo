@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { crearProviders } from '../providers/index.ts';
 import type { Canal, Deposito, MedioPago, Venta } from '../domain/types.ts';
 import { sumarDias } from '../domain/fechas.ts';
-import { conciliar, semanaMarcada, type SemanaConciliada } from './conciliacion.ts';
+import { conciliar, hayDiferencia, semanaMarcada, type SemanaConciliada } from './conciliacion.ts';
 
 let seq = 0;
 const v = (fecha: string, monto: number, medio: MedioPago = 'efectivo'): Venta => {
@@ -150,4 +150,12 @@ test('D46 semanaMarcada: marcada si el total o cualquier origen supera el umbral
   assert.equal(semanaMarcada(semana(true, false, false)), true);
   assert.equal(semanaMarcada(semana(false, true, false)), true);
   assert.equal(semanaMarcada(semana(false, false, true)), true);
+});
+
+test('hayDiferencia: solo cuando esperado y depositado difieren más que la tolerancia; un sobrante también cuenta', () => {
+  const dif = (esperado: number, depositado: number) => conciliar([v('2026-12-01', esperado)], [dep('2026-12-07', depositado, 'efectivo')], RANGO, 1).semanas[0]!.efectivo;
+  assert.equal(hayDiferencia(dif(1_000, 1_000)), false);
+  assert.equal(hayDiferencia(dif(1_000, 1_099)), false); // menos de $1.00: se considera igual
+  assert.equal(hayDiferencia(dif(1_000, 700)), true); // faltante
+  assert.equal(hayDiferencia(dif(1_000, 1_300)), true); // sobrante
 });

@@ -1,4 +1,4 @@
-import { semanaMarcada, type Comparacion } from '../../core/conciliacion.ts';
+import { hayDiferencia, semanaMarcada, type Comparacion } from '../../core/conciliacion.ts';
 import type { InformeCliente } from '../../core/informe.ts';
 import { formatearCentavos, formatearFechaLarga, formatearPorcentaje } from '../../core/formato.ts';
 
@@ -6,7 +6,7 @@ function Celda({ c }: { c: Comparacion }) {
   const faltante = c.marcada && c.faltante !== null ? ` (faltó ${formatearPorcentaje(c.faltante)})` : '';
   return (
     <td className={`num${c.marcada ? ' estado-riesgo' : ''}`}>
-      {formatearCentavos(c.depositado)} <small>de {formatearCentavos(c.esperado)}{faltante}</small>
+      {formatearCentavos(c.depositado)}{hayDiferencia(c) && <> <small>de {formatearCentavos(c.esperado)}{faltante}</small></>}
     </td>
   );
 }

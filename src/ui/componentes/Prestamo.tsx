@@ -35,7 +35,7 @@ export function Prestamo({ c }: { c: InformeCliente }) {
         <Casilla icono={ICONOS.saldo} etiqueta="Saldo" grande>{formatearCentavos(p.saldo)}</Casilla>
         <Casilla icono={ICONOS.proximo} etiqueta="Próximo pago" grande>{p.proximoPago ? formatearFechaLarga(p.proximoPago) : 'Sin cuotas pendientes'}</Casilla>
       </dl>
-      <dl className="casillas-prestamo">
+      <dl className="casillas-prestamo casillas-fluidas">
         <Casilla icono={ICONOS.otorgado} etiqueta="Otorgado">{formatearCentavos(p.montoOtorgado)}<small>el {formatearFechaLarga(p.fechaOtorgado)}</small></Casilla>
         <Casilla icono={ICONOS.total} etiqueta="Total a pagar">{formatearCentavos(p.totalAPagar)}</Casilla>
         <Casilla icono={ICONOS.cuota} etiqueta="Cuota semanal">{formatearCentavos(p.cuotaSemanal)}</Casilla>
