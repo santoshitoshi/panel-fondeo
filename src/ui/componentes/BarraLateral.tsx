@@ -1,10 +1,11 @@
 import { etiquetaSector, type ResumenSector } from '../../core/sectores.ts';
 import { IconoSector } from './IconoSector.tsx';
 import { ItemNav } from './ItemNav.tsx';
+import type { Sesion } from '../../core/sesion.ts';
 import { MenuPerfil } from './MenuPerfil.tsx';
 
 /** Navegación fija: Inicio y los sectores, cada uno con la cantidad de comercios en Riesgo (número y punto, no solo color). */
-export function BarraLateral({ sectores }: { sectores: ResumenSector[] }) {
+export function BarraLateral({ sectores, sesion }: { sectores: ResumenSector[]; sesion: Sesion }) {
   return (
     <nav className="barra-lateral" aria-label="Principal">
       <p className="marca">Panel de Fondeo</p>
@@ -26,7 +27,7 @@ export function BarraLateral({ sectores }: { sectores: ResumenSector[] }) {
           )}
         </ItemNav>
       ))}
-      <div className="pie-nav"><MenuPerfil /></div>
+      <div className="pie-nav"><MenuPerfil usuario={sesion.usuario} rol={sesion.rol} /></div>
     </nav>
   );
 }

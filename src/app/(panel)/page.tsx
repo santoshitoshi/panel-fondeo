@@ -15,16 +15,16 @@ import { formatearCentavos, formatearFechaLarga } from '../../core/formato.ts';
 import { candidatosRenovar, detalleKpis, kpisDeCartera, proximosPagos, requierenAtencion, textoCandidatosPorSector, textoComerciosAtrasados, textoPrestamos } from '../../core/inicio.ts';
 import { totalesCartera } from '../../core/rubros.ts';
 import { resumirSectores } from '../../core/sectores.ts';
+import { ETIQUETA_ROL, puede } from '../../core/permisos.ts';
+import { sesionActual } from '../../ui/sesion/sesionActual.ts';
 
 export const dynamic = 'force-dynamic';
-
-/** Demo (D52): el único usuario es el analista. */
-const NOMBRE_USUARIO = 'Analista';
 
 /** Hora de Puerto Rico (0 a 23): el servidor puede estar en otra zona. */
 const horaLocal = () => Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Puerto_Rico' }).format(new Date()));
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ semanas?: string | string[] }> }) {
+  const sesion = await sesionActual();
   const semanasElegidas = leerSemanas((await searchParams).semanas);
   const { cartera, clientes, fechaCorte, cobranza } = await carteraDeLaPeticion();
   const sectores = resumirSectores(cartera);
@@ -39,7 +39,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const contactos: Record<string, Contacto> = Object.fromEntries(Object.entries(destinatarios).map(([id, d]) => [id, { email: d.email, whatsapp: d.whatsapp }]));
   return (
     <main className="pagina pagina-inicio">
-      <PortadaInicio saludo={saludoPorHora(horaLocal())} nombre={NOMBRE_USUARIO} frase={fraseResumen(enRiesgo.length, candidatos.length)} corte={formatearFechaLarga(fechaCorte)} fechaCorte={fechaCorte} comercios={comerciosEnvio} contactos={contactos} />
+      <PortadaInicio saludo={saludoPorHora(horaLocal())} nombre={ETIQUETA_ROL[sesion?.rol ?? 'analista']} frase={fraseResumen(enRiesgo.length, candidatos.length)} corte={formatearFechaLarga(fechaCorte)} fechaCorte={fechaCorte} comercios={comerciosEnvio} contactos={contactos} puedeAprobar={puede(sesion?.rol, 'aprobar_envios')} />
 
       <dl className="kpis-sector kpis-cartera">
         <Kpi icono="prestado" tono="celeste" etiqueta="Monto prestado" valor={formatearCentavos(kpis.montoPrestado)} sub={textoPrestamos(detalle.prestamos)} />

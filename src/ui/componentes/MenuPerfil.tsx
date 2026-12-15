@@ -2,13 +2,15 @@
 
 // Menú del usuario en la barra lateral (D56). Siempre montado: así el formulario de "Cerrar sesión" se envía aunque el menú se cierre al elegirlo.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { ETIQUETA_ROL, puede, type Rol } from '../../core/permisos.ts';
 import { indiceDeMenu, type TeclaDeMenu } from '../../core/menu.ts';
 import { salir } from '../sesion/acciones.ts';
 
 const trazo = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 const TECLAS: readonly string[] = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
 
-export function MenuPerfil() {
+export function MenuPerfil({ usuario, rol }: { usuario: string; rol: Rol }) {
+  const etiqueta = ETIQUETA_ROL[rol];
   const [abierto, setAbierto] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
   const disparador = useRef<HTMLButtonElement>(null);
@@ -49,8 +51,8 @@ export function MenuPerfil() {
   return (
     <div className="menu-perfil" ref={raiz} onKeyDown={alTeclear} data-abierto={abierto}>
       <button ref={disparador} type="button" className="usuario-nav usuario-boton" aria-haspopup="menu" aria-expanded={abierto} aria-controls={idMenu} onClick={() => setAbierto((a) => !a)}>
-        <span className="avatar-nav" aria-hidden="true">AN</span>
-        <span className="usuario-texto"><strong>Analista</strong><span>Demo</span></span>
+        <span className="avatar-nav" aria-hidden="true">{etiqueta.slice(0, 2).toUpperCase()}</span>
+        <span className="usuario-texto"><strong>{etiqueta}</strong><span>{usuario}</span></span>
         <svg className="usuario-flecha" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" {...trazo} strokeWidth={2.2}><path d="M6 15l6-6 6 6" /></svg>
       </button>
       <div id={idMenu} className="menu-lista" role="menu" aria-label="Cuenta">
@@ -58,10 +60,12 @@ export function MenuPerfil() {
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" {...trazo}><circle cx="12" cy="8" r="3.5" /><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" /></svg>
           <span className="menu-texto">Mi perfil</span><span className="menu-pronto">Pronto</span>
         </button>
-        <button type="button" role="menuitem" aria-disabled="true" className="menu-item" onClick={(e) => e.preventDefault()}>
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" {...trazo}><circle cx="12" cy="12" r="3" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></svg>
-          <span className="menu-texto">Configuración</span><span className="menu-pronto">Pronto</span>
-        </button>
+        {puede(rol, 'configuracion') && (
+          <button type="button" role="menuitem" aria-disabled="true" className="menu-item" onClick={(e) => e.preventDefault()}>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" {...trazo}><circle cx="12" cy="12" r="3" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></svg>
+            <span className="menu-texto">Configuración</span><span className="menu-pronto">Pronto</span>
+          </button>
+        )}
         <hr className="menu-separador" />
         <form action={salir}>
           <button type="submit" role="menuitem" className="menu-item menu-salir" onClick={() => setAbierto(false)}>

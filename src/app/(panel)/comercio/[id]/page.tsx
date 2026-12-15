@@ -17,6 +17,8 @@ import { sectorDeRubro } from '../../../../core/sectores.ts';
 import { InformeIA } from '../../../../ui/componentes/InformeIA.tsx';
 import { EnvioMensual } from '../../../../ui/componentes/EnvioMensual.tsx';
 import { destinatarioDe } from '../../../../ui/datos/cargarCartera.ts';
+import { puede } from '../../../../core/permisos.ts';
+import { sesionActual } from '../../../../ui/sesion/sesionActual.ts';
 import { informeParaClienteDe, mesParaEnviar } from '../../../../core/informeParaCliente.ts';
 import { etiquetaRubro, formatearFechaLarga, fraseEstado, nombreMes } from '../../../../core/formato.ts';
 
@@ -26,6 +28,7 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ periodo?
 
 export default async function Detalle({ params, searchParams }: Props) {
   const { id } = await params;
+  const sesion = await sesionActual();
   const consulta = await searchParams;
   const periodos = periodosDesdeConsulta(consulta);
   const tipos = tiposDesdeConsulta(consulta);
@@ -49,7 +52,7 @@ export default async function Detalle({ params, searchParams }: Props) {
             />
             {destinatario !== undefined && (
               // Al navegador solo viaja el informe del cliente (lista blanca), nunca el informe interno (D63).
-              <EnvioMensual clienteId={c.clienteId} nombre={c.nombre} fechaCorte={c.fechaCorte} destinatario={destinatario} informe={mesEnvio === null ? null : informeParaClienteDe(c, mesEnvio)} />
+              <EnvioMensual clienteId={c.clienteId} nombre={c.nombre} fechaCorte={c.fechaCorte} destinatario={destinatario} informe={mesEnvio === null ? null : informeParaClienteDe(c, mesEnvio)} puedeAprobar={puede(sesion?.rol, 'aprobar_envios')} />
             )}
           </>
         )}

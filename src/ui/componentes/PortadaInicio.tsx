@@ -13,10 +13,11 @@ type Props = {
   fechaCorte: string;
   comercios: readonly ComercioEnvio[];
   contactos: Readonly<Record<string, Contacto>>;
+  puedeAprobar: boolean;
 };
 
 /** Portada de Inicio: saludo, frase resumen y corte sobre un degradado índigo → violeta, y los botones "Informe IA" (resumen de la cartera) y "Agentes" (central de envíos). */
-export function PortadaInicio({ saludo, nombre, frase, corte, fechaCorte, comercios, contactos }: Props) {
+export function PortadaInicio({ saludo, nombre, frase, corte, fechaCorte, comercios, contactos, puedeAprobar }: Props) {
   return (
     <header className="portada">
       <div className="portada-texto">
@@ -26,7 +27,7 @@ export function PortadaInicio({ saludo, nombre, frase, corte, fechaCorte, comerc
       </div>
       <div className="portada-acciones">
         <ResumenCarteraPanel corte={fechaCorte} />
-        <CentralEnvios comercios={comercios} contactos={contactos} fechaCorte={fechaCorte} />
+        <CentralEnvios comercios={comercios} contactos={contactos} fechaCorte={fechaCorte} puedeAprobar={puedeAprobar} />
       </div>
     </header>
   );

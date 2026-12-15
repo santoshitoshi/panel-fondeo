@@ -1,11 +1,11 @@
 import { FormularioLogin } from '../../ui/componentes/FormularioLogin.tsx';
-import { configuracionDeAcceso } from '../../core/sesion.ts';
+import { ACCESOS_DE_DEMO, USUARIOS_DEMO } from '../../core/usuariosSemilla.ts';
+import { ETIQUETA_ROL } from '../../core/permisos.ts';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Ingresar · Panel de Fondeo' };
 
 export default function Login() {
-  const { usuario, clave } = configuracionDeAcceso(process.env);
   return (
     <main className="login">
       <section className="tarjeta login-tarjeta">
@@ -21,7 +21,13 @@ export default function Login() {
         <FormularioLogin />
         <aside className="login-demo" aria-label="Acceso de demostración">
           <strong>Acceso de demostración</strong>
-          <span>Usuario: <code>{usuario}</code> · Contraseña: <code>{clave}</code></span>
+          <ul className="login-demo-lista">
+            {ACCESOS_DE_DEMO.map((a) => (
+              <li key={a.usuario}>
+                {ETIQUETA_ROL[USUARIOS_DEMO.find((u) => u.usuario === a.usuario)?.rol ?? 'analista']}: <code>{a.usuario}</code> · <code>{a.clave}</code>
+              </li>
+            ))}
+          </ul>
         </aside>
       </section>
     </main>

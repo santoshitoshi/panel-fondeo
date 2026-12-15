@@ -99,11 +99,13 @@ npm run build && npm start   # versión de producción
 No hace falta crear un `.env`: sin él usa datos simulados y las credenciales de demo.
 
 ## Credenciales de demo
-| Usuario | Clave |
-|---|---|
-| `analista` | `demo123` |
+| Usuario | Clave | Rol | Puede |
+|---|---|---|---|
+| `analista` | `demo123` | Analista | Ver todo. No puede aprobar envíos. |
+| `supervisor` | `super123` | Supervisor | Además, "Aprobar y enviar" y "Aprobar todos". |
+| `admin` | `admin123` | Administrador | Todo lo anterior y "Configuración" del menú de perfil (aún "Pronto"). |
 
-Se pueden cambiar con `AUTH_USUARIO`, `AUTH_CLAVE` y `AUTH_SECRETO` (ver `.env.example`).
+Los usuarios están en `src/core/usuariosSemilla.ts` (sin base de datos) y sus claves se guardan solo como hash scrypt (`node:crypto`). El rol viaja en la cookie de sesión firmada y se muestra en la barra lateral. Cinco fallos seguidos por usuario o por IP bloquean cinco minutos; ese conteo es en memoria y en Vercel (serverless) no es confiable (D70). Los permisos se validan en el servidor, no solo en la interfaz. Solo se puede cambiar el secreto de la cookie con `AUTH_SECRETO` (ver `.env.example`).
 
 ## Cómo se conectan las APIs reales
 La app solo depende de los contratos de `src/providers/interfaces.ts`: `clientes`, `ventas` (caja y web), `banco`, `pagos` (cuotas cobradas), `fechaCorte`, `analisis` (`AnalisisProvider`) y `envios` (`EnviosProvider`). Hoy los cumple `src/providers/mock`.
@@ -119,7 +121,7 @@ Dos contratos más se cambian igual, y siempre del lado del servidor:
 - **Email y WhatsApp:** un `EnviosProvider` real en `src/providers/<nombre>/` que reciba solo el `InformeParaCliente`. El panel, la acción de servidor y los tipos no cambian.
 
 ### Qué falta para producción
-- **Autenticación real.** El login actual es de demostración (D52): un único usuario con la clave en el entorno, sin hash, sin límite de intentos ni roles. Hace falta usuarios, hash de claves o un proveedor de identidad, y permisos por rol.
+- **Autenticación real.** El login actual es de demostración (D52, D70): tres usuarios fijos en un archivo, con hash scrypt, roles y un límite de intentos en memoria. Hace falta guardar usuarios y claves en una base (o usar un proveedor de identidad), llevar el conteo de intentos en una base o servicio, y cambiar claves.
 - **Base de datos.** Hoy todo se calcula en cada petición a partir de los providers. Para producción conviene guardar las ventas, depósitos y pagos traídos de las APIs (y las alertas históricas) en una base propia, con sincronización programada.
 - **Envíos reales.** Email y WhatsApp hoy son simulados, y falta un programador que dispare el día configurado.
 - **Configuración e historial de envíos y diseño del detalle en el servidor.** Hoy viven en el `localStorage` del navegador.

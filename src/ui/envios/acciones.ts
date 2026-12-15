@@ -1,9 +1,17 @@
 'use server';
 
 import { CANALES, type CanalEnvio } from '../../core/envios.ts';
+import { motivoSinPermiso, puede } from '../../core/permisos.ts';
 import { informeParaClienteDe } from '../../core/informeParaCliente.ts';
 import { armarSolicitudesDeEnvio, type PedidoEnvio } from '../../core/centralEnvios.ts';
+import { sesionActual } from '../sesion/sesionActual.ts';
 import { cargarCartera, destinatarioDe, destinatariosDe, enviarInforme } from '../datos/cargarCartera.ts';
+
+/** Aprobar es cosa de Supervisor o Administrador (D70). Se valida acá, con la sesión de la cookie firmada: los botones deshabilitados de la interfaz no son la protección. */
+async function sinPermisoDeAprobar(aprobacion: boolean): Promise<string | null> {
+  if (!aprobacion) return null;
+  return puede((await sesionActual())?.rol, 'aprobar_envios') ? null : motivoSinPermiso('aprobar_envios');
+}
 
 export type ResultadoEnvioInforme = { ok: true; fecha: string } | { ok: false; error: string };
 
@@ -12,7 +20,9 @@ export type ResultadoEnvioInforme = { ok: true; fecha: string } | { ok: false; e
  * nunca corren en el navegador. El informe se arma acá, a partir del comercio y el mes, con la lista blanca del cliente:
  * lo que mande el navegador no puede colar datos. Hoy el envío es simulado. El proxy ya exige sesión.
  */
-export async function enviarInformeMensual(clienteId: string, mes: string, canal: string): Promise<ResultadoEnvioInforme> {
+export async function enviarInformeMensual(clienteId: string, mes: string, canal: string, aprobacion: boolean): Promise<ResultadoEnvioInforme> {
+  const sinPermiso = await sinPermisoDeAprobar(aprobacion !== false);
+  if (sinPermiso !== null) return { ok: false, error: sinPermiso };
   if (typeof clienteId !== 'string' || typeof mes !== 'string' || !CANALES.includes(canal as CanalEnvio)) return { ok: false, error: 'Pedido inválido.' };
   const { clientes } = await cargarCartera();
   const c = clientes.find((x) => x.clienteId === clienteId);
@@ -40,7 +50,9 @@ const MAX_PEDIDOS = 200;
  * arma acá, uno por comercio, con la lista blanca del cliente y el contacto de ese mismo comercio (`armarSolicitudesDeEnvio`);
  * del navegador solo llegan comercio, mes y canal. Hoy el envío es simulado. Un fallo en un comercio no frena a los demás.
  */
-export async function enviarInformesDelMes(pedidos: PedidoEnvio[]): Promise<ResultadoEnvioMasivo> {
+export async function enviarInformesDelMes(pedidos: PedidoEnvio[], aprobacion: boolean): Promise<ResultadoEnvioMasivo> {
+  const sinPermiso = await sinPermisoDeAprobar(aprobacion !== false);
+  if (sinPermiso !== null) return { ok: false, error: sinPermiso };
   if (!Array.isArray(pedidos) || pedidos.length > MAX_PEDIDOS) return { ok: false, error: 'Pedido inválido.' };
   const { clientes } = await cargarCartera();
   const contactos = await destinatariosDe(pedidos.map((p) => (typeof p?.clienteId === 'string' ? p.clienteId : '')));

@@ -1,31 +1,19 @@
-// Sesión de DEMO (D52): credenciales de prueba y cookie firmada. La autenticación real es fase 2.
+// Sesión de DEMO (D52, D70): cookie firmada con el usuario y su rol. La autenticación real es fase 2.
 // Módulo puro: sin I/O, solo Web Crypto (funciona en el proxy y en Node).
+import { esRol, type Rol } from './permisos.ts';
 
 export const NOMBRE_COOKIE = 'sesion_panel';
 export const DURACION_SESION_MS = 8 * 60 * 60 * 1000;
 
 export interface ConfiguracionAcceso {
-  usuario: string;
-  clave: string;
   secreto: string;
 }
 
-const POR_DEFECTO: ConfiguracionAcceso = {
-  usuario: 'analista',
-  clave: 'demo123',
-  secreto: 'secreto-de-demo-cambiar-en-env',
-};
-
-function valor(v: string | undefined, porDefecto: string): string {
-  return v !== undefined && v.trim() !== '' ? v.trim() : porDefecto;
-}
+const SECRETO_POR_DEFECTO = 'secreto-de-demo-cambiar-en-env';
 
 export function configuracionDeAcceso(env: Record<string, string | undefined>): ConfiguracionAcceso {
-  return {
-    usuario: valor(env.AUTH_USUARIO, POR_DEFECTO.usuario),
-    clave: valor(env.AUTH_CLAVE, POR_DEFECTO.clave),
-    secreto: valor(env.AUTH_SECRETO, POR_DEFECTO.secreto),
-  };
+  const v = env.AUTH_SECRETO?.trim();
+  return { secreto: v !== undefined && v !== '' ? v : SECRETO_POR_DEFECTO };
 }
 
 /** Comparación en tiempo constante (no corta en la primera diferencia). */
@@ -36,12 +24,6 @@ function iguales(a: string, b: string): boolean {
   return diff === 0;
 }
 
-export function verificarCredenciales(usuario: string, clave: string, config: ConfiguracionAcceso): boolean {
-  const okUsuario = iguales(usuario.trim(), config.usuario);
-  const okClave = iguales(clave, config.clave);
-  return okUsuario && okClave;
-}
-
 async function firmar(mensaje: string, secreto: string): Promise<string> {
   const enc = new TextEncoder();
   const llave = await crypto.subtle.importKey('raw', enc.encode(secreto), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -49,20 +31,31 @@ async function firmar(mensaje: string, secreto: string): Promise<string> {
   return Array.from(firma, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Token `usuario.vence.firma`; `ahoraMs` se pasa por parámetro para poder probarlo. */
-export async function crearToken(usuario: string, secreto: string, ahoraMs: number): Promise<string> {
-  const cuerpo = `${encodeURIComponent(usuario)}.${ahoraMs + DURACION_SESION_MS}`;
+export interface Sesion {
+  usuario: string;
+  rol: Rol;
+}
+
+/** Token `usuario.rol.vence.firma`: el rol viaja firmado, así que el navegador no puede cambiarlo. `ahoraMs` se pasa por parámetro para poder probarlo. */
+export async function crearToken(sesion: Sesion, secreto: string, ahoraMs: number): Promise<string> {
+  const cuerpo = `${encodeURIComponent(sesion.usuario)}.${sesion.rol}.${ahoraMs + DURACION_SESION_MS}`;
   return `${cuerpo}.${await firmar(cuerpo, secreto)}`;
 }
 
-export async function verificarToken(token: string | undefined, secreto: string, ahoraMs: number): Promise<boolean> {
-  if (!token) return false;
+/** La sesión del token, o null si falta, está alterada, vencida, es de otro secreto o trae un rol desconocido. */
+export async function leerSesion(token: string | undefined, secreto: string, ahoraMs: number): Promise<Sesion | null> {
+  if (!token) return null;
   const partes = token.split('.');
-  if (partes.length !== 3) return false;
-  const [usuario, vence, firma] = partes as [string, string, string];
+  if (partes.length !== 4) return null;
+  const [usuario, rol, vence, firma] = partes as [string, string, string, string];
   const caducidad = Number(vence);
-  if (!Number.isFinite(caducidad) || caducidad < ahoraMs) return false;
-  return iguales(firma, await firmar(`${usuario}.${vence}`, secreto));
+  if (!esRol(rol) || !Number.isFinite(caducidad) || caducidad < ahoraMs) return null;
+  if (!iguales(firma, await firmar(`${usuario}.${rol}.${vence}`, secreto))) return null;
+  try {
+    return { usuario: decodeURIComponent(usuario), rol };
+  } catch {
+    return null;
+  }
 }
 
 export function esRutaPublica(ruta: string): boolean {

@@ -384,6 +384,7 @@ li.medio-item { display: flex; flex-direction: column; gap: 6px; padding: 10px 1
 .login-enviar:disabled { opacity: 0.7; cursor: progress; }
 .login-error { margin: 0; padding: 10px 12px; border: 1px solid #f0c4c0; border-radius: 8px; background: #fdeeed; color: var(--riesgo); font-weight: 500; }
 .login-demo { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid #bfd0f2; border-radius: 8px; background: #eaf0fc; color: #2f5bb7; font-size: 13px; }
+.login-demo-lista { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .login-demo code { font: inherit; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .login-tarjeta { animation: none; } }
 

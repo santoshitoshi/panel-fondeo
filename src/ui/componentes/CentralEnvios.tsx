@@ -8,6 +8,7 @@ import {
 } from '../../core/centralEnvios.ts';
 import { claveGuardado, ETIQUETA_CANAL, leerGuardado, serializarGuardado } from '../../core/envios.ts';
 import { formatearFechaLarga, nombreMes } from '../../core/formato.ts';
+import { motivoSinPermiso } from '../../core/permisos.ts';
 import { enviarInformesDelMes } from '../envios/acciones.ts';
 import { IconoAgentes } from './Cabecera.tsx';
 import { PanelLateral } from './PanelLateral.tsx';
@@ -17,6 +18,8 @@ type Props = {
   contactos: Readonly<Record<string, Contacto>>;
   /** Día del corte de los datos: la fecha de las entradas del historial. */
   fechaCorte: string;
+  /** Si el rol de la sesión puede aprobar (D70). El servidor lo vuelve a validar: esto solo deshabilita los botones. */
+  puedeAprobar: boolean;
 };
 
 const ETIQUETA_ESTADO: Record<EstadoMes, string> = {
@@ -27,7 +30,7 @@ const ETIQUETA_ESTADO: Record<EstadoMes, string> = {
  * Botón "Agentes" de la portada de Inicio y su panel "Central de envíos" (D68): el envío mensual de D63 para toda la cartera.
  * Lee y escribe lo mismo que el panel "Agentes" de cada comercio (localStorage). Todo es simulado: no se envía nada real.
  */
-export function CentralEnvios({ comercios, contactos, fechaCorte }: Props) {
+export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [guardados, setGuardados] = useState<GuardadosPorComercio>({});
   const [cargado, setCargado] = useState(false); // hasta leer localStorage no se guarda nada, para no pisar lo que había
@@ -84,9 +87,9 @@ export function CentralEnvios({ comercios, contactos, fechaCorte }: Props) {
   })));
 
   /** Pide al servidor armar y enviar (simulado) cada informe; devuelve lo que confirmó. Un error del pedido entero no confirma nada. */
-  const enviar = async (pedidos: PedidoEnvio[]): Promise<{ enviados: (PedidoEnvio & { fecha: string })[]; error: string | null }> => {
+  const enviar = async (pedidos: PedidoEnvio[], aprobacion: boolean): Promise<{ enviados: (PedidoEnvio & { fecha: string })[]; error: string | null }> => {
     try {
-      const r = await enviarInformesDelMes(pedidos);
+      const r = await enviarInformesDelMes(pedidos, aprobacion);
       return r.ok ? { enviados: r.enviados, error: r.fallidos.length > 0 ? `${r.fallidos.length} sin poder enviar.` : null } : { enviados: [], error: r.error };
     } catch {
       return { enviados: [], error: 'No pudimos enviar los informes. Intenta de nuevo.' };
@@ -94,10 +97,10 @@ export function CentralEnvios({ comercios, contactos, fechaCorte }: Props) {
   };
 
   const aprobar = async (lista: PedidoEnvio[]) => {
-    if (lista.length === 0 || ocupado) return;
+    if (lista.length === 0 || ocupado || !puedeAprobar) return;
     setOcupado(true);
     setAviso(null);
-    const { enviados, error } = await enviar(lista);
+    const { enviados, error } = await enviar(lista, true);
     setGuardados((g) => aprobarTodos(g, enviados, fechaCorte));
     setAviso(error !== null ? { texto: error, error: true } : { texto: `${enviados.length} ${enviados.length === 1 ? 'informe enviado' : 'informes enviados'} (simulado).`, error: false });
     setOcupado(false);
@@ -112,7 +115,7 @@ export function CentralEnvios({ comercios, contactos, fechaCorte }: Props) {
     let enviados = 0;
     let error: string | null = null;
     if (r.enviar.length > 0) {
-      const respuesta = await enviar(r.enviar);
+      const respuesta = await enviar(r.enviar, false); // lo que sale acá no pasó por una aprobación: el "día de envío" simulado
       enviados = respuesta.enviados.length;
       error = respuesta.error;
       setGuardados((g) => registrarEnviados(g, respuesta.enviados, contactos));
@@ -136,9 +139,10 @@ export function CentralEnvios({ comercios, contactos, fechaCorte }: Props) {
 
           <div className="central-acciones">
             <button type="button" className="boton boton-primario" onClick={simular} disabled={ocupado || resumen.activos === 0}>Simular envío del mes</button>
-            <button type="button" className="boton" onClick={() => aprobar(pendientes)} disabled={ocupado || pendientes.length === 0}>Aprobar todos{pendientes.length > 0 ? ` (${pendientes.length})` : ''}</button>
+            <button type="button" className="boton" onClick={() => aprobar(pendientes)} disabled={ocupado || pendientes.length === 0 || !puedeAprobar} title={puedeAprobar ? undefined : motivoSinPermiso('aprobar_envios')} aria-describedby={puedeAprobar ? undefined : 'central-sin-permiso'}>Aprobar todos{pendientes.length > 0 ? ` (${pendientes.length})` : ''}</button>
             <button type="button" className="boton" onClick={activarTodos} disabled={ocupado || resumen.activos === resumen.comercios}>Activar envío en todos</button>
           </div>
+          {!puedeAprobar && <p id="central-sin-permiso" className="envio-nota">{motivoSinPermiso('aprobar_envios')}</p>}
           <div aria-live="polite" className="central-aviso">
             {aviso !== null && <p className={aviso.error ? 'ia-error' : 'vacio'} role={aviso.error ? 'alert' : 'status'}>{aviso.texto}</p>}
             {sinAlmacenamiento && <p className="vacio" role="status">Este navegador no deja guardar la configuración: los cambios valen hasta que cierres la página.</p>}
@@ -155,7 +159,7 @@ export function CentralEnvios({ comercios, contactos, fechaCorte }: Props) {
                 <span className="envio-estado" data-estado={f.estado}>{ETIQUETA_ESTADO[f.estado]}</span>
                 <div className="central-controles">
                   {f.estado === 'pendiente' && f.mes !== null && (
-                    <button type="button" className="boton" disabled={ocupado} onClick={() => aprobar([{ clienteId: f.clienteId, mes: f.mes!, canal: f.canal }])}>Aprobar</button>
+                    <button type="button" className="boton" disabled={ocupado || !puedeAprobar} title={puedeAprobar ? undefined : motivoSinPermiso('aprobar_envios')} onClick={() => aprobar([{ clienteId: f.clienteId, mes: f.mes!, canal: f.canal }])}>Aprobar</button>
                   )}
                   <label className="interruptor central-interruptor" title="Envío activo">
                     <input type="checkbox" role="switch" checked={f.activo} aria-label={`Envío activo de ${f.nombre}`} onChange={(e) => activar(f.clienteId, e.target.checked)} />

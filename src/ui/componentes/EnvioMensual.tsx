@@ -7,6 +7,7 @@ import {
 } from '../../core/envios.ts';
 import { formatearFechaLarga, nombreMes } from '../../core/formato.ts';
 import { textoParaCliente, type InformeParaCliente } from '../../core/informeParaCliente.ts';
+import { motivoSinPermiso } from '../../core/permisos.ts';
 import type { Destinatario } from '../../providers/interfaces.ts';
 import { enviarInformeMensual } from '../envios/acciones.ts';
 import { IconoAgentes, IconoDescarga } from './Cabecera.tsx';
@@ -20,13 +21,15 @@ type Props = {
   destinatario: Destinatario;
   /** El informe del mes que se enviaría, ya con la lista blanca del cliente. null si todavía no hay un mes con datos. */
   informe: InformeParaCliente | null;
+  /** Si el rol de la sesión puede aprobar (D70). El servidor lo vuelve a validar: esto solo deshabilita el botón. */
+  puedeAprobar: boolean;
 };
 
 const DIAS = Array.from({ length: DIA_MAXIMO - DIA_MINIMO + 1 }, (_, i) => DIA_MINIMO + i);
 const direccion = (d: Destinatario, canal: CanalEnvio): string => (canal === 'email' ? d.email : d.whatsapp);
 
 /** Botón "Agentes" del encabezado del detalle y su panel: envío automático (simulado) del informe mensual al cliente (D63). */
-export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, informe }: Props) {
+export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, informe, puedeAprobar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const idBase = useId();
   const [guardado, setGuardado] = useState<Guardado>(() => leerGuardado(null));
@@ -69,14 +72,14 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
       setGuardado((g) => agregarPendiente(g, entrada, id));
       return;
     }
-    await enviar(id, informe.mes, config.canal, (g, fecha) => agregarEnviado(g, { ...entrada, fecha }, id));
+    await enviar(id, informe.mes, config.canal, false, (g, fecha) => agregarEnviado(g, { ...entrada, fecha }, id));
   };
 
-  const enviar = async (id: string, mes: string, canal: CanalEnvio, aplicar: (g: Guardado, fecha: string) => Guardado) => {
+  const enviar = async (id: string, mes: string, canal: CanalEnvio, aprobacion: boolean, aplicar: (g: Guardado, fecha: string) => Guardado) => {
     setEnviando(id);
     setError(null);
     try {
-      const r = await enviarInformeMensual(clienteId, mes, canal);
+      const r = await enviarInformeMensual(clienteId, mes, canal, aprobacion);
       if (r.ok) setGuardado((g) => aplicar(g, r.fecha));
       else setError(r.error);
     } catch {
@@ -155,6 +158,7 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
               </small>
             </div>
             <div aria-live="polite">
+              {!puedeAprobar && historial.some((e) => e.estado === 'pendiente_aprobacion') && <p className="envio-nota">{motivoSinPermiso('aprobar_envios')}</p>}
               {error !== null && <p className="ia-error" role="alert">{error}</p>}
               {historial.length === 0 ? <p className="vacio">Todavía no hay envíos.</p> : (
                 <ul className="envio-lista">
@@ -166,7 +170,7 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
                       </div>
                       <span className="envio-estado" data-estado={e.estado}>{ETIQUETA_ESTADO_ENVIO[e.estado]}</span>
                       {e.estado === 'pendiente_aprobacion' && (
-                        <button type="button" className="boton boton-primario" disabled={enviando !== null} onClick={() => enviar(e.id, e.mes, e.canal, (g, fecha) => aprobar(g, e.id, fecha))}>
+                        <button type="button" className="boton boton-primario" disabled={enviando !== null || !puedeAprobar} title={puedeAprobar ? undefined : motivoSinPermiso('aprobar_envios')} onClick={() => enviar(e.id, e.mes, e.canal, true, (g, fecha) => aprobar(g, e.id, fecha))}>
                           Aprobar y enviar
                         </button>
                       )}

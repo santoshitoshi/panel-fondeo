@@ -1,63 +1,42 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  configuracionDeAcceso,
-  verificarCredenciales,
-  crearToken,
-  verificarToken,
-  esRutaPublica,
-  DURACION_SESION_MS,
-} from './sesion.ts';
+import { configuracionDeAcceso, crearToken, leerSesion, esRutaPublica, DURACION_SESION_MS } from './sesion.ts';
 
-const config = { usuario: 'analista', clave: 'demo123', secreto: 'secreto-de-prueba' };
+const secreto = 'secreto-de-prueba';
+const analista = { usuario: 'analista', rol: 'analista' } as const;
 
-test('configuracionDeAcceso usa los valores de demo si no hay variables', () => {
-  const c = configuracionDeAcceso({});
-  assert.equal(c.usuario, 'analista');
-  assert.equal(c.clave, 'demo123');
-  assert.ok(c.secreto.length > 0);
+test('configuracionDeAcceso usa el secreto de demo si no hay variable, y toma AUTH_SECRETO si existe', () => {
+  assert.ok(configuracionDeAcceso({}).secreto.length > 0);
+  assert.equal(configuracionDeAcceso({ AUTH_SECRETO: ' s ' }).secreto, 's');
+  assert.equal(configuracionDeAcceso({ AUTH_SECRETO: '  ' }).secreto, configuracionDeAcceso({}).secreto);
 });
 
-test('configuracionDeAcceso toma las variables de entorno', () => {
-  const c = configuracionDeAcceso({ AUTH_USUARIO: 'ana', AUTH_CLAVE: 'x', AUTH_SECRETO: 's' });
-  assert.deepEqual(c, { usuario: 'ana', clave: 'x', secreto: 's' });
-});
-
-test('configuracionDeAcceso ignora variables vacías', () => {
-  assert.equal(configuracionDeAcceso({ AUTH_USUARIO: '  ' }).usuario, 'analista');
-});
-
-test('verificarCredenciales acepta solo el par exacto', () => {
-  assert.equal(verificarCredenciales('analista', 'demo123', config), true);
-  assert.equal(verificarCredenciales('analista', 'demo124', config), false);
-  assert.equal(verificarCredenciales('Analista', 'demo123', config), false);
-  assert.equal(verificarCredenciales('', '', config), false);
-  assert.equal(verificarCredenciales('analista', 'demo1234', config), false);
-});
-
-test('el usuario se compara sin espacios sobrantes', () => {
-  assert.equal(verificarCredenciales(' analista ', 'demo123', config), true);
-});
-
-test('un token recién creado es válido', async () => {
-  const t = await crearToken('analista', config.secreto, 1_000);
-  assert.equal(await verificarToken(t, config.secreto, 2_000), true);
+test('un token recién creado devuelve el usuario y el rol', async () => {
+  for (const rol of ['analista', 'supervisor', 'administrador'] as const) {
+    const t = await crearToken({ usuario: 'u', rol }, secreto, 1_000);
+    assert.deepEqual(await leerSesion(t, secreto, 2_000), { usuario: 'u', rol });
+  }
 });
 
 test('un token vence después de la duración de la sesión', async () => {
-  const t = await crearToken('analista', config.secreto, 1_000);
-  assert.equal(await verificarToken(t, config.secreto, 1_000 + DURACION_SESION_MS - 1), true);
-  assert.equal(await verificarToken(t, config.secreto, 1_000 + DURACION_SESION_MS + 1), false);
+  const t = await crearToken(analista, secreto, 1_000);
+  assert.notEqual(await leerSesion(t, secreto, 1_000 + DURACION_SESION_MS - 1), null);
+  assert.equal(await leerSesion(t, secreto, 1_000 + DURACION_SESION_MS + 1), null);
 });
 
-test('un token con otro secreto, alterado o mal formado es inválido', async () => {
-  const t = await crearToken('analista', config.secreto, 1_000);
-  assert.equal(await verificarToken(t, 'otro-secreto', 2_000), false);
-  const [u, , f] = t.split('.');
-  assert.equal(await verificarToken(`${u}.${9_999_999_999_999}.${f}`, config.secreto, 2_000), false);
-  assert.equal(await verificarToken('basura', config.secreto, 2_000), false);
-  assert.equal(await verificarToken('', config.secreto, 2_000), false);
-  assert.equal(await verificarToken(undefined, config.secreto, 2_000), false);
+test('un token de otro secreto, alterado o mal formado no da sesión', async () => {
+  const t = await crearToken(analista, secreto, 1_000);
+  assert.equal(await leerSesion(t, 'otro-secreto', 2_000), null);
+  const [u, r, , f] = t.split('.');
+  assert.equal(await leerSesion(`${u}.${r}.${9_999_999_999_999}.${f}`, secreto, 2_000), null);
+  for (const malo of ['basura', '', undefined, 'a.b.c', `${t}.extra`]) assert.equal(await leerSesion(malo, secreto, 2_000), null);
+});
+
+test('el rol va firmado: cambiarlo en la cookie invalida la sesión (analista no puede hacerse administrador)', async () => {
+  const t = await crearToken(analista, secreto, 1_000);
+  const [u, , v, f] = t.split('.');
+  assert.equal(await leerSesion(`${u}.administrador.${v}.${f}`, secreto, 2_000), null);
+  assert.equal(await leerSesion(`${u}.superusuario.${v}.${f}`, secreto, 2_000), null);
 });
 
 test('rutas públicas: solo /login', () => {

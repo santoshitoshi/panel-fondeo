@@ -17,7 +17,7 @@ Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D62): `docs/DECIS
 - `src/app/` — Next.js 16 App Router. Páginas como componentes de servidor; formato solo vía `core/formato.ts`.
   - Rutas: `/login`, y en el grupo `(panel)`: `/` (Inicio con totales y sectores), `/sector/[sector]`, `/comercio/[id]`; `/rubro/[rubro]` redirige a su sector; `/informe/[id]/pdf` descarga el PDF; `/informe/[id]/analisis/pdf?mes=&dias=` descarga el PDF del análisis (D62); `/informe/[id]/cliente/pdf?mes=` descarga el resumen que recibe el cliente (D63); `/informe/cartera/resumen/pdf` descarga el resumen de la cartera de Inicio (D68).
 - `src/proxy.ts` — en Next 16 el *middleware* se llama *proxy*. Redirige a `/login` toda ruta sin sesión válida.
-- Login de DEMO (D52): `analista` / `demo123`, cookie `httpOnly` firmada con HMAC. **No es autenticación real** (fase 2).
+- Login de DEMO (D52, D70): `analista` / `supervisor` / `admin` (usuarios en `core/usuariosSemilla.ts`, claves con hash scrypt, roles en `core/permisos.ts`, límite de intentos en memoria en `core/intentos.ts`), cookie `httpOnly` firmada con HMAC que lleva el rol. Los permisos se validan en el servidor. **No es autenticación real** (fase 2).
 - La lógica de negocio va en módulos puros y se prueba con tests.
 
 ## Reglas
