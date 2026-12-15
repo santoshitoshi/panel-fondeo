@@ -16,7 +16,7 @@ export default function Login() {
             </svg>
           </span>
           <h1>Panel de Fondeo</h1>
-          <p>Ingresá para ver la cartera</p>
+          <p>Ingresa para ver la cartera</p>
         </div>
         <FormularioLogin />
         <aside className="login-demo" aria-label="Acceso de demostración">

@@ -22,11 +22,16 @@ export function BarraLateral({ rubros }: { rubros: ResumenRubro[] }) {
           <span className="item-texto">{etiquetaRubro(r.rubro)}</span>
           {r.riesgo > 0 && (
             <span className="item-riesgo" title={`${r.riesgo} en Riesgo`}>
-              <i aria-hidden="true" />{r.riesgo}<span className="solo-lectores"> en Riesgo</span>
+              {r.riesgo}<span className="solo-lectores"> en Riesgo</span>
             </span>
           )}
         </ItemNav>
       ))}
+      <div className="pie-nav">
+        <div className="usuario-nav">
+          <span className="avatar-nav" aria-hidden="true">AN</span>
+          <span><strong>Analista</strong><span>Demo</span></span>
+        </div>
       <form action={salir} className="salir">
         <button type="submit" className="item-nav item-salir">
           <span className="icono-nav"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -35,6 +40,7 @@ export function BarraLateral({ rubros }: { rubros: ResumenRubro[] }) {
           Salir
         </button>
       </form>
+      </div>
     </nav>
   );
 }

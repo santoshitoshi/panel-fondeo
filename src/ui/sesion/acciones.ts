@@ -14,7 +14,7 @@ export async function ingresar(_previo: EstadoLogin, datos: FormData): Promise<E
   const clave = String(datos.get('clave') ?? '');
   const config = configuracionDeAcceso(process.env);
   if (!verificarCredenciales(usuario, clave, config)) {
-    return { error: 'Usuario o contraseña incorrectos. Revisá los datos e intentá de nuevo.' };
+    return { error: 'Usuario o contraseña incorrectos. Revisa los datos e intenta de nuevo.' };
   }
   const token = await crearToken(config.usuario, config.secreto, Date.now());
   (await cookies()).set(NOMBRE_COOKIE, token, {

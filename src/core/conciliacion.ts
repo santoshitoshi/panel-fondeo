@@ -16,7 +16,7 @@ export const TOLERANCIA_CENTAVOS = 100;
 export type Comparacion = {
   esperado: Centavos;
   depositado: Centavos;
-  /** esperado - depositado. Positivo = faltó plata; negativo = se depositó de más. */
+  /** esperado - depositado. Positivo = faltó dinero; negativo = se depositó de más. */
   diferencia: Centavos;
   /** diferencia / esperado. null si no había nada esperado. */
   faltante: number | null;
