@@ -87,7 +87,8 @@ const MEDIO: Record<keyof ResumenMes['montosMedios'], string> = { efectivo: 'efe
 function puntoCanal(m: ResumenMes): string | null {
   if (m.total === 0) return null;
   const [medio, monto] = (Object.entries(m.montosMedios) as [keyof typeof MEDIO, number][]).sort((a, b) => b[1] - a[1])[0]!;
-  return `La caja aportó ${formatearPorcentaje(m.caja / m.total)} de las ventas y la web ${formatearPorcentaje(m.web / m.total)}. El medio de pago principal fue ${MEDIO[medio]} (${formatearPorcentaje(monto / m.total)}).`;
+  const cripto = m.montosMedios.cripto > 0 ? ` Cobró ${formatearCentavos(m.montosMedios.cripto)} en cripto (USDC/USDT, simulado), ${formatearPorcentaje(m.montosMedios.cripto / m.total)} de las ventas; eso no se espera en el banco, se concilia contra su billetera.` : '';
+  return `La caja aportó ${formatearPorcentaje(m.caja / m.total)} de las ventas y la web ${formatearPorcentaje(m.web / m.total)}. El medio de pago principal fue ${MEDIO[medio]} (${formatearPorcentaje(monto / m.total)}).${cripto}`;
 }
 
 function puntoProducto(m: ResumenMes): string | null {

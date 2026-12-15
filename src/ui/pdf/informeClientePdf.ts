@@ -33,7 +33,8 @@ export function generarInformeClientePdf(i: InformeParaCliente, { comprimir = tr
       { etiqueta: 'Efectivo', valor: formatearCentavos(i.mediosDePago.efectivo) },
       { etiqueta: 'Tarjeta', valor: formatearCentavos(i.mediosDePago.tarjeta) },
       { etiqueta: 'Pago en línea', valor: formatearCentavos(i.mediosDePago.online) },
-    ]);
+      ...(i.mediosDePago.cripto > 0 ? [{ etiqueta: 'Cripto (USDC/USDT)', valor: formatearCentavos(i.mediosDePago.cripto) }] : []),
+    ], i.mediosDePago.cripto > 0 ? 4 : 3);
 
     titulo(doc, 'Tu préstamo', `al ${formatearFechaLarga(i.alCorte)}`);
     grilla(doc, [

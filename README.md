@@ -75,8 +75,13 @@ Todos se arman en el servidor con `pdfkit` y exigen sesión:
 | `/informe/[id]/cliente/pdf?mes=` | Resumen que recibe el cliente (solo la lista blanca) |
 | `/informe/cartera/resumen/pdf` | Resumen de la cartera de Inicio |
 
+### Cobros en cripto
+La demo simula cobros y pagos de cuotas en USDC/USDT en cuatro comercios (los de sufijo `-5`). **Es simulado:** no hay billeteras, blockchain ni claves reales, y los hashes son inventados. Las ventas en cripto no se esperan en el banco: la conciliación las compara, aparte, con las transferencias recibidas en la billetera del comercio (`BilleteraProvider`). Para conectarlo en la fase 2 se implementa ese contrato solo del lado del servidor, leyendo una blockchain pública o un procesador de pagos cripto, sin guardar claves privadas.
+
+Antes de usarlo con dinero real, la empresa debe revisar con legal/compliance la regulación aplicable, la conversión a dólares y la contabilidad.
+
 ### Datos simulados
-16 comercios con escenarios a propósito. Algunos para mirar: **Salón Bella Vista** (caída de ventas de ~40%), **Restaurante** (deposita ~25% menos del efectivo vendido), **Ganadería** (candidato a renovar), y otros con cuotas atrasadas, cobertura baja o préstamo saldado.
+20 comercios con escenarios a propósito. Algunos para mirar: **Salón Bella Vista** (caída de ventas de ~40%), **Restaurante** (deposita ~25% menos del efectivo vendido), **Ganadería** (candidato a renovar), y otros con cuotas atrasadas, cobertura baja o préstamo saldado.
 
 ## Cómo correrla
 Requiere Node.js 22.6 o superior.
@@ -108,7 +113,7 @@ No hace falta crear un `.env`: sin él usa datos simulados y las credenciales de
 Los usuarios están en `src/core/usuariosSemilla.ts` (sin base de datos) y sus claves se guardan solo como hash scrypt (`node:crypto`). El rol viaja en la cookie de sesión firmada y se muestra en la barra lateral. Cinco fallos seguidos por usuario o por IP bloquean cinco minutos; ese conteo es en memoria y en Vercel (serverless) no es confiable (D70). Los permisos se validan en el servidor, no solo en la interfaz: el Analista nunca envía (sus envíos quedan "Pendiente de aprobación" aunque la configuración diga lo contrario) y solo Supervisor y Administrador pueden desactivar "Requiere aprobación" (D71). Solo se puede cambiar el secreto de la cookie con `AUTH_SECRETO` (ver `.env.example`).
 
 ## Cómo se conectan las APIs reales
-La app solo depende de los contratos de `src/providers/interfaces.ts`: `clientes`, `ventas` (caja y web), `banco`, `pagos` (cuotas cobradas), `fechaCorte`, `analisis` (`AnalisisProvider`) y `envios` (`EnviosProvider`). Hoy los cumple `src/providers/mock`.
+La app solo depende de los contratos de `src/providers/interfaces.ts`: `clientes`, `ventas` (caja y web), `banco`, `pagos` (cuotas cobradas), `billetera` (`BilleteraProvider`, cripto), `fechaCorte`, `analisis` (`AnalisisProvider`) y `envios` (`EnviosProvider`). Hoy los cumple `src/providers/mock`.
 
 1. Crea `src/providers/<nombre>/` con una implementación de cada contrato (por ejemplo ventas de Square, Clover, Stripe o Shopify combinadas detrás de `VentasProvider`, y el banco detrás de `BancoProvider`).
 2. Agrega el caso `real` en `src/providers/index.ts`, el único lugar que elige la implementación.

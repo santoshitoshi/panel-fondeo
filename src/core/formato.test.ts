@@ -7,7 +7,7 @@ import { evaluarAlertas } from './alertas.ts';
 import type { Comparacion, SemanaConciliada } from './conciliacion.ts';
 import {
   etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, explicarAlerta, formatearFechaLarga, formatearCentavos, formatearCobertura,
-  estadoCuotas, filasConciliacion, textoCuotas, formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia, nombreMes,
+  estadoCuotas, filasConciliacion, textoCuotas, formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia, nombreMes, abreviarHash,
 } from './formato.ts';
 
 test('formatearCentavos (es-PR): dólares con coma de miles, punto decimal y siempre dos decimales', () => {
@@ -202,4 +202,9 @@ test('nombreMes: mes escrito en español y año', () => {
   assert.equal(nombreMes('2026-11'), 'noviembre 2026');
   assert.equal(nombreMes('2027-01'), 'enero 2027');
   assert.throws(() => nombreMes('2026-13'), RangeError);
+});
+
+test('D84 abreviarHash: deja el comienzo y el final de la transacción; uno corto queda igual', () => {
+  assert.equal(abreviarHash(`0x1a2b3c${'0'.repeat(52)}d4e5f6`), '0x1a2b3c…d4e5f6');
+  assert.equal(abreviarHash('0xabc'), '0xabc');
 });

@@ -39,7 +39,7 @@ test('aunque la entrada traiga campos internos de más, no llegan al PDF', async
   assert.doesNotMatch(texto, PALABRAS_INTERNAS);
 });
 
-test('se generan los PDF de los 16 comercios sin error y sin datos internos', async () => {
+test('se generan los PDF de los 20 comercios sin error y sin datos internos', async () => {
   const { clientes } = await cargarCartera();
   for (const c of clientes) {
     const mes = c.meses.at(-1)!.mes;
@@ -52,4 +52,13 @@ test('se generan los PDF de los 16 comercios sin error y sin datos internos', as
 test('nombreArchivoInformeCliente: id y mes, sin caracteres raros', () => {
   assert.equal(nombreArchivoInformeCliente('c-salon', '2026-11'), 'resumen-c-salon-2026-11.pdf');
   assert.equal(nombreArchivoInformeCliente('a/b c', '2026-11'), 'resumen-a_b_c-2026-11.pdf');
+});
+
+test('D84: el PDF del cliente muestra lo cobrado en cripto solo si lo hubo, sin hashes ni datos de la billetera', async () => {
+  const { clientes } = await cargarCartera();
+  const con = textoDelPdf(await generarInformeClientePdf(informeParaClienteDe(clientes.find((c) => c.clienteId === 'c-salon-5')!, '2026-11'), { comprimir: false }));
+  assert.ok(con.includes('Cripto (USDC/USDT)'));
+  assert.doesNotMatch(con, /0x[0-9a-f]{8}|billetera|transferencia/i);
+  const sin = textoDelPdf(await generarInformeClientePdf(informeParaClienteDe(clientes.find((c) => c.clienteId === 'c-lavadero')!, '2026-11'), { comprimir: false }));
+  assert.ok(!sin.includes('Cripto'));
 });

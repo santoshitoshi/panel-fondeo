@@ -22,7 +22,7 @@ test('el PDF del análisis trae el titular, la recomendación, la etiqueta de de
   }
 });
 
-test('se generan los PDF de los 16 comercios, con cada horizonte, sin error', async () => {
+test('se generan los PDF de los 20 comercios, con cada horizonte, sin error', async () => {
   const { clientes } = await cargarCartera();
   for (const c of clientes) {
     for (const dias of HORIZONTES) {

@@ -122,3 +122,6 @@ export const semanaMarcada = (s: SemanaConciliada): boolean => s.total.marcada |
 
 /** Esperado y depositado difieren, ya aplicada la tolerancia de redondeo: faltante o sobrante. Si no, la celda está conciliada. */
 export const hayDiferencia = (c: Comparacion): boolean => c.diferencia !== 0;
+
+/** El comercio cobra en cripto: alguna semana tiene ventas cripto o transferencias recibidas. Si no, la columna Cripto no se muestra. */
+export const usaCripto = (c: Conciliacion): boolean => c.semanas.some((s) => s.cripto.esperado !== 0 || s.cripto.depositado !== 0);

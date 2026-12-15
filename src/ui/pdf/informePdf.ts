@@ -11,7 +11,7 @@ import {
 } from '../../core/formato.ts';
 import { maximoDelEje, promedioMovil, totalesPorCanal } from '../../core/grafico.ts';
 import { posicionEnRango } from '../../core/proyeccion.ts';
-import { hayDiferencia, semanaMarcada } from '../../core/conciliacion.ts';
+import { hayDiferencia, semanaMarcada, usaCripto } from '../../core/conciliacion.ts';
 import { etiquetaSector, sectorDeRubro } from '../../core/sectores.ts';
 
 export type Doc = InstanceType<typeof PDFDocument>;
@@ -21,10 +21,10 @@ const VENTANA_PROMEDIO = 7;
 export const MARGEN = 40;
 export const ANCHO = 595.28 - 2 * MARGEN;
 export const BASE = 841.89 - MARGEN;
-// La misma paleta que la pantalla (D46): índigo para caja y tarjeta, cian para web y online, fucsia para efectivo.
+// La misma paleta que la pantalla (D46): índigo para caja y tarjeta, cian para web y online, fucsia para efectivo y verde lima oscuro para cripto (D84).
 export const COLOR = {
   texto: '#1c1c1a', suave: '#6b6b66', borde: '#e3e3de', caja: '#4338ca', web: '#0891b2', promedio: '#1e1b4b',
-  medio: { efectivo: '#c026d3', tarjeta: '#4338ca', online: '#0891b2' },
+  medio: { efectivo: '#c026d3', tarjeta: '#4338ca', online: '#0891b2', cripto: '#4d7c0f' },
 };
 export const COLOR_ESTADO: Record<Estado, { fuerte: string; suave: string }> = {
   ok: { fuerte: '#1f7a4d', suave: '#e6f3ec' },
@@ -269,11 +269,12 @@ function medios(doc: Doc, c: InformeCliente): void {
   titulo(doc, 'Medios de pago y producto', '90 días');
   if (c.mezclaMedios === null || c.montosMedios === null || c.productoTop === null) return parrafo(doc, 'Sin ventas.', { suave: true });
   const { mezclaMedios: mezcla, montosMedios: montos } = c;
-  const lista = [
+  const lista = ([
     { clave: 'efectivo', etiqueta: 'Efectivo' },
     { clave: 'tarjeta', etiqueta: 'Tarjeta' },
     { clave: 'online', etiqueta: 'Online' },
-  ] as const;
+    { clave: 'cripto', etiqueta: 'Cripto (USDC/USDT)' },
+  ] as const).filter((m) => m.clave !== 'cripto' || montos.cripto > 0);
   // Barra de segmentos proporcional a los montos, con la paleta de la pantalla.
   asegurar(doc, 80);
   const total = lista.reduce((s, m) => s + montos[m.clave], 0);
@@ -289,7 +290,7 @@ function medios(doc: Doc, c: InformeCliente): void {
   doc.y = y + 16;
   grilla(doc, lista.map((m) => ({
     etiqueta: `${m.etiqueta} · ${formatearPorcentaje(mezcla[m.clave])}`, valor: formatearCentavos(montos[m.clave]), color: COLOR.texto,
-  })));
+  })), lista.length === 4 ? 4 : 3);
   grilla(doc, [{
     etiqueta: 'Producto más vendido', valor: c.productoTop.producto,
     nota: `${formatearPorcentaje(c.productoTop.participacion)} de las ventas · ${formatearCentavos(c.productoTop.monto)}`,
@@ -396,11 +397,16 @@ function celdaConciliacion(c: Comparacion): { texto: string; color: string } {
 
 function conciliacion(doc: Doc, c: InformeCliente['conciliacion']): void {
   titulo(doc, 'Conciliación', `depositado de lo esperado, últimas ${c.semanas.length} semanas cerradas`);
-  const columnas = [{ x: 0, ancho: 78 }, { x: 78, ancho: 120 }, { x: 198, ancho: 120 }, { x: 318, ancho: 120 }, { x: 438, ancho: 77 }];
+  // Con cripto (D84) hay una columna más: Cripto va entre Tarjetas y Total.
+  const cripto = usaCripto(c);
+  const columnas = cripto
+    ? [{ x: 0, ancho: 70 }, { x: 70, ancho: 92 }, { x: 162, ancho: 92 }, { x: 254, ancho: 92 }, { x: 346, ancho: 92 }, { x: 438, ancho: 77 }]
+    : [{ x: 0, ancho: 78 }, { x: 78, ancho: 120 }, { x: 198, ancho: 120 }, { x: 318, ancho: 120 }, { x: 438, ancho: 77 }];
+  const iEstado = columnas.length - 1;
   if (c.semanas.length > 0) {
     asegurar(doc, 24);
     const y0 = doc.y;
-    ['Semana del', 'Efectivo', 'Tarjetas', 'Total', 'Estado'].forEach((t, i) => {
+    (cripto ? ['Semana del', 'Efectivo', 'Tarjetas', 'Cripto', 'Total', 'Estado'] : ['Semana del', 'Efectivo', 'Tarjetas', 'Total', 'Estado']).forEach((t, i) => {
       doc.font('Helvetica').fontSize(8).fillColor(COLOR.suave).text(t, MARGEN + columnas[i]!.x, y0, { width: columnas[i]!.ancho - 6 });
     });
     doc.y = y0 + 14;
@@ -410,17 +416,17 @@ function conciliacion(doc: Doc, c: InformeCliente['conciliacion']): void {
     const y = doc.y;
     doc.moveTo(MARGEN, y - 2).lineTo(MARGEN + ANCHO, y - 2).lineWidth(0.5).strokeColor(COLOR.borde).stroke();
     doc.font('Helvetica').fontSize(8).fillColor(COLOR.texto).text(formatearFechaLarga(s.lunes), MARGEN, y, { width: 72 });
-    [s.efectivo, s.tarjetas, s.total].forEach((cmp, i) => {
+    (cripto ? [s.efectivo, s.tarjetas, s.cripto, s.total] : [s.efectivo, s.tarjetas, s.total]).forEach((cmp, i) => {
       const { texto, color } = celdaConciliacion(cmp);
       doc.font('Helvetica').fontSize(8).fillColor(color).text(texto, MARGEN + columnas[i + 1]!.x, y, { width: columnas[i + 1]!.ancho - 6 });
     });
     const marcada = semanaMarcada(s);
     doc.font('Helvetica-Bold').fontSize(8).fillColor(marcada ? COLOR_ESTADO.riesgo.fuerte : COLOR_ESTADO.ok.fuerte)
-      .text(marcada ? 'Con diferencia' : 'Conciliada', MARGEN + columnas[4]!.x, y, { width: columnas[4]!.ancho });
+      .text(marcada ? 'Con diferencia' : 'Conciliada', MARGEN + columnas[iEstado]!.x, y, { width: columnas[iEstado]!.ancho });
     doc.y = y + 24;
   }
   doc.moveDown(0.4);
-  parrafo(doc, `Pendiente de depositar, todavía sin vencer (no es una diferencia): efectivo ${formatearCentavos(c.pendiente.efectivo)}, tarjetas ${formatearCentavos(c.pendiente.tarjetas)}. En rojo, faltante de más de 5%. Diferencias menores a $1.00 se consideran iguales (redondeo de comisión).`, { suave: true });
+  parrafo(doc, `Pendiente de depositar, todavía sin vencer (no es una diferencia): efectivo ${formatearCentavos(c.pendiente.efectivo)}, tarjetas ${formatearCentavos(c.pendiente.tarjetas)}. En rojo, faltante de más de 5%. Diferencias menores a $1.00 se consideran iguales (redondeo de comisión).${cripto ? ' Cripto (simulado): no se espera en el banco; se compara lo vendido en USDC/USDT con lo recibido en la billetera del comercio, y el Total es solo de banco.' : ''}`, { suave: true });
 }
 
 /** Arma el informe de un comercio. `comprimir: false` deja el texto legible en el archivo (para los tests). */

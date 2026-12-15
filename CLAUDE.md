@@ -1,7 +1,7 @@
 # Panel de Fondeo — instrucciones para Claude Code
 
-Demo funcional de un panel de salud financiera y conciliación para una empresa de fondeo de pequeños negocios (16 comercios simulados, 3 sectores).
-Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D62): `docs/DECISIONES.md`. Leer ambas antes de un cambio grande.
+Demo funcional de un panel de salud financiera y conciliación para una empresa de fondeo de pequeños negocios (20 comercios simulados, 3 sectores).
+Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D84): `docs/DECISIONES.md`. Leer ambas antes de un cambio grande.
 
 ## Arquitectura
 - `src/domain/` — modelo de dominio (`types.ts`) y helpers de fechas. Dinero en centavos enteros, fechas 'YYYY-MM-DD'.
@@ -9,7 +9,7 @@ Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D62): `docs/DECIS
 - `src/providers/mock/` — datos simulados determinísticos con escenarios a propósito (ver PLAN). Los 4 comercios originales no deben cambiar (`originales.test.ts`).
 - `src/providers/index.ts` — único lugar que elige mock o real (variable `PROVIDERS`).
 - `src/core/` — lógica de negocio pura, sin I/O: métricas, alertas, conciliación, préstamo, renovación, proyección, rubros y sectores (`sectores.ts`), período, gráfico, menú, formato es-PR, informe y sesión de demo (`sesion.ts`).
-- `src/providers/interfaces.ts` también define `AnalisisProvider` (D62): hoy el análisis de demostración con reglas (`core/analisisDemo.ts`); `providers/claude/` es el lugar reservado para la API de Claude, solo del lado del servidor (fase 2).
+- `src/providers/interfaces.ts` también define `BilleteraProvider` (D84: transferencias cripto simuladas por comercio; conciliación cripto aparte del banco) y `AnalisisProvider` (D62): hoy el análisis de demostración con reglas (`core/analisisDemo.ts`); `providers/claude/` es el lugar reservado para la API de Claude, solo del lado del servidor (fase 2).
 - `src/core/informeParaCliente.ts` — lo único que ve el cliente (lista blanca, D63): nada de estado, alertas, conciliación, cobertura, renovación ni notas internas. `EnviosProvider` (interfaces.ts) es el contrato de envío; hoy simulado (`providers/mock/envios.ts`); `core/centralEnvios.ts` (D68) arma un informe por comercio con esa lista blanca para el envío masivo; email/WhatsApp reales, solo del lado del servidor (fase 2).
 - `src/ui/datos/cargarCartera.ts` — único lugar de la UI que llama a `crearProviders()` (también para el análisis, `analizarMes`). Corre en el servidor (D24). `carteraDeLaPeticion.ts` la cachea por petición.
 - `src/ui/componentes/` — componentes React. Solo `ListaPagos`, `BotonLlamar` y `ProximosPagos` (Inicio, D64–D65), `MenuPerfil`, `PanelPreferencias` (D78), `FormularioLogin`, `SelectorPeriodo`, `DisenioDetalle` (encabezado y editor de diseño del detalle, D59–D61; lógica pura en `core/disenio.ts`), `InformeIA` (panel lateral de análisis y proyecciones, D62), `EnvioMensual` (panel del botón "Agentes": envío mensual simulado, D63; marco compartido en `PanelLateral`) `ResumenCarteraPanel` y `CentralEnvios` (los botones "Informe IA" y "Agentes" de la portada de Inicio, D68) y el gráfico necesitan cliente; reciben datos planos.

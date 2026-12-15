@@ -162,3 +162,8 @@ export function nombreMes(mes: string): string {
   if (nombre === undefined || !/^\d{4}$/.test(anio ?? '')) throw new RangeError(`mes inválido: ${mes}`);
   return `${nombre} ${anio}`;
 }
+
+/** Hash de transacción abreviado para la pantalla: el prefijo 0x más 6 caracteres y los últimos 6 (D84). El completo va en el `title`. */
+export function abreviarHash(hash: string): string {
+  return hash.length <= 14 ? hash : `${hash.slice(0, 8)}…${hash.slice(-6)}`;
+}

@@ -147,3 +147,12 @@ test('valor clave de pagos y alertas', () => {
   assert.deepEqual(clave({ alertas: [alertaDe('atencion')] }).alertas, { valor: '1 alerta', tono: 'atencion' });
   assert.deepEqual(clave({ alertas: [alertaDe('atencion'), alertaDe('riesgo')] }).alertas, { valor: '2 alertas', tono: 'riesgo' });
 });
+
+test('D84: el análisis menciona el cripto solo si el comercio cobró en cripto, sin pasar de 5 puntos', () => {
+  const con = analizar({ montosMedios: { efectivo: 200_000, tarjeta: 400_000, online: 300_000, cripto: 100_000 } });
+  const canal = con.puntos.find((p) => p.tema === 'canal')!.texto;
+  assert.match(canal, /en cripto \(USDC\/USDT, simulado\)/);
+  assert.match(canal, /10,0\s?%|10%/);
+  assert.ok(con.puntos.length <= 5);
+  assert.doesNotMatch(analizar().puntos.find((p) => p.tema === 'canal')!.texto, /cripto/);
+});

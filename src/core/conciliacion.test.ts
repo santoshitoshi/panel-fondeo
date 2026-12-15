@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { crearProviders } from '../providers/index.ts';
 import type { Canal, Deposito, MedioPago, TransferenciaCripto, Venta } from '../domain/types.ts';
 import { sumarDias } from '../domain/fechas.ts';
-import { conciliar, hayDiferencia, semanaMarcada, type SemanaConciliada } from './conciliacion.ts';
+import { conciliar, hayDiferencia, semanaMarcada, usaCripto, type SemanaConciliada } from './conciliacion.ts';
 
 let seq = 0;
 const v = (fecha: string, monto: number, medio: MedioPago = 'efectivo'): Venta => {
@@ -189,4 +189,11 @@ test('cripto: transferencias de otra semana no cuentan, y sin ventas cripto no h
   assert.equal(s.cripto.diferencia, 0);
   const sin = conciliar([v('2026-12-01', 10_000)], [dep('2026-12-07', 10_000, 'efectivo')], RANGO, 1).semanas[0]!;
   assert.deepEqual(sin.cripto, { esperado: 0, depositado: 0, diferencia: 0, faltante: null, marcada: false });
+});
+
+test('usaCripto: solo si alguna semana tuvo ventas o transferencias cripto', () => {
+  const con = conciliar([v('2026-12-01', 10_000, 'cripto')], [], RANGO, 1, [tr('2026-12-01', 10_000)]);
+  const sin = conciliar([v('2026-12-01', 10_000)], [], RANGO, 1);
+  assert.equal(usaCripto(con), true);
+  assert.equal(usaCripto(sin), false);
 });

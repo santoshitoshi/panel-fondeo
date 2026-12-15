@@ -4,7 +4,7 @@
 
 import { useState } from 'react';
 import type { Pago } from '../../domain/types.ts';
-import { formatearCentavos, formatearFechaLarga } from '../../core/formato.ts';
+import { abreviarHash, formatearCentavos, formatearFechaLarga } from '../../core/formato.ts';
 
 const VISIBLES = 5;
 
@@ -19,7 +19,7 @@ export function ListaPagos({ pagos }: { pagos: Pago[] }) {
         <thead><tr><th>Fecha</th><th className="num">Monto</th></tr></thead>
         <tbody>
           {filas.map((p) => (
-            <tr key={p.id}><td>{formatearFechaLarga(p.fecha)}</td><td className="num">{formatearCentavos(p.monto)}</td></tr>
+            <tr key={p.id}><td>{formatearFechaLarga(p.fecha)}{p.cripto && <><span className="cripto-chip">{p.cripto.activo}</span><span className="cripto-hash" title={p.cripto.hash}>{abreviarHash(p.cripto.hash)}</span></>}</td><td className="num">{formatearCentavos(p.monto)}</td></tr>
           ))}
         </tbody>
       </table>

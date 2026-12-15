@@ -7,7 +7,7 @@ import { useState } from 'react';
 import type { Punto } from '../../core/grafico.ts';
 
 export type SegmentoVista = {
-  /** caja, web, efectivo, tarjeta u online: elige el color. */
+  /** caja, web, efectivo, tarjeta, online o cripto: elige el color. */
   clave: string;
   d: string;
   etiqueta: string;

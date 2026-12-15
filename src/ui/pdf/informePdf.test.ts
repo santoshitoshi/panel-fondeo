@@ -36,7 +36,7 @@ test('el PDF de un comercio sano dice que no tiene alertas', async () => {
   assert.ok(texto.includes('Candidato a renovar'));
 });
 
-test('se generan los 16 informes sin error', async () => {
+test('se generan los 20 informes sin error', async () => {
   const { clientes } = await cargarCartera();
   for (const c of clientes) {
     const pdf = await generarInformePdf(c);
@@ -63,4 +63,13 @@ test('D46: el PDF trae los montos por medio de pago, el promedio móvil en la le
   }
   assert.ok(texto.includes('Promedio de 7 días'));
   assert.ok(texto.includes('Con diferencia') && texto.includes('Conciliada'));
+});
+
+test('D84: el PDF de un comercio con cripto trae el medio Cripto y la columna de conciliación; el de uno sin cripto, no', async () => {
+  const { clientes } = await cargarCartera();
+  const con = textoDelPdf(await generarInformePdf(clientes.find((c) => c.clienteId === 'c-restaurante-5')!, { comprimir: false }));
+  assert.ok(con.includes('Cripto (USDC/USDT)'));
+  assert.ok(con.includes('Cripto (simulado)'));
+  const sin = textoDelPdf(await generarInformePdf(clientes.find((c) => c.clienteId === 'c-ganaderia')!, { comprimir: false }));
+  assert.ok(!sin.includes('Cripto'));
 });

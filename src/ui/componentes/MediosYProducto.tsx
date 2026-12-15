@@ -14,23 +14,28 @@ const MEDIOS = [
   { clave: 'efectivo', etiqueta: 'Efectivo', icono: <Trazos><rect x="3" y="7" width="18" height="10" rx="2" /><circle cx="12" cy="12" r="2.2" /></Trazos> },
   { clave: 'tarjeta', etiqueta: 'Tarjeta', icono: <Trazos><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18" /></Trazos> },
   { clave: 'online', etiqueta: 'Online', icono: <Trazos><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9S9.5 5.7 12 3z" /></Trazos> },
+  { clave: 'cripto', etiqueta: 'Cripto', icono: <Trazos><circle cx="12" cy="12" r="9" /><path d="M14.6 9.6c-.4-.9-1.4-1.4-2.6-1.4-1.4 0-2.5.7-2.5 1.9 0 2.7 5 1.2 5 3.9 0 1.2-1.1 1.9-2.5 1.9-1.2 0-2.2-.5-2.6-1.4M12 6.5v1.7M12 15.8v1.7" /></Trazos> },
 ] as const;
+
+/** Cripto solo aparece en los comercios que cobran con él (D84); los otros tres medios se muestran siempre. */
+const medioVisible = (clave: (typeof MEDIOS)[number]['clave'], montos: Record<string, number>) => clave !== 'cripto' || montos.cripto! > 0;
 
 type Montos = NonNullable<VistaPeriodo['montosMedios']>;
 
 /** Dona de medios de pago con el total en el centro y la leyenda con montos y porcentajes. */
 function MediosDona({ montos, mezcla }: { montos: Montos; mezcla: NonNullable<VistaPeriodo['mezclaMedios']> }) {
-  const total = MEDIOS.reduce((suma, m) => suma + montos[m.clave], 0);
-  const segmentos: SegmentoVista[] = segmentosDona(MEDIOS.map((m) => montos[m.clave]), 50, 50, 46, 31).map((g) => {
-    const m = MEDIOS[g.indice]!;
+  const lista = MEDIOS.filter((m) => medioVisible(m.clave, montos));
+  const total = lista.reduce((suma, m) => suma + montos[m.clave], 0);
+  const segmentos: SegmentoVista[] = segmentosDona(lista.map((m) => montos[m.clave]), 50, 50, 46, 31).map((g) => {
+    const m = lista[g.indice]!;
     return { clave: m.clave, d: g.d, etiqueta: m.etiqueta, monto: formatearCentavos(montos[m.clave]), pct: formatearPorcentaje(mezcla[m.clave]), medio: g.medio };
   });
-  const etiqueta = `Medios de pago: ${MEDIOS.map((m) => `${m.etiqueta} ${formatearPorcentaje(mezcla[m.clave])}, ${formatearCentavos(montos[m.clave])}`).join('; ')}`;
+  const etiqueta = `Medios de pago: ${lista.map((m) => `${m.etiqueta} ${formatearPorcentaje(mezcla[m.clave])}, ${formatearCentavos(montos[m.clave])}`).join('; ')}`;
   return (
     <div className="medios-dona">
       <Dona segmentos={segmentos} etiqueta={etiqueta} centro={{ valor: formatearCentavos(total), texto: 'total' }} />
       <ul className="dona-leyenda dona-leyenda-grande">
-        {MEDIOS.map((m) => (
+        {lista.map((m) => (
           <li key={m.clave}>
             <span className="medio-nombre"><i className={`punto dona-punto dona-${m.clave}`} /> {m.etiqueta}</span>
             <span className="leyenda-monto">{m.icono} {formatearCentavos(montos[m.clave])}</span>
@@ -46,6 +51,7 @@ type Props = { periodos: PeriodosDetalle; tipos: TiposGrafico };
 
 export function MediosDePago({ medios, periodos, tipos }: Props & { medios: VistaPeriodo }) {
   const { mezclaMedios: mezcla, montosMedios: montos } = medios;
+  const lista = montos === null ? MEDIOS : MEDIOS.filter((m) => medioVisible(m.clave, montos));
   return (
     <section className="seccion">
         <div className="encabezado-tarjeta">
@@ -59,12 +65,12 @@ export function MediosDePago({ medios, periodos, tipos }: Props & { medios: Vist
           <>
             <div
               className="barra-medios" role="img"
-              aria-label={MEDIOS.map((m) => `${m.etiqueta} ${formatearPorcentaje(mezcla[m.clave])}`).join(', ')}
+              aria-label={lista.map((m) => `${m.etiqueta} ${formatearPorcentaje(mezcla[m.clave])}`).join(', ')}
             >
-              {MEDIOS.map((m) => montos[m.clave] > 0 && <i key={m.clave} className={`medio-${m.clave}`} style={{ flexGrow: montos[m.clave] }} />)}
+              {lista.map((m) => montos[m.clave] > 0 && <i key={m.clave} className={`medio-${m.clave}`} style={{ flexGrow: montos[m.clave] }} />)}
             </div>
             <ul className="medios-tarjetas">
-              {MEDIOS.map((m) => (
+              {lista.map((m) => (
                 <li key={m.clave} className="medio-item">
                   <span className="medio-nombre"><i className={`punto medio-${m.clave}`} /> {m.etiqueta} <span className={`chip-pct chip-${m.clave}`}>{formatearPorcentaje(mezcla[m.clave])}</span></span>
                   <span className="medio-monto">{m.icono} {formatearCentavos(montos[m.clave])}</span>
