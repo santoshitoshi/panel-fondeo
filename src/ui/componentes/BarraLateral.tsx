@@ -1,11 +1,10 @@
-import type { ResumenRubro } from '../../core/rubros.ts';
-import { etiquetaRubro } from '../../core/formato.ts';
-import { IconoRubro } from './IconoRubro.tsx';
+import { etiquetaSector, type ResumenSector } from '../../core/sectores.ts';
+import { IconoSector } from './IconoSector.tsx';
 import { ItemNav } from './ItemNav.tsx';
 import { salir } from '../sesion/acciones.ts';
 
-/** Navegación fija: Inicio y los rubros, cada uno con la cantidad de comercios en Riesgo (número y punto, no solo color). */
-export function BarraLateral({ rubros }: { rubros: ResumenRubro[] }) {
+/** Navegación fija: Inicio y los sectores, cada uno con la cantidad de comercios en Riesgo (número y punto, no solo color). */
+export function BarraLateral({ sectores }: { sectores: ResumenSector[] }) {
   return (
     <nav className="barra-lateral" aria-label="Principal">
       <p className="marca">Panel de Fondeo</p>
@@ -15,11 +14,11 @@ export function BarraLateral({ rubros }: { rubros: ResumenRubro[] }) {
         </svg></span>
         Inicio
       </ItemNav>
-      <p className="nav-titulo">Rubros</p>
-      {rubros.map((r) => (
-        <ItemNav key={r.rubro} href={`/rubro/${r.rubro}`}>
-          <span className={`icono-nav rubro-${r.rubro}`}><IconoRubro rubro={r.rubro} tamano={18} /></span>
-          <span className="item-texto">{etiquetaRubro(r.rubro)}</span>
+      <p className="nav-titulo">Sectores</p>
+      {sectores.map((r) => (
+        <ItemNav key={r.sector} href={`/sector/${r.sector}`}>
+          <span className={`icono-nav sector-${r.sector}`}><IconoSector sector={r.sector} tamano={18} /></span>
+          <span className="item-texto">{etiquetaSector(r.sector)}</span>
           {r.riesgo > 0 && (
             <span className="item-riesgo" title={`${r.riesgo} en Riesgo`}>
               {r.riesgo}<span className="solo-lectores"> en Riesgo</span>

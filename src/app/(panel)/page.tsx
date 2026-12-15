@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { carteraDeLaPeticion } from '../../ui/datos/carteraDeLaPeticion.ts';
-import { IconoRubro } from '../../ui/componentes/IconoRubro.tsx';
+import { IconoSector } from '../../ui/componentes/IconoSector.tsx';
 import { IconoEstado } from '../../ui/componentes/EstadoEtiqueta.tsx';
-import { etiquetaEstado, etiquetaRubro, formatearFechaLarga } from '../../core/formato.ts';
-import { resumirRubros, totalesCartera } from '../../core/rubros.ts';
+import { etiquetaEstado, formatearFechaLarga } from '../../core/formato.ts';
+import { totalesCartera } from '../../core/rubros.ts';
+import { etiquetaSector, resumirSectores } from '../../core/sectores.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +17,7 @@ const ESTADOS = [
 export default async function Inicio() {
   const { cartera, fechaCorte } = await carteraDeLaPeticion();
   const totales = totalesCartera(cartera);
-  const rubros = resumirRubros(cartera);
+  const sectores = resumirSectores(cartera);
   return (
     <main className="pagina">
       <h1>Inicio</h1>
@@ -35,15 +36,15 @@ export default async function Inicio() {
         ))}
       </dl>
 
-      <h2 className="subtitulo">Rubros</h2>
+      <h2 className="subtitulo">Sectores</h2>
       <ul className="tarjetas-rubro">
-        {rubros.map((r) => (
-          <li key={r.rubro}>
-            <Link href={`/rubro/${r.rubro}`} className="tarjeta-rubro">
+        {sectores.map((r) => (
+          <li key={r.sector}>
+            <Link href={`/sector/${r.sector}`} className="tarjeta-rubro">
               <span className="rubro-cabeza">
-                <span className={`rubro-icono rubro-${r.rubro}`}><IconoRubro rubro={r.rubro} tamano={22} /></span>
+                <span className={`rubro-icono sector-${r.sector}`}><IconoSector sector={r.sector} tamano={22} /></span>
                 <span>
-                  <span className="rubro-nombre">{etiquetaRubro(r.rubro)}</span>
+                  <span className="rubro-nombre">{etiquetaSector(r.sector)}</span>
                   <span className="rubro-sub">{r.comercios} comercios</span>
                 </span>
               </span>

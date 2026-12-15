@@ -4,6 +4,10 @@
 export type Centavos = number;
 export type FechaISO = string; // 'YYYY-MM-DD'
 
+/** Grupo de subrubros: Agropecuario, Gastronomía y Servicios (D54). */
+export type Sector = 'agropecuario' | 'gastronomia' | 'servicios';
+
+/** Subrubro del comercio (lo que antes se llamaba rubro, D54). Su sector sale de `sectorDeRubro`. */
 export type Rubro = 'lavadero' | 'salon' | 'restaurante' | 'ganaderia';
 
 export type Prestamo = {

@@ -311,12 +311,11 @@ li.medio-item { display: flex; flex-direction: column; gap: 6px; padding: 10px 1
 .casillas .casilla-ancha { grid-column: 1 / -1; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
-/* ---------- Colores por rubro (D49): ícono y fondo del mismo tono ---------- */
+/* ---------- Colores por sector (D49, D54): ícono y fondo del mismo tono ---------- */
 .rubro-inicio { --tono: #4338ca; --tono-suave: #eceafb; --tono-claro: #a5b4fc; }
-.rubro-ganaderia { --tono: #65a30d; --tono-suave: #ecf5dc; --tono-claro: #bef264; }
-.rubro-lavadero { --tono: #2563eb; --tono-suave: #e3ecfd; --tono-claro: #93c5fd; }
-.rubro-restaurante { --tono: #ea580c; --tono-suave: #fde9dc; --tono-claro: #fdba74; }
-.rubro-salon { --tono: #7c3aed; --tono-suave: #ede6fd; --tono-claro: #c4b5fd; }
+.sector-agropecuario { --tono: #65a30d; --tono-suave: #ecf5dc; --tono-claro: #bef264; }
+.sector-gastronomia { --tono: #ea580c; --tono-suave: #fde9dc; --tono-claro: #fdba74; }
+.sector-servicios { --tono: #7c3aed; --tono-suave: #ede6fd; --tono-claro: #c4b5fd; }
 /* En la barra oscura los íconos usan la versión clara del mismo color (D53). */
 .barra-lateral .icono-nav { background: color-mix(in srgb, var(--tono-claro, #94a3b8) 16%, transparent); color: var(--tono-claro, #94a3b8); }
 .icono-nav { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--tono-suave); color: var(--tono); }
@@ -412,3 +411,16 @@ li.medio-item { display: flex; flex-direction: column; gap: 6px; padding: 10px 1
 .login-demo { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid #bfd0f2; border-radius: 8px; background: #eaf0fc; color: #2f5bb7; font-size: 13px; }
 .login-demo code { font: inherit; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .login-tarjeta { animation: none; } }
+
+/* ---------- Sector: filtro por subrubro y etiqueta (D54) ---------- */
+.chips-filtro { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.chip-filtro {
+  padding: 5px 14px; border: 1px solid var(--borde); border-radius: 999px; background: var(--superficie); font-size: 13px; font-weight: 500;
+  transition: background-color var(--dur-press) var(--ease-out), border-color var(--dur-press) var(--ease-out), color var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+.chip-filtro:active { transform: scale(0.97); }
+.chip-filtro:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+.chip-filtro[aria-current='true'] { background: var(--indigo-suave); border-color: var(--indigo); color: var(--indigo-oscuro); font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .chip-filtro:not([aria-current='true']):hover { border-color: var(--texto-suave); } }
+.etiqueta-subrubro { align-self: flex-start; padding: 1px 8px; border-radius: 6px; background: #f1f1ec; color: var(--texto-suave); font-size: 12px; font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .chip-filtro { transition-property: background-color, border-color, color; } .chip-filtro:active { transform: none; } }

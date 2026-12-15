@@ -12,6 +12,7 @@ import {
 import { maximoDelEje, promedioMovil, totalesPorCanal } from '../../core/grafico.ts';
 import { posicionEnRango } from '../../core/proyeccion.ts';
 import { hayDiferencia, semanaMarcada } from '../../core/conciliacion.ts';
+import { etiquetaSector, sectorDeRubro } from '../../core/sectores.ts';
 
 type Doc = InstanceType<typeof PDFDocument>;
 
@@ -71,7 +72,7 @@ function cabecera(doc: Doc, c: InformeCliente): void {
   const { fuerte, suave } = COLOR_ESTADO[c.estado];
   doc.font('Helvetica').fontSize(8).fillColor(COLOR.suave).text('INFORME PARA EL PRESTAMISTA', MARGEN, MARGEN, { characterSpacing: 0.6 });
   doc.font('Helvetica-Bold').fontSize(20).fillColor(COLOR.texto).text(c.nombre, MARGEN, doc.y + 2);
-  doc.font('Helvetica').fontSize(10).fillColor(COLOR.suave).text(`${etiquetaRubro(c.rubro)} · Corte al ${formatearFechaLarga(c.fechaCorte)}`);
+  doc.font('Helvetica').fontSize(10).fillColor(COLOR.suave).text(`${etiquetaSector(sectorDeRubro(c.rubro))} · ${etiquetaRubro(c.rubro)} · Corte al ${formatearFechaLarga(c.fechaCorte)}`);
   const y = doc.y + 10;
   doc.rect(MARGEN, y, ANCHO, 40).fill(suave);
   doc.rect(MARGEN, y, 5, 40).fill(fuerte);

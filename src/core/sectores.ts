@@ -1,0 +1,57 @@
+// Sectores (D54): agrupan los subrubros. Funciones puras; el sector sale del subrubro, no se guarda en el cliente.
+
+import type { Rubro, Sector } from '../domain/types.ts';
+import { ordenarCartera, type FilaCartera } from './cartera.ts';
+import { RUBROS, type OrdenComercios } from './rubros.ts';
+
+export const SECTORES: readonly Sector[] = ['agropecuario', 'gastronomia', 'servicios'];
+
+const SECTOR_DE_RUBRO: Record<Rubro, Sector> = { ganaderia: 'agropecuario', restaurante: 'gastronomia', lavadero: 'servicios', salon: 'servicios' };
+const ETIQUETAS_SECTOR: Record<Sector, string> = { agropecuario: 'Agropecuario', gastronomia: 'Gastronomía', servicios: 'Servicios' };
+
+export const sectorDeRubro = (rubro: Rubro): Sector => SECTOR_DE_RUBRO[rubro];
+export const etiquetaSector = (sector: Sector): string => ETIQUETAS_SECTOR[sector];
+
+/** Valida el sector que llega por la URL. */
+export function esSector(texto: string | null | undefined): texto is Sector {
+  return SECTORES.some((s) => s === texto);
+}
+
+/** Subrubros de un sector, en el orden de `RUBROS`. */
+export const subrubrosDeSector = (sector: Sector): Rubro[] => RUBROS.filter((r) => SECTOR_DE_RUBRO[r] === sector);
+
+/** El filtro vive en la URL: solo vale un subrubro de ese sector; cualquier otra cosa es "Todos" (null). */
+export function subrubroDesdeTexto(texto: string | null | undefined, sector: Sector): Rubro | null {
+  return subrubrosDeSector(sector).find((r) => r === texto) ?? null;
+}
+
+export type ResumenSector = { sector: Sector; comercios: number; riesgo: number; atencion: number; ok: number };
+
+/** Un resumen por cada sector que tiene comercios, ordenados alfabéticamente por su nombre. */
+export function resumirSectores(filas: readonly FilaCartera[]): ResumenSector[] {
+  const porSector = new Map<Sector, ResumenSector>();
+  for (const fila of filas) {
+    const sector = sectorDeRubro(fila.rubro);
+    const resumen = porSector.get(sector) ?? { sector, comercios: 0, riesgo: 0, atencion: 0, ok: 0 };
+    resumen.comercios++;
+    resumen[fila.estado]++;
+    porSector.set(sector, resumen);
+  }
+  return [...porSector.values()].sort((a, b) => etiquetaSector(a.sector).localeCompare(etiquetaSector(b.sector), 'es'));
+}
+
+/**
+ * Los comercios de un sector, o solo los de un subrubro (null = todos). Peor a mejor es el orden de la cartera
+ * (D12); mejor a peor es el inverso; alfabético ignora los acentos y desempata por id.
+ */
+export function comerciosDeSector(filas: readonly FilaCartera[], sector: Sector, subrubro: Rubro | null, orden: OrdenComercios): FilaCartera[] {
+  const del = filas.filter((f) => sectorDeRubro(f.rubro) === sector && (subrubro === null || f.rubro === subrubro));
+  switch (orden) {
+    case 'peor':
+      return ordenarCartera(del);
+    case 'mejor':
+      return ordenarCartera(del).reverse();
+    case 'alfabetico':
+      return del.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.clienteId.localeCompare(b.clienteId));
+  }
+}

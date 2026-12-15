@@ -13,6 +13,7 @@ import { SelectorPeriodo } from '../../../../ui/componentes/SelectorPeriodo.tsx'
 import { periodosDesdeConsulta, vistaDelPeriodo } from '../../../../core/periodo.ts';
 import { Prestamo } from '../../../../ui/componentes/Prestamo.tsx';
 import { EstadoEtiqueta } from '../../../../ui/componentes/EstadoEtiqueta.tsx';
+import { etiquetaSector, sectorDeRubro } from '../../../../core/sectores.ts';
 import { etiquetaRubro, formatearFechaLarga, fraseEstado } from '../../../../core/formato.ts';
 
 export const dynamic = 'force-dynamic';
@@ -28,11 +29,11 @@ export default async function Detalle({ params, searchParams }: Props) {
 
   return (
     <main className="pagina">
-      <Link href={`/rubro/${c.rubro}`} className="volver">← {etiquetaRubro(c.rubro)}</Link>
+      <Link href={`/sector/${sectorDeRubro(c.rubro)}?subrubro=${c.rubro}`} className="volver">← {etiquetaSector(sectorDeRubro(c.rubro))}</Link>
       <header className="cabecera-detalle">
         <div>
           <h1>{c.nombre}</h1>
-          <p className="corte">{etiquetaRubro(c.rubro)} · Corte al {formatearFechaLarga(c.fechaCorte)}</p>
+          <p className="corte">{etiquetaSector(sectorDeRubro(c.rubro))} · {etiquetaRubro(c.rubro)} · Corte al {formatearFechaLarga(c.fechaCorte)}</p>
         </div>
         <div className="cabecera-acciones">
           <EstadoEtiqueta estado={c.estado} frase={fraseEstado(c.alertas)} />
