@@ -6,7 +6,8 @@ import { HORIZONTES, proyectarHorizonte, type Horizonte, type Proyeccion } from 
 import type { ResumenPrestamo } from '../../core/prestamo.ts';
 import { analizarMesDelComercio } from '../analisis/acciones.ts';
 import { AnalisisMensualVista } from './AnalisisMensualVista.tsx';
-import { IconoAgentes, IconoCerrar, IconoDescarga, IconoDestello } from './Cabecera.tsx';
+import { IconoDescarga, IconoDestello } from './Cabecera.tsx';
+import { PanelLateral } from './PanelLateral.tsx';
 import { ProyeccionVista } from './ProyeccionVista.tsx';
 
 export type MesOpcion = { mes: string; etiqueta: string; parcial: boolean };
@@ -25,7 +26,7 @@ type Props = {
 
 const PESTANIAS: { id: Pestania; titulo: string }[] = [{ id: 'mensual', titulo: 'Análisis mensual' }, { id: 'proyecciones', titulo: 'Proyecciones' }];
 
-/** Botones "Informe IA" y "Agentes" del encabezado del detalle, y el panel lateral que abre el primero (D62). */
+/** Botón "Informe IA" del encabezado del detalle y el panel lateral que abre (D62). */
 export function InformeIA({ clienteId, nombre, fechaCorte, meses, proyeccion, estadoPrestamo }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [visitado, setVisitado] = useState(false); // el contenido se monta al abrir y se queda: así no desaparece durante la animación de salida
@@ -33,14 +34,12 @@ export function InformeIA({ clienteId, nombre, fechaCorte, meses, proyeccion, es
   const [mes, setMes] = useState(meses[0]?.mes ?? '');
   const [dias, setDias] = useState<Horizonte>(90);
   const [cargas, setCargas] = useState<Readonly<Record<string, Carga>>>({});
-  const idTitulo = useId();
   const idBase = useId();
 
   const abrir = () => {
     setVisitado(true);
     dialogo.current?.showModal();
   };
-  const cerrar = () => dialogo.current?.close();
 
   // El análisis de cada mes se pide al servidor una sola vez; la respuesta se guarda por mes, así que una respuesta tardía nunca pisa a otro mes.
   const pedidos = useRef(new Set<string>());
@@ -77,23 +76,8 @@ export function InformeIA({ clienteId, nombre, fechaCorte, meses, proyeccion, es
   return (
     <>
       <button type="button" className="boton" onClick={abrir} aria-haspopup="dialog"><IconoDestello />Informe IA</button>
-      <button type="button" className="boton" disabled><IconoAgentes />Agentes<span className="chip-pronto">Pronto</span></button>
 
-      <dialog
-        ref={dialogo}
-        className="panel-ia"
-        aria-labelledby={idTitulo}
-        onClick={(e) => { if (e.target === e.currentTarget) cerrar(); }} // el diálogo no tiene padding: un clic directo en él es un clic en el fondo
-      >
-        <div className="panel-ia-marco">
-          <header className="panel-ia-cabeza">
-            <div>
-              <h2 id={idTitulo}>Informe IA</h2>
-              <p>{nombre}</p>
-            </div>
-            <button type="button" className="panel-ia-cerrar" onClick={cerrar} aria-label="Cerrar el panel"><IconoCerrar /></button>
-          </header>
-
+      <PanelLateral dialogoRef={dialogo} titulo="Informe IA" subtitulo={nombre}>
           <div className="panel-ia-pestanias" role="tablist" aria-label="Secciones del informe">
             {PESTANIAS.map((p) => (
               <button
@@ -141,8 +125,7 @@ export function InformeIA({ clienteId, nombre, fechaCorte, meses, proyeccion, es
             </a>
             <small>Incluye el mes y el horizonte elegidos.</small>
           </footer>
-        </div>
-      </dialog>
+      </PanelLateral>
     </>
   );
 }

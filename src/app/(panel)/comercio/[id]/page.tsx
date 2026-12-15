@@ -15,6 +15,9 @@ import { Prestamo } from '../../../../ui/componentes/Prestamo.tsx';
 import { EstadoEtiqueta } from '../../../../ui/componentes/EstadoEtiqueta.tsx';
 import { sectorDeRubro } from '../../../../core/sectores.ts';
 import { InformeIA } from '../../../../ui/componentes/InformeIA.tsx';
+import { EnvioMensual } from '../../../../ui/componentes/EnvioMensual.tsx';
+import { destinatarioDe } from '../../../../ui/datos/cargarCartera.ts';
+import { informeParaClienteDe, mesParaEnviar } from '../../../../core/informeParaCliente.ts';
 import { etiquetaRubro, formatearFechaLarga, fraseEstado, nombreMes } from '../../../../core/formato.ts';
 
 export const dynamic = 'force-dynamic';
@@ -30,6 +33,8 @@ export default async function Detalle({ params, searchParams }: Props) {
   const c = clientes.find((x) => x.clienteId === id);
   if (!c) notFound();
   const sector = sectorDeRubro(c.rubro);
+  const destinatario = await destinatarioDe(c.clienteId);
+  const mesEnvio = mesParaEnviar(c.meses);
 
   return (
     <main className="pagina">
@@ -37,10 +42,16 @@ export default async function Detalle({ params, searchParams }: Props) {
         sector={sector}
         hrefPdf={`/informe/${c.clienteId}/pdf`}
         accionesIA={(
-          <InformeIA
-            clienteId={c.clienteId} nombre={c.nombre} fechaCorte={c.fechaCorte} proyeccion={c.proyeccion} estadoPrestamo={c.estadoPrestamo}
-            meses={[...c.meses].reverse().map((m) => ({ mes: m.mes, etiqueta: nombreMes(m.mes), parcial: m.parcial }))}
-          />
+          <>
+            <InformeIA
+              clienteId={c.clienteId} nombre={c.nombre} fechaCorte={c.fechaCorte} proyeccion={c.proyeccion} estadoPrestamo={c.estadoPrestamo}
+              meses={[...c.meses].reverse().map((m) => ({ mes: m.mes, etiqueta: nombreMes(m.mes), parcial: m.parcial }))}
+            />
+            {destinatario !== undefined && (
+              // Al navegador solo viaja el informe del cliente (lista blanca), nunca el informe interno (D63).
+              <EnvioMensual clienteId={c.clienteId} nombre={c.nombre} fechaCorte={c.fechaCorte} destinatario={destinatario} informe={mesEnvio === null ? null : informeParaClienteDe(c, mesEnvio)} />
+            )}
+          </>
         )}
         estado={<EstadoEtiqueta estado={c.estado} frase={fraseEstado(c.alertas)} />}
         identidad={(
