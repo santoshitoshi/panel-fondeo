@@ -115,7 +115,7 @@ export function armarSolicitudesDeEnvio(
     if (!cliente.meses.some((m) => m.mes === mes)) return { pedido, ok: false, error: 'No hay datos completos de ese mes.' };
     const contacto = contactos[clienteId];
     if (contacto === undefined) return { pedido, ok: false, error: 'El comercio no tiene un destinatario.' };
-    return { pedido, ok: true, solicitud: { clienteId, canal, destinatario: direccion(contacto, canal), informe: informeParaClienteDe(cliente, mes) } };
+    return { pedido, ok: true, solicitud: { clienteId, canal, destinatario: direccion(contacto, canal), contenido: { informe: informeParaClienteDe(cliente, mes) } } };
   });
 }
 

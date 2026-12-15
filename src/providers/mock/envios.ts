@@ -5,7 +5,7 @@
 // el código ni en el navegador. Recibe únicamente un `InformeParaCliente` (lista blanca), así que no hay forma de que
 // reciba datos internos. Se elige en providers/index.ts. La interfaz y el panel no cambian.
 
-import type { Destinatario, EnviosProvider } from '../interfaces.ts';
+import type { Destinatario, DestinoInterno, EnviosProvider } from '../interfaces.ts';
 import { CLIENTES } from './datos.ts';
 
 /** Contactos ficticios: dominio `.example` y teléfonos 555-01xx, reservados para ficción. Nada llega a una persona real. */
@@ -17,7 +17,12 @@ const DESTINATARIOS = new Map<string, Destinatario>(
   }]),
 );
 
+/** Correos internos ficticios (D87): dominio reservado .example, nunca llegan a una persona real. */
+const INTERNOS: Record<DestinoInterno, string> = { prestamista: 'inversor@fondeo.example', analista: 'analista@fondeo.example' };
+
 export const enviosSimulados: EnviosProvider = {
   destinatario: async (clienteId) => DESTINATARIOS.get(clienteId),
-  enviar: async ({ informe }) => ({ estado: 'enviado_simulado', fecha: informe.alCorte }),
+  enviar: async ({ contenido }) => ({ estado: 'enviado_simulado', fecha: (contenido.informe ?? contenido.aviso).alCorte }),
+  destinatarioInterno: async (destino) => INTERNOS[destino],
+  enviarInterno: async ({ fecha }) => ({ estado: 'enviado_simulado', fecha }),
 };

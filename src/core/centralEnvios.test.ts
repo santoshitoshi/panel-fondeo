@@ -105,13 +105,14 @@ test('envío masivo: ninguna solicitud lleva datos de otro comercio ni datos int
     const propio = clientes.find((c) => c.clienteId === r.pedido.clienteId)!;
     const s = r.solicitud;
     assert.equal(s.clienteId, propio.clienteId);
-    assert.equal(s.informe.comercio, propio.nombre);
+    assert.equal(s.contenido.informe!.comercio, propio.nombre);
     assert.equal(s.destinatario, contactosReales[propio.clienteId]!.email);
-    assert.deepEqual(Object.keys(s).sort(), ['canal', 'clienteId', 'destinatario', 'informe']);
-    assert.deepEqual(Object.keys(s.informe).sort(), [...CAMPOS_DEL_INFORME_PARA_CLIENTE].sort());
+    assert.deepEqual(Object.keys(s).sort(), ['canal', 'clienteId', 'contenido', 'destinatario']);
+    assert.deepEqual(Object.keys(s.contenido), ['informe']); // la Central solo manda el informe mensual: sin aviso de cobranza
+    assert.deepEqual(Object.keys(s.contenido.informe!).sort(), [...CAMPOS_DEL_INFORME_PARA_CLIENTE].sort());
 
     const json = JSON.stringify(s);
-    const mensaje = textoParaCliente(s.informe);
+    const mensaje = textoParaCliente(s.contenido.informe!);
     for (const otro of clientes) {
       if (otro.clienteId === propio.clienteId) continue;
       assert.ok(!json.includes(otro.nombre), `${propio.nombre}: lleva el nombre de ${otro.nombre}`);
@@ -119,12 +120,12 @@ test('envío masivo: ninguna solicitud lleva datos de otro comercio ni datos int
       assert.ok(!json.includes(`"${otro.clienteId}"`), `${propio.nombre}: lleva el id de ${otro.clienteId}`);
       assert.ok(!json.includes(contactosReales[otro.clienteId]!.email) && !json.includes(contactosReales[otro.clienteId]!.whatsapp));
     }
-    assert.ok(!PALABRAS_INTERNAS.test(JSON.stringify(s.informe)), `${propio.nombre}: datos internos en el informe`);
+    assert.ok(!PALABRAS_INTERNAS.test(JSON.stringify(s.contenido.informe!)), `${propio.nombre}: datos internos en el informe`);
     assert.ok(!PALABRAS_INTERNAS.test(`${mensaje.asunto}\n${mensaje.cuerpo}`), `${propio.nombre}: datos internos en el mensaje`);
     // Los números son los de ese comercio, no los de otro.
-    const mes = propio.meses.find((m) => m.mes === s.informe.mes)!;
-    assert.equal(s.informe.ventas.total, mes.total);
-    assert.equal(s.informe.saldo, propio.estadoPrestamo.saldo);
+    const mes = propio.meses.find((m) => m.mes === s.contenido.informe!.mes)!;
+    assert.equal(s.contenido.informe!.ventas.total, mes.total);
+    assert.equal(s.contenido.informe!.saldo, propio.estadoPrestamo.saldo);
   }
 });
 
@@ -135,7 +136,7 @@ test('envío masivo: el canal de envío simulado recibe cada solicitud y respond
   for (const r of armarSolicitudesDeEnvio(clientes, pedidos, contactosReales)) {
     assert.ok(r.ok);
     assert.equal(r.solicitud.destinatario, contactosReales[r.pedido.clienteId]!.whatsapp);
-    assert.deepEqual(await enviosSimulados.enviar(r.solicitud), { estado: 'enviado_simulado', fecha: r.solicitud.informe.alCorte });
+    assert.deepEqual(await enviosSimulados.enviar(r.solicitud), { estado: 'enviado_simulado', fecha: r.solicitud.contenido.informe!.alCorte });
   }
 });
 

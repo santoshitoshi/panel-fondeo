@@ -8,6 +8,7 @@ import type { Mes } from '../core/analisis.ts';
 import type { CanalEnvio } from '../core/envios.ts';
 import type { InformeCartera, InformeCliente } from '../core/informe.ts';
 import type { ResumenCartera } from '../core/resumenCartera.ts';
+import type { AvisoDeCobranzaParaCliente } from '../core/avisoParaCliente.ts';
 import type { InformeParaCliente } from '../core/informeParaCliente.ts';
 import type { Cliente, Deposito, FechaISO, Pago, RangoFechas, TransferenciaCripto, Venta } from '../domain/types.ts';
 
@@ -53,8 +54,18 @@ export interface AnalisisProvider {
 /** A dónde se le manda el informe mensual al comercio. En la demostración son datos ficticios del mock. */
 export type Destinatario = { contacto: string; email: string; whatsapp: string };
 
-/** Lo que se le entrega a un canal de envío: solo el informe del cliente (lista blanca), nunca el informe interno. */
-export type SolicitudEnvio = { clienteId: string; canal: CanalEnvio; destinatario: string; informe: InformeParaCliente };
+/**
+ * Lo que se le entrega a un canal de envío para un CLIENTE: solo piezas de lista blanca, nunca el informe interno (D63, D87).
+ * Un mensaje del día (máximo uno por cliente y día) lleva el informe mensual, el aviso de cobranza o los dos.
+ */
+export type ContenidoParaCliente =
+  | { informe: InformeParaCliente; aviso?: AvisoDeCobranzaParaCliente }
+  | { informe?: undefined; aviso: AvisoDeCobranzaParaCliente };
+export type SolicitudEnvio = { clienteId: string; canal: CanalEnvio; destinatario: string; contenido: ContenidoParaCliente };
+
+/** Un correo interno (no sale a un cliente): el informe al prestamista o el resumen diario del analista (D87). */
+export type DestinoInterno = 'prestamista' | 'analista';
+export type SolicitudInterna = { destino: DestinoInterno; destinatario: string; asunto: string; cuerpo: string; /** Nombre del PDF adjunto, si lo lleva. */ adjunto: string | null; /** Fecha de los datos del envío. */ fecha: FechaISO };
 export type ResultadoEnvio = { estado: 'enviado_simulado'; fecha: FechaISO };
 
 // Envío del informe mensual al comercio (D63). Hoy: simulado, no sale nada de la app. Fase 2: email y WhatsApp
@@ -62,6 +73,9 @@ export type ResultadoEnvio = { estado: 'enviado_simulado'; fecha: FechaISO };
 export interface EnviosProvider {
   destinatario(clienteId: string): Promise<Destinatario | undefined>;
   enviar(solicitud: SolicitudEnvio): Promise<ResultadoEnvio>;
+  /** Correo interno del prestamista o del analista (D87). */
+  destinatarioInterno(destino: DestinoInterno): Promise<string>;
+  enviarInterno(solicitud: SolicitudInterna): Promise<ResultadoEnvio>;
 }
 
 export type Providers = {

@@ -43,7 +43,7 @@ export async function enviarInformeMensual(clienteId: string, mes: string, canal
   if (decision === 'pendiente') return { ok: true, pendiente: true };
   try {
     const r = await enviarInforme({
-      clienteId, canal: canal as CanalEnvio, informe: informeParaClienteDe(c, mes),
+      clienteId, canal: canal as CanalEnvio, contenido: { informe: informeParaClienteDe(c, mes) },
       destinatario: canal === 'email' ? contacto.email : contacto.whatsapp,
     });
     return { ok: true, fecha: r.fecha };
