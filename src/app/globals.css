@@ -654,10 +654,26 @@ li.medio-item { display: flex; flex-direction: column; gap: 6px; padding: 10px 1
 .banda-acciones .boton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 8px; font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .banda-acciones .boton:disabled { opacity: 0.55; cursor: default; }
 .banda-acciones .boton:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
-.banda-aviso { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 20px; padding: 12px 16px; border: 1px solid #c7d2fe; border-radius: 10px; background: var(--indigo-suave); color: var(--indigo-oscuro); font-size: 14px; }
-.banda-aviso svg { flex: none; margin-top: 2px; }
-.banda-aviso p { margin: 0; }
-.banda-aviso strong { font-weight: 600; }
+/* Personalizar vista (D72): botón fantasma solo-ícono bajo la banda, a la derecha; en edición, barra fija arriba del contenido. */
+.herramientas-vista { display: flex; justify-content: flex-end; margin: -8px 0 8px; }
+.boton-fantasma {
+  display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 6px;
+  background: transparent; color: var(--texto-suave); cursor: pointer;
+  transition: background-color var(--dur-press) var(--ease-out), color var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+.boton-fantasma:active:not(:disabled) { transform: scale(0.95); }
+.boton-fantasma:disabled { opacity: 0.45; cursor: default; }
+@media (hover: hover) and (pointer: fine) { .boton-fantasma:hover:not(:disabled) { background: rgba(15, 23, 42, 0.06); color: var(--texto); } }
+.barra-edicion {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 20px; padding: 12px 16px;
+  border: 1px solid #c7d2fe; border-radius: 10px; background: var(--indigo-suave); color: var(--indigo-oscuro); font-size: 14px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+.barra-edicion-texto { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.barra-edicion-texto svg { flex: none; margin-top: 2px; }
+.barra-edicion p { margin: 0; }
+.barra-edicion strong { font-weight: 600; }
+.barra-edicion-texto span { display: block; font-size: 13px; opacity: 0.85; }
+.barra-edicion-acciones { display: flex; flex: none; gap: 8px; }
 /* Pantallas angostas: las acciones bajan debajo del nombre. */
 @media (max-width: 1100px) {
   .banda-cuerpo { align-items: flex-start; }

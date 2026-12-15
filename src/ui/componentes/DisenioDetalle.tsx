@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import ReactGridLayout, { useContainerWidth, type Layout } from 'react-grid-layout';
 import type { Sector } from '../../domain/types.ts';
-import { IconoDescarga, IconoLapiz } from './Cabecera.tsx';
+import { IconoDescarga, IconoGrilla } from './Cabecera.tsx';
 import {
   anchoMinimo, COLUMNAS, compactar, conAlturas, DISENIO_PREDETERMINADO, disenioDesdeValor, filasDeAltura, IDS_TARJETAS, leerDisenio,
   moverTarjeta, redimensionarTarjeta, serializarDisenio, type Disenio,
@@ -137,29 +137,31 @@ export function DisenioDetalle({ tarjetas, sector, identidad, estado, hrefPdf, a
           <div className="banda-identidad">{identidad}</div>
           <div className="banda-acciones">
             {estado}
-            {editando ? (
-              <>
-                <button type="button" className="boton boton-primario" onClick={() => setEditando(false)}>Listo</button>
-                <button type="button" className="boton" onClick={restablecer}>Restablecer diseño</button>
-              </>
-            ) : (
-              <>
-                {accionesIA}
-                {!(cliente && !enGrilla) && <button type="button" className="boton" disabled={!enGrilla} onClick={() => setEditando(true)}><IconoLapiz />Editar diseño</button>}
-              </>
-            )}
-            <a href={hrefPdf} download className={editando ? 'boton' : 'boton boton-primario'}><IconoDescarga />Descargar PDF</a>
+            {accionesIA}
+            <a href={hrefPdf} download className="boton boton-primario"><IconoDescarga />Descargar PDF</a>
           </div>
         </div>
       </header>
-      {editando && (
-        <div className="banda-aviso" role="note">
-          <IconoLapiz />
-          <p id={ayuda}>
-            <strong>Estás editando el diseño: arrastra y cambia el ancho de las tarjetas.</strong>{' '}
-            La altura se ajusta sola al contenido. Con teclado: enfoca el asa y usa las flechas para mover, o Mayús y las flechas izquierda y derecha para cambiar el ancho.
-          </p>
+      {editando ? (
+        <div className="barra-edicion" role="region" aria-label="Edición del diseño">
+          <div className="barra-edicion-texto">
+            <IconoGrilla />
+            <p id={ayuda}>
+              <strong>Estás editando el diseño: arrastra y cambia el ancho de las tarjetas.</strong>{' '}
+              <span>La altura se ajusta sola al contenido. Con teclado: enfoca el asa y usa las flechas para mover, o Mayús y las flechas izquierda y derecha para cambiar el ancho.</span>
+            </p>
+          </div>
+          <div className="barra-edicion-acciones">
+            <button type="button" className="boton" onClick={restablecer}>Restablecer</button>
+            <button type="button" className="boton boton-primario" onClick={() => setEditando(false)}>Listo</button>
+          </div>
         </div>
+      ) : (
+        !(cliente && !enGrilla) && (
+          <div className="herramientas-vista">
+            <button type="button" className="boton-fantasma" title="Personalizar vista" aria-label="Personalizar vista" disabled={!enGrilla} onClick={() => setEditando(true)}><IconoGrilla /></button>
+          </div>
+        )
       )}
       <p className="solo-lectores" role="status" aria-live="polite">{aviso}</p>
 

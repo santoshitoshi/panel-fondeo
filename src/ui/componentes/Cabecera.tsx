@@ -8,7 +8,7 @@ import { IconoSector } from './IconoSector.tsx';
 // Piezas del encabezado de las pantallas de Sector y de Detalle (D61): migas de pan, chips y los íconos de sus botones.
 
 export const IconoCalendario = () => <Trazos><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8 3v4M16 3v4" /></Trazos>;
-export const IconoLapiz = () => <Trazos><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></Trazos>;
+export const IconoGrilla = () => <Trazos><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></Trazos>;
 export const IconoDescarga = () => <Trazos><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14" /></Trazos>;
 
 export const IconoDestello = () => <Trazos><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" /></Trazos>;

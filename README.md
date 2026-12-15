@@ -39,7 +39,7 @@ Cada comercio recibe un estado: **Riesgo**, **Atención** o **Estable**, con la 
 - `/rubro/[rubro]` redirige a su sector.
 
 ### Detalle del comercio (`/comercio/[id]`)
-- **Encabezado** con migas, chips de sector, subrubro y corte, el estado con su motivo y las acciones (Editar diseño, Informe IA, Agentes, Descargar PDF).
+- **Encabezado** con migas, chips de sector, subrubro y corte, el estado con su motivo y las acciones del comercio (Informe IA, Agentes, Descargar PDF).
 - **KPI**: ventas a 30, 7 y 90 días con su variación, ticket promedio, cobertura de la cuota y mejor y peor día.
 - **Alertas**: caída de ventas, cobertura baja, diferencias de conciliación y pagos atrasados, cada una con su evidencia en números.
 - **Renovación**: candidato a renovar, "puede aplicar, no recomendado" (con los motivos) o la fecha en que podrá; la regla es haber pagado al menos 70%.
@@ -47,7 +47,7 @@ Cada comercio recibe un estado: **Riesgo**, **Atención** o **Estable**, con la 
 - **Préstamo y pagos**: saldo, próximo pago, fecha estimada de saldo, cuotas pagadas y atrasadas, y la lista de pagos (los 5 más recientes y "Ver todos").
 - **Estimaciones**: ventas y cobertura proyectadas a 4 semanas, con banda entre la peor y la mejor semana; siempre rotuladas como estimación.
 - **Conciliación**: últimas 4 semanas cerradas, depositado contra esperado por efectivo y tarjetas; lo que todavía no venció va aparte como pendiente.
-- **Modo editor**: "Editar diseño" permite arrastrar las tarjetas y cambiar su ancho en una grilla de 12 columnas, con teclado (flechas y Mayús + flechas). El diseño se guarda en el navegador (`localStorage`) y "Restablecer diseño" vuelve al predeterminado. Bajo 720 px las tarjetas se apilan y no se ofrece editar.
+- **Modo editor**: el botón chico de ícono "Personalizar vista" (a la derecha, bajo el encabezado) permite arrastrar las tarjetas y cambiar su ancho en una grilla de 12 columnas, con teclado (flechas y Mayús + flechas). El diseño se guarda en el navegador (`localStorage`) y "Restablecer" vuelve al predeterminado. Mientras se edita, una barra fija arriba del contenido trae el aviso, "Restablecer" y "Listo". Bajo 720 px las tarjetas se apilan y no se ofrece editar.
 
 ### Informe IA
 Panel lateral con análisis de **demostración**: reglas escritas a mano, sin IA ni llamadas externas, y siempre rotulado como tal.
