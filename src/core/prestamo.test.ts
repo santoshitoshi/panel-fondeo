@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Pago, Prestamo } from '../domain/types.ts';
 import { sumarDias } from '../domain/fechas.ts';
-import { cantidadCuotas, cuotasVencidas, proximoPago, resumirPrestamo, vencimiento } from './prestamo.ts';
+import { cantidadCuotas, cobradoEnMes, cuotasVencidas, montoDeCuota, proximoPago, resumirPrestamo, vencimiento } from './prestamo.ts';
 
 // Préstamo de 11 cuotas: 10 de $1.000 y una última de $500. Vencen cada 7 días desde el 2026-11-02.
 const PRESTAMO: Prestamo = { montoOtorgado: 900_000, totalAPagar: 1_050_000, cuotaSemanal: 100_000, fechaInicio: '2026-11-02' };
@@ -104,4 +104,18 @@ test('resumirPrestamo no muta la lista de pagos', () => {
   const copia = structuredClone(pagos);
   resumirPrestamo(PRESTAMO, pagos, CORTE);
   assert.deepEqual(pagos, copia);
+});
+
+test('montoDeCuota: la cuota semanal, y la última es por el resto', () => {
+  assert.equal(montoDeCuota(PRESTAMO, 1), 100_000);
+  assert.equal(montoDeCuota(PRESTAMO, 10), 100_000);
+  assert.equal(montoDeCuota(PRESTAMO, 11), 50_000);
+  assert.equal(montoDeCuota(PRESTAMO, 12), 0); // ya no hay cuota
+  assert.throws(() => montoDeCuota(PRESTAMO, 0), RangeError);
+});
+
+test('cobradoEnMes: suma los pagos del mes del corte, hasta el corte', () => {
+  const pagos = [pago('2026-11-30', 7), pago('2026-12-01', 100_000), pago('2026-12-13', 50_000), pago('2026-12-14', 9_999), pago('2027-12-05', 5)];
+  assert.equal(cobradoEnMes(pagos, CORTE), 150_000); // noviembre, el día siguiente al corte y otro año quedan fuera
+  assert.equal(cobradoEnMes([], CORTE), 0);
 });

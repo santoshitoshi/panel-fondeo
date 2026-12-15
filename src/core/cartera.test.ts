@@ -36,7 +36,7 @@ test('filaCartera: cliente sano con ventas 30 días, variación, cobertura y est
   assert.deepEqual(fila, {
     clienteId: 'x', nombre: 'Negocio X', rubro: 'salon',
     ventas30d: 12_000, variacion30d: 1, cobertura: 3, estado: 'ok', alertas: [],
-    montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null, // este préstamo de prueba no tiene cuotas: total a pagar 0
+    montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null, cobradoMes: 0, cuotasAtrasadas: 0, montoProximoPago: 0, // este préstamo de prueba no tiene cuotas: total a pagar 0
   });
 });
 
@@ -51,7 +51,7 @@ test('filaCartera: cobertura bajo 3x es Atención y bajo 1,5x es Riesgo', () => 
 });
 
 const fila = (clienteId: string, estado: Estado, cobertura: number): FilaCartera => ({
-  clienteId, nombre: clienteId, rubro: 'salon', ventas30d: 0, variacion30d: null, cobertura, estado, alertas: [], montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null,
+  clienteId, nombre: clienteId, rubro: 'salon', ventas30d: 0, variacion30d: null, cobertura, estado, alertas: [], montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null, cobradoMes: 0, cuotasAtrasadas: 0, montoProximoPago: 0,
 });
 
 test('ordenarCartera: riesgo, atención, ok; dentro de cada grupo por cobertura ascendente, desempate por id', () => {
@@ -105,4 +105,23 @@ test('filaCartera: saldo, % pagado y candidato a renovar salen del préstamo y l
   assert.equal(poco.saldo, 15_000);
   assert.equal(poco.fraccionPagada, 0.25);
   assert.equal(poco.candidatoRenovar, false);
+});
+
+test('filaCartera: cobrado del mes, cuotas atrasadas y monto de la próxima cuota (Inicio)', () => {
+  const base = datos([v(hace(1), 12_000)], 1000);
+  // Inicio 2026-11-02, 6 cuotas de 1.000 y una última de 500; vencen los lunes. Al 12-13 vencieron 6 (11-09 ... 12-14 no: 5).
+  const prestamo = { montoOtorgado: 6_000, totalAPagar: 6_500, cuotaSemanal: 1000, fechaInicio: '2026-11-02' };
+  const pagos = [
+    { id: 'a', clienteId: 'x', fecha: '2026-11-09', monto: 1000 }, { id: 'b', clienteId: 'x', fecha: '2026-11-16', monto: 1000 },
+    { id: 'c', clienteId: 'x', fecha: '2026-12-03', monto: 1000 }, { id: 'd', clienteId: 'x', fecha: '2026-12-10', monto: 1000 },
+  ];
+  const f = filaCartera({ ...base, cliente: { ...base.cliente, prestamo }, pagos });
+  assert.equal(f.cobradoMes, 2000); // solo los de diciembre
+  assert.equal(f.cuotasAtrasadas, 1); // 5 vencidas, 4 pagadas
+  assert.equal(f.proximoPago, '2026-12-14');
+  assert.equal(f.montoProximoPago, 1000);
+  // Inicio 2026-10-26: la cuota 7 (la última, por 500) vence el 2026-12-14.
+  const ultima = filaCartera({ ...base, cliente: { ...base.cliente, prestamo: { ...prestamo, fechaInicio: '2026-10-26' } }, pagos: [] });
+  assert.equal(ultima.proximoPago, '2026-12-14');
+  assert.equal(ultima.montoProximoPago, 500);
 });

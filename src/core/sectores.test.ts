@@ -9,7 +9,7 @@ import {
 } from './sectores.ts';
 
 const fila = (clienteId: string, nombre: string, rubro: Rubro, estado: Estado, cobertura: number): FilaCartera => ({
-  clienteId, nombre, rubro, ventas30d: 0, variacion30d: null, cobertura, estado, alertas: [], montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null,
+  clienteId, nombre, rubro, ventas30d: 0, variacion30d: null, cobertura, estado, alertas: [], montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null, cobradoMes: 0, cuotasAtrasadas: 0, montoProximoPago: 0,
 });
 
 test('mapa subrubro → sector: ganadería agropecuario, restaurante gastronomía, lavadero y salón servicios', () => {
@@ -46,8 +46,8 @@ test('resumirSectores: un resumen por sector con comercios, en orden alfabético
     fila('d', 'D', 'salon', 'atencion', 2), fila('e', 'E', 'lavadero', 'ok', 9),
   ];
   assert.deepEqual(resumirSectores(filas), [
-    { sector: 'agropecuario', comercios: 1, riesgo: 0, atencion: 1, ok: 0 },
-    { sector: 'servicios', comercios: 4, riesgo: 1, atencion: 1, ok: 2 },
+    { sector: 'agropecuario', comercios: 1, riesgo: 0, atencion: 1, ok: 0, montoPrestado: 0, saldoPorCobrar: 0, candidatos: 0 },
+    { sector: 'servicios', comercios: 4, riesgo: 1, atencion: 1, ok: 2, montoPrestado: 0, saldoPorCobrar: 0, candidatos: 0 },
   ]);
   assert.deepEqual(resumirSectores([]), []);
 });
@@ -73,4 +73,17 @@ test('kpisDeSector: comercios, prestado, saldo, riesgo y candidatos a renovar de
   ];
   assert.deepEqual(kpisDeSector(filas, 'servicios'), { comercios: 3, montoPrestado: 3_500_00, saldoPorCobrar: 900_00, enRiesgo: 1, candidatos: 1 });
   assert.deepEqual(kpisDeSector(filas, 'agropecuario'), { comercios: 0, montoPrestado: 0, saldoPorCobrar: 0, enRiesgo: 0, candidatos: 0 });
+});
+
+test('resumirSectores: monto prestado, saldo por cobrar y candidatos a renovar del sector (Inicio)', () => {
+  const con = (f: FilaCartera, extra: Partial<FilaCartera>): FilaCartera => ({ ...f, ...extra });
+  const filas = [
+    con(fila('1', 'Salón', 'salon', 'riesgo', 1), { montoPrestamo: 1_000_00, saldo: 400_00 }),
+    con(fila('2', 'Lavadero', 'lavadero', 'ok', 5), { montoPrestamo: 2_000_00, saldo: 500_00, candidatoRenovar: true }),
+    con(fila('4', 'Fonda', 'restaurante', 'ok', 1), { montoPrestamo: 700_00, saldo: 100_00, candidatoRenovar: true }),
+  ];
+  const r = resumirSectores(filas);
+  assert.deepEqual(r.map((s) => [s.sector, s.montoPrestado, s.saldoPorCobrar, s.candidatos]), [
+    ['gastronomia', 700_00, 100_00, 1], ['servicios', 3_000_00, 900_00, 1],
+  ]);
 });

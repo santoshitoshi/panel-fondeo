@@ -25,16 +25,22 @@ export function subrubroDesdeTexto(texto: string | null | undefined, sector: Sec
   return subrubrosDeSector(sector).find((r) => r === texto) ?? null;
 }
 
-export type ResumenSector = { sector: Sector; comercios: number; riesgo: number; atencion: number; ok: number };
+export type ResumenSector = {
+  sector: Sector; comercios: number; riesgo: number; atencion: number; ok: number;
+  montoPrestado: Centavos; saldoPorCobrar: Centavos; candidatos: number;
+};
 
 /** Un resumen por cada sector que tiene comercios, ordenados alfabéticamente por su nombre. */
 export function resumirSectores(filas: readonly FilaCartera[]): ResumenSector[] {
   const porSector = new Map<Sector, ResumenSector>();
   for (const fila of filas) {
     const sector = sectorDeRubro(fila.rubro);
-    const resumen = porSector.get(sector) ?? { sector, comercios: 0, riesgo: 0, atencion: 0, ok: 0 };
+    const resumen = porSector.get(sector) ?? { sector, comercios: 0, riesgo: 0, atencion: 0, ok: 0, montoPrestado: 0, saldoPorCobrar: 0, candidatos: 0 };
     resumen.comercios++;
     resumen[fila.estado]++;
+    resumen.montoPrestado += fila.montoPrestamo;
+    resumen.saldoPorCobrar += fila.saldo;
+    if (fila.candidatoRenovar) resumen.candidatos++;
     porSector.set(sector, resumen);
   }
   return [...porSector.values()].sort((a, b) => etiquetaSector(a.sector).localeCompare(etiquetaSector(b.sector), 'es'));

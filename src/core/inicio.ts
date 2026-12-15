@@ -1,0 +1,55 @@
+// Tablero de Inicio: KPI de la cartera y las tres listas (requieren atención, candidatos, próximos pagos). Funciones puras.
+
+import type { Centavos, FechaISO, Sector } from '../domain/types.ts';
+import { sumarDias } from '../domain/fechas.ts';
+import type { Alerta } from './alertas.ts';
+import { ordenarCartera, type FilaCartera } from './cartera.ts';
+import { sectorDeRubro } from './sectores.ts';
+
+export type KpisCartera = { montoPrestado: Centavos; saldoPorCobrar: Centavos; cobradoMes: Centavos; cuotasAtrasadas: number; candidatos: number };
+
+export function kpisDeCartera(filas: readonly FilaCartera[]): KpisCartera {
+  const kpis: KpisCartera = { montoPrestado: 0, saldoPorCobrar: 0, cobradoMes: 0, cuotasAtrasadas: 0, candidatos: 0 };
+  for (const f of filas) {
+    kpis.montoPrestado += f.montoPrestamo;
+    kpis.saldoPorCobrar += f.saldo;
+    kpis.cobradoMes += f.cobradoMes;
+    kpis.cuotasAtrasadas += f.cuotasAtrasadas;
+    if (f.candidatoRenovar) kpis.candidatos++;
+  }
+  return kpis;
+}
+
+export type ComercioEnRiesgo = { clienteId: string; nombre: string; sector: Sector; motivos: Alerta['tipo'][] };
+
+/** Los comercios en Riesgo, peor primero (D12). El motivo son sus alertas de Riesgo, no las de Atención. */
+export function requierenAtencion(filas: readonly FilaCartera[]): ComercioEnRiesgo[] {
+  return ordenarCartera(filas.filter((f) => f.estado === 'riesgo')).map((f) => ({
+    clienteId: f.clienteId,
+    nombre: f.nombre,
+    sector: sectorDeRubro(f.rubro),
+    motivos: f.alertas.filter((a) => a.severidad === 'riesgo').map((a) => a.tipo),
+  }));
+}
+
+export type Candidato = { clienteId: string; nombre: string; fraccionPagada: number };
+
+/** Los candidatos a renovar (D31), el que más pagó primero; desempate por nombre. */
+export function candidatosRenovar(filas: readonly FilaCartera[]): Candidato[] {
+  return filas
+    .filter((f) => f.candidatoRenovar)
+    .map((f) => ({ clienteId: f.clienteId, nombre: f.nombre, fraccionPagada: f.fraccionPagada }))
+    .sort((a, b) => b.fraccionPagada - a.fraccionPagada || a.nombre.localeCompare(b.nombre, 'es'));
+}
+
+export type PagoProximo = { clienteId: string; nombre: string; fecha: FechaISO; monto: Centavos; cuotasAtrasadas: number };
+
+/** Cuotas que vencen después del corte y hasta `dias` días más (el último día cuenta), la más cercana primero. */
+export function proximosPagos(filas: readonly FilaCartera[], corte: FechaISO, dias = 7): PagoProximo[] {
+  const limite = sumarDias(corte, dias);
+  return filas
+    .flatMap((f) => (f.proximoPago !== null && f.proximoPago > corte && f.proximoPago <= limite
+      ? [{ clienteId: f.clienteId, nombre: f.nombre, fecha: f.proximoPago, monto: f.montoProximoPago, cuotasAtrasadas: f.cuotasAtrasadas }]
+      : []))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.nombre.localeCompare(b.nombre, 'es'));
+}

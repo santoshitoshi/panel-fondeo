@@ -11,7 +11,7 @@ import {
 import { comerciosDeSector, resumirSectores } from './sectores.ts';
 
 const fila = (clienteId: string, nombre: string, rubro: Rubro, estado: Estado, cobertura: number): FilaCartera => ({
-  clienteId, nombre, rubro, ventas30d: 0, variacion30d: null, cobertura, estado, alertas: [], montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null,
+  clienteId, nombre, rubro, ventas30d: 0, variacion30d: null, cobertura, estado, alertas: [], montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null, cobradoMes: 0, cuotasAtrasadas: 0, montoProximoPago: 0,
 });
 
 test('RUBROS y esRubro: validan el rubro que llega por la URL', () => {
@@ -75,10 +75,11 @@ async function carteraMock(): Promise<FilaCartera[]> {
 }
 
 test('mock D28: tres sectores en orden alfabético con los conteos de los casos diseñados', async () => {
-  assert.deepEqual(resumirSectores(await carteraMock()), [
-    { sector: 'agropecuario', comercios: 4, riesgo: 1, atencion: 1, ok: 2 },
-    { sector: 'gastronomia', comercios: 4, riesgo: 2, atencion: 0, ok: 2 },
-    { sector: 'servicios', comercios: 8, riesgo: 2, atencion: 2, ok: 4 },
+  const conteos = resumirSectores(await carteraMock()).map(({ sector, comercios, riesgo, atencion, ok, candidatos }) => ({ sector, comercios, riesgo, atencion, ok, candidatos }));
+  assert.deepEqual(conteos, [
+    { sector: 'agropecuario', comercios: 4, riesgo: 1, atencion: 1, ok: 2, candidatos: 1 },
+    { sector: 'gastronomia', comercios: 4, riesgo: 2, atencion: 0, ok: 2, candidatos: 1 },
+    { sector: 'servicios', comercios: 8, riesgo: 2, atencion: 2, ok: 4, candidatos: 1 },
   ]);
 });
 

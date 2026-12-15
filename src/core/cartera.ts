@@ -4,7 +4,7 @@ import type { Centavos, FechaISO, Rubro } from '../domain/types.ts';
 import { evaluarAlertas, type Alerta, type Estado } from './alertas.ts';
 import type { DatosCliente } from './datos.ts';
 import { coberturaCuota, variacionVentas, ventasPorPeriodo } from './metricas.ts';
-import { proximoPago, resumirPrestamo } from './prestamo.ts';
+import { cobradoEnMes, cuotasVencidas, montoDeCuota, proximoPago, resumirPrestamo } from './prestamo.ts';
 import { evaluarRenovacion } from './renovacion.ts';
 
 export type FilaCartera = {
@@ -27,6 +27,11 @@ export type FilaCartera = {
   candidatoRenovar: boolean;
   /** Primer vencimiento posterior al corte; null si ya no quedan cuotas (D29). */
   proximoPago: FechaISO | null;
+  /** Monto de esa cuota (la última es por el resto); 0 si no quedan cuotas. */
+  montoProximoPago: Centavos;
+  /** Lo cobrado en el mes del corte, hasta el corte. */
+  cobradoMes: Centavos;
+  cuotasAtrasadas: number;
 };
 
 const GRAVEDAD: Record<Estado, number> = { ok: 0, atencion: 1, riesgo: 2 };
@@ -54,6 +59,9 @@ export function filaCartera({ cliente, ventas, depositos, pagos, rango }: DatosC
     fraccionPagada: renovacion.fraccionPagada,
     candidatoRenovar: renovacion.candidato,
     proximoPago: proximoPago(cliente.prestamo, rango.hasta),
+    montoProximoPago: montoDeCuota(cliente.prestamo, cuotasVencidas(cliente.prestamo, rango.hasta) + 1),
+    cobradoMes: cobradoEnMes(pagos, rango.hasta),
+    cuotasAtrasadas: prestamo.cuotasAtrasadas,
   };
 }
 

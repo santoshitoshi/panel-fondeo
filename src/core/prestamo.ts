@@ -91,3 +91,15 @@ export function resumirPrestamo(prestamo: Prestamo, pagos: readonly Pago[], cort
     fechaSaldo,
   };
 }
+
+/** Monto de la cuota n (desde 1): la cuota semanal, y la última es por el resto. 0 si ya no hay cuota. */
+export function montoDeCuota(prestamo: Prestamo, n: number): Centavos {
+  if (!Number.isInteger(n) || n < 1) throw new RangeError(`la cuota debe ser un entero desde 1: ${n}`);
+  return Math.max(0, Math.min(prestamo.cuotaSemanal, prestamo.totalAPagar - prestamo.cuotaSemanal * (n - 1)));
+}
+
+/** Lo cobrado en el mes calendario del corte, hasta el corte (los pagos posteriores no cuentan). */
+export function cobradoEnMes(pagos: readonly Pago[], corte: FechaISO): Centavos {
+  const mes = corte.slice(0, 7);
+  return pagos.filter((p) => p.fecha <= corte && p.fecha.startsWith(mes)).reduce((suma, p) => suma + p.monto, 0);
+}
