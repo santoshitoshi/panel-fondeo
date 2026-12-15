@@ -6,6 +6,7 @@ import type { Centavos, FechaISO, MedioPago, Pago, Prestamo, Rubro } from '../do
 import type { Alerta, Estado } from './alertas.ts';
 import { evaluarAlertas } from './alertas.ts';
 import { construirCartera, estadoDe, type FilaCartera } from './cartera.ts';
+import { cobranzaSemanal, comparacionMensual, type ComparacionMensual, type SemanaCobranza } from './cobranza.ts';
 import { conciliar, type Conciliacion } from './conciliacion.ts';
 import type { DatosCliente } from './datos.ts';
 import {
@@ -62,6 +63,8 @@ export type InformeCartera = {
   cartera: FilaCartera[];
   /** Un informe por cliente, en el mismo orden que la cartera. */
   clientes: InformeCliente[];
+  /** Cobranza de la cartera para Inicio: las últimas 8 semanas y la comparación con el mes anterior. */
+  cobranza: { semanas: SemanaCobranza[]; mensual: ComparacionMensual };
 };
 
 export function informeCliente(datos: DatosCliente): InformeCliente {
@@ -111,5 +114,6 @@ export function informeCartera(clientes: readonly DatosCliente[], fechaCorte: Fe
     fechaCorte,
     cartera,
     clientes: cartera.map((fila) => informeCliente(porId.get(fila.clienteId)!)),
+    cobranza: { semanas: cobranzaSemanal(clientes, fechaCorte), mensual: comparacionMensual(clientes, fechaCorte) },
   };
 }

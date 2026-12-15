@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { maximoDelEje, promedioMovil, totalesPorCanal } from './grafico.ts';
+import { maximoDelEje, promedioMovil, puntosTendencia, totalesPorCanal } from './grafico.ts';
 
 test('maximoDelEje: el tope es un valor lindo que no queda por debajo del máximo', () => {
   assert.equal(maximoDelEje(0), 100);
@@ -79,4 +79,11 @@ test('segmentosDona: lo que pasa de la mitad usa el arco grande, el cero se omit
   assert.equal(entero[0]!.d, 'M50,10A40,40 0 1 1 50,90A40,40 0 1 1 50,10ZM50,30A20,20 0 1 0 50,70A20,20 0 1 0 50,30Z');
   assert.deepEqual(segmentosDona([0, 0], 50, 50, 40, 20), []);
   assert.deepEqual(segmentosDona([], 50, 50, 40, 20), []);
+});
+
+test('puntosTendencia: reparte los valores a lo ancho y escala la altura entre su mínimo y su máximo', () => {
+  assert.deepEqual(puntosTendencia([10, 30, 20], 100, 20), [{ x: 0, y: 20 }, { x: 50, y: 0 }, { x: 100, y: 10 }]);
+  assert.deepEqual(puntosTendencia([5, 5, 5], 100, 20), [{ x: 0, y: 10 }, { x: 50, y: 10 }, { x: 100, y: 10 }]); // sin variación, línea al medio
+  assert.deepEqual(puntosTendencia([7], 100, 20), [{ x: 50, y: 10 }]);
+  assert.deepEqual(puntosTendencia([], 100, 20), []);
 });

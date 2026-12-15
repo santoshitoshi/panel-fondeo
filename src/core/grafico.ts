@@ -86,3 +86,13 @@ export function segmentosDona(valores: readonly number[], cx: number, cy: number
   });
   return segmentos;
 }
+
+/** Puntos de una mini línea de tendencia: x reparte los valores a lo ancho; y va de 0 (el máximo) a `alto` (el mínimo). Sin variación, al medio. */
+export function puntosTendencia(valores: readonly number[], ancho: number, alto: number): Punto[] {
+  const minimo = Math.min(...valores);
+  const rango = Math.max(...valores) - minimo;
+  return valores.map((v, i) => ({
+    x: valores.length === 1 ? ancho / 2 : (ancho * i) / (valores.length - 1),
+    y: rango === 0 ? alto / 2 : alto * (1 - (v - minimo) / rango),
+  }));
+}
