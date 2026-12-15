@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CONFIG_PREDETERMINADA, agregarPendiente, aprobar, leerGuardado, puedeSimular, type Guardado } from './envios.ts';
+import { CONFIG_PREDETERMINADA, agregarPendiente, aprobar, descartarPendiente, leerGuardado, puedeSimular, type Guardado } from './envios.ts';
 
 const vacio: Guardado = { config: CONFIG_PREDETERMINADA, historial: [] };
 
@@ -60,4 +60,12 @@ test('puedeSimular: una sola entrada por mes y canal', () => {
   assert.equal(puedeSimular(g, '2026-11', 'email'), false);
   assert.equal(puedeSimular(g, '2026-11', 'whatsapp'), true);
   assert.equal(puedeSimular(g, '2026-10', 'email'), true);
+});
+
+test('descartarPendiente: quita solo una entrada pendiente (rechazar en la bandeja); lo enviado no se toca', () => {
+  const p = agregarPendiente(vacio, { mes: '2026-11', canal: 'email', destinatario: 'a@b.example', fecha: '2026-12-13' }, '2026-11-email');
+  assert.equal(descartarPendiente(p, '2026-11-email').historial.length, 0);
+  assert.equal(descartarPendiente(p, 'otro'), p);
+  const enviado = aprobar(p, '2026-11-email', '2026-12-14');
+  assert.equal(descartarPendiente(enviado, '2026-11-email'), enviado);
 });

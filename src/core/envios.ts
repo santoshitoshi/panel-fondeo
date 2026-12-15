@@ -102,3 +102,9 @@ export function aprobar(g: Guardado, id: string, fecha: FechaISO): Guardado {
   if (!g.historial.some((e) => e.id === id && e.estado === 'pendiente_aprobacion')) return g;
   return { ...g, historial: g.historial.map((e) => (e.id === id ? { ...e, estado: 'enviado_simulado', fecha } : e)) };
 }
+
+/** Rechazar en la bandeja: quita una entrada pendiente. Lo ya enviado o una entrada que no existe no cambia nada. */
+export function descartarPendiente(g: Guardado, id: string): Guardado {
+  if (!g.historial.some((e) => e.id === id && e.estado === 'pendiente_aprobacion')) return g;
+  return { ...g, historial: g.historial.filter((e) => e.id !== id) };
+}
