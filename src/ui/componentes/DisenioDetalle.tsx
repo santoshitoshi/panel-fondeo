@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import ReactGridLayout, { useContainerWidth, type Layout } from 'react-grid-layout';
 import type { Sector } from '../../domain/types.ts';
-import { IconoDescarga, IconoGrilla } from './Cabecera.tsx';
+import { IconoDescarga, IconoGrilla, IconoParlante, IconoParlanteSilencio } from './Cabecera.tsx';
 import {
   anchoMinimo, COLUMNAS, compactar, conAlturas, DISENIO_PREDETERMINADO, disenioDesdeValor, filasDeAltura, IDS_TARJETAS, leerDisenio,
   moverTarjeta, redimensionarTarjeta, serializarDisenio, type Disenio,
 } from '../../core/disenio.ts';
+import { CLAVE_SONIDO, serializarSonidoActivo, sonidoActivoDesdeGuardado } from '../../core/sonido.ts';
+import { reproducirPop } from '../sonido/pop.ts';
 
 const CLAVE = 'panel-fondeo:disenio-detalle:v2';
 /** Clave del formato anterior (filas de alto fijo): se borra al cargar. */
@@ -81,12 +83,21 @@ export function DisenioDetalle({ tarjetas, sector, identidad, estado, hrefPdf, a
   const [editando, setEditando] = useState(false);
   const [cliente, setCliente] = useState(false);
   const [aviso, setAviso] = useState('');
+  const [sonido, setSonido] = useState(true);
+  const sonidoRef = useRef(true); // los callbacks de la grilla leen el valor vigente sin recrearse
   const { width, containerRef } = useContainerWidth();
   const ayuda = useId();
 
   // El servidor y el primer render apilan las tarjetas con su altura natural; el guardado y la grilla entran ya en el cliente.
   useEffect(() => {
     setDisenio(leerGuardado());
+    try {
+      const activo = sonidoActivoDesdeGuardado(window.localStorage.getItem(CLAVE_SONIDO));
+      sonidoRef.current = activo;
+      setSonido(activo);
+    } catch {
+      // Sin almacenamiento: queda el valor por defecto (activado).
+    }
     setCliente(true);
   }, []);
 
@@ -104,10 +115,38 @@ export function DisenioDetalle({ tarjetas, sector, identidad, estado, hrefPdf, a
   }, []);
 
   // Solo se guarda lo que hace el usuario (al soltar), no los reacomodos por medir o restablecer.
+  const sonar = useCallback((tipo: Parameters<typeof reproducirPop>[0]) => {
+    if (sonidoRef.current) reproducirPop(tipo);
+  }, []);
+
+  const alternarSonido = () => {
+    const activo = !sonidoRef.current;
+    sonidoRef.current = activo;
+    setSonido(activo);
+    try {
+      window.localStorage.setItem(CLAVE_SONIDO, serializarSonidoActivo(activo));
+    } catch {
+      // La preferencia vale en esta visita aunque no se pueda guardar.
+    }
+    if (activo) reproducirPop('corto'); // confirma que volvió el sonido; y crea el AudioContext con este gesto
+  };
+
+  const entrarEnEdicion = () => {
+    setEditando(true);
+    sonar('subida');
+  };
+
+  const salirDeEdicion = () => {
+    setEditando(false);
+    sonar('bajada');
+  };
+
+  // Solo se guarda lo que hace el usuario (al soltar), no los reacomodos por medir o restablecer. El pop suena al soltar, nunca durante el arrastre.
   const alSoltar = useCallback((layout: Layout) => {
+    sonar('corto');
     const nuevo = disenioDesdeValor(layout.map(({ i, x, y, w, h }) => ({ id: i, x, y, w, h })));
     if (nuevo !== null && serializarDisenio(nuevo) !== serializarDisenio(disenio)) cambiar(nuevo);
-  }, [disenio, cambiar]);
+  }, [disenio, cambiar, sonar]);
 
   const alTeclear = (id: string, titulo: string) => (e: KeyboardEvent<HTMLButtonElement>) => {
     const flecha = FLECHAS[e.key];
@@ -117,6 +156,7 @@ export function DisenioDetalle({ tarjetas, sector, identidad, estado, hrefPdf, a
     const nuevo = e.shiftKey ? redimensionarTarjeta(efectivo, id, flecha[0]) : moverTarjeta(efectivo, id, flecha[0], flecha[1]);
     if (serializarDisenio(nuevo) === serializarDisenio(efectivo)) return;
     cambiar(nuevo);
+    sonar('corto'); // si llegan teclazos seguidos, pop.ts deja pasar uno cada 150 ms
     const t = compactar(nuevo).find((x) => x.id === id)!;
     setAviso(`${titulo}: columna ${t.x + 1}, ${t.w} de ${COLUMNAS} columnas de ancho.`);
   };
@@ -152,14 +192,15 @@ export function DisenioDetalle({ tarjetas, sector, identidad, estado, hrefPdf, a
             </p>
           </div>
           <div className="barra-edicion-acciones">
+            <button type="button" className="boton-fantasma" title="Silenciar sonidos" aria-label="Silenciar sonidos" aria-pressed={!sonido} onClick={alternarSonido}>{sonido ? <IconoParlante /> : <IconoParlanteSilencio />}</button>
             <button type="button" className="boton" onClick={restablecer}>Restablecer</button>
-            <button type="button" className="boton boton-primario" onClick={() => setEditando(false)}>Listo</button>
+            <button type="button" className="boton boton-primario" onClick={salirDeEdicion}>Listo</button>
           </div>
         </div>
       ) : (
         !(cliente && !enGrilla) && (
           <div className="herramientas-vista">
-            <button type="button" className="boton-fantasma" title="Personalizar vista" aria-label="Personalizar vista" disabled={!enGrilla} onClick={() => setEditando(true)}><IconoGrilla /></button>
+            <button type="button" className="boton-fantasma" title="Personalizar vista" aria-label="Personalizar vista" disabled={!enGrilla} onClick={entrarEnEdicion}><IconoGrilla /></button>
           </div>
         )
       )}

@@ -673,7 +673,8 @@ li.medio-item { display: flex; flex-direction: column; gap: 6px; padding: 10px 1
 .barra-edicion p { margin: 0; }
 .barra-edicion strong { font-weight: 600; }
 .barra-edicion-texto span { display: block; font-size: 13px; opacity: 0.85; }
-.barra-edicion-acciones { display: flex; flex: none; gap: 8px; }
+.barra-edicion-acciones { display: flex; flex: none; align-items: center; gap: 8px; }
+.barra-edicion .boton-fantasma[aria-pressed='true'] { color: var(--indigo-oscuro); background: rgba(79, 70, 229, 0.14); }
 /* Pantallas angostas: las acciones bajan debajo del nombre. */
 @media (max-width: 1100px) {
   .banda-cuerpo { align-items: flex-start; }

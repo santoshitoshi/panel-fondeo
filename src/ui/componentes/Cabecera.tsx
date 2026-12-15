@@ -9,6 +9,8 @@ import { IconoSector } from './IconoSector.tsx';
 
 export const IconoCalendario = () => <Trazos><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8 3v4M16 3v4" /></Trazos>;
 export const IconoGrilla = () => <Trazos><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></Trazos>;
+export const IconoParlante = () => <Trazos><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" /><path d="M15.5 9.5a3.5 3.5 0 010 5M18 7a7 7 0 010 10" /></Trazos>;
+export const IconoParlanteSilencio = () => <Trazos><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" /><path d="M16 9.5l5 5M21 9.5l-5 5" /></Trazos>;
 export const IconoDescarga = () => <Trazos><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14" /></Trazos>;
 
 export const IconoDestello = () => <Trazos><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" /></Trazos>;
