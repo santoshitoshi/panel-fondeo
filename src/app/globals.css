@@ -163,7 +163,7 @@ li.tarjeta:has(.enlace-tarjeta):hover { border-color: var(--texto-suave); }
 .tarjeta-rubro:active { transform: scale(0.98); }
 @media (hover: hover) and (pointer: fine) { .tarjeta-rubro:hover { border-color: #a9a9a1; background: #fcfcfb; } }
 .rubro-cabeza { display: flex; align-items: center; gap: 14px; }
-.rubro-icono { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--indigo-suave); color: var(--indigo); }
+.rubro-icono { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--tono-suave, var(--indigo-suave)); color: var(--tono, var(--indigo)); }
 .rubro-nombre { display: block; font-size: 17px; font-weight: 600; line-height: 1.2; }
 .rubro-sub { display: block; color: var(--texto-suave); font-size: 13px; }
 .barra-estados { display: flex; gap: 3px; height: 8px; }
@@ -262,7 +262,7 @@ li.medio-item { display: flex; flex-direction: column; gap: 6px; padding: 10px 1
 .destacado + .progreso { margin-top: 14px; }
 
 /* ---------- Tarjetas de Alertas y Renovación (D48) ---------- */
-.dos-columnas-ancha { align-items: stretch; }
+.dos-columnas-ancha { align-items: start; }
 .tarjeta-estado { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 18px 20px 18px 24px; overflow: hidden; }
 .tarjeta-estado::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--franja); }
 .tarjeta-estado h2 { margin: 0; }
@@ -293,10 +293,41 @@ li.medio-item { display: flex; flex-direction: column; gap: 6px; padding: 10px 1
 .progreso-umbral .progreso-barra { background: rgba(0, 0, 0, 0.1); }
 .marca-umbral { position: absolute; top: 14px; bottom: -3px; width: 3px; margin-left: -1.5px; background: var(--texto); border-radius: 2px; box-shadow: 0 0 0 1.5px #fff; }
 .marca-umbral b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 1px; font-size: 11px; line-height: 14px; color: var(--texto); white-space: nowrap; }
-.casillas { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; }
+.casillas { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .casillas > div { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; background: rgba(255, 255, 255, 0.75); border-radius: 10px; }
 .casillas dt { color: var(--texto-suave); font-size: 12px; }
 .casillas dd { margin: 0; font-size: 16px; font-weight: 700; }
 .casillas dd small { display: block; color: var(--texto-suave); font-size: 12px; font-weight: 400; }
 .casillas .casilla-ancha { grid-column: 1 / -1; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---------- Colores por rubro (D49): ícono y fondo del mismo tono ---------- */
+.rubro-inicio { --tono: #4338ca; --tono-suave: #eceafb; }
+.rubro-ganaderia { --tono: #65a30d; --tono-suave: #ecf5dc; }
+.rubro-lavadero { --tono: #2563eb; --tono-suave: #e3ecfd; }
+.rubro-restaurante { --tono: #ea580c; --tono-suave: #fde9dc; }
+.rubro-salon { --tono: #7c3aed; --tono-suave: #ede6fd; }
+.icono-nav { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--tono-suave); color: var(--tono); }
+
+/* ---------- Selector de período (D49) ---------- */
+.barra-periodo { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; color: var(--texto-suave); font-size: 13px; font-weight: 600; }
+.segmentos { display: inline-flex; padding: 3px; gap: 2px; background: #e2e2dc; border-radius: 10px; }
+.segmento-boton { padding: 5px 14px; border-radius: 8px; color: var(--texto-suave); font-size: 13px; font-weight: 600; transition: background-color var(--dur-press) var(--ease-out), color var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+.segmento-boton:active { transform: scale(0.97); }
+.segmento-boton[aria-current='true'] { background: var(--superficie); color: var(--indigo-oscuro); box-shadow: 0 1px 3px rgba(16, 24, 40, 0.18); }
+.segmento-boton:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .segmento-boton:not([aria-current='true']):hover { color: var(--texto); } }
+
+/* ---------- Préstamo (D49) ---------- */
+.cabeza-prestamo { display: flex; align-items: center; gap: 10px; }
+.casillas-prestamo { margin: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.casillas-prestamo.destacadas { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 10px; }
+.progreso + .casillas-prestamo { margin-top: 16px; }
+.casilla-prestamo { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 2px; align-items: center; padding: 12px 14px; background: #f3f3ef; border-radius: 10px; }
+.casilla-prestamo dt { color: var(--texto-suave); font-size: 12px; font-weight: 600; }
+.casilla-prestamo dd { grid-column: 2; margin: 0; font-size: 16px; font-weight: 700; }
+.casilla-prestamo dd small { display: block; color: var(--texto-suave); font-size: 12px; font-weight: 400; }
+.casilla-icono { grid-row: 1 / span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--indigo-suave); color: var(--indigo-oscuro); }
+.casilla-grande { padding: 16px 18px; background: var(--indigo-suave); }
+.casilla-grande dd { font-size: 26px; line-height: 1.15; letter-spacing: -0.01em; }
+.casilla-grande .casilla-icono { width: 40px; height: 40px; background: #fff; }

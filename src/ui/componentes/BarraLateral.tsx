@@ -9,15 +9,15 @@ export function BarraLateral({ rubros }: { rubros: ResumenRubro[] }) {
     <nav className="barra-lateral" aria-label="Principal">
       <p className="marca">Panel de Fondeo</p>
       <ItemNav href="/">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <span className="icono-nav rubro-inicio"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M4 10.5L12 4l8 6.5V20H4z" /><path d="M10 20v-5h4v5" />
-        </svg>
+        </svg></span>
         Inicio
       </ItemNav>
       <p className="nav-titulo">Rubros</p>
       {rubros.map((r) => (
         <ItemNav key={r.rubro} href={`/rubro/${r.rubro}`}>
-          <IconoRubro rubro={r.rubro} />
+          <span className={`icono-nav rubro-${r.rubro}`}><IconoRubro rubro={r.rubro} tamano={18} /></span>
           <span className="item-texto">{etiquetaRubro(r.rubro)}</span>
           {r.riesgo > 0 && (
             <span className="item-riesgo" title={`${r.riesgo} en Riesgo`}>

@@ -6,8 +6,8 @@ import type { InformeCliente } from '../../core/informe.ts';
 import type { Comparacion } from '../../core/conciliacion.ts';
 import type { Estado } from '../../core/alertas.ts';
 import {
-  etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, explicarAlerta, filasConciliacion, formatearCentavos, formatearCobertura, formatearFechaLarga,
-  formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia,
+  estadoCuotas, etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, explicarAlerta, filasConciliacion, formatearCentavos, formatearCobertura, formatearFechaLarga,
+  formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia, textoCuotas,
 } from '../../core/formato.ts';
 import { maximoDelEje, promedioMovil, totalesPorCanal } from '../../core/grafico.ts';
 import { semanaMarcada } from '../../core/conciliacion.ts';
@@ -296,18 +296,35 @@ function medios(doc: Doc, c: InformeCliente): void {
 
 function prestamo(doc: Doc, c: InformeCliente): void {
   const p = c.estadoPrestamo;
-  asegurar(doc, 150); // el préstamo no se parte entre páginas
+  asegurar(doc, 210); // el préstamo no se parte entre páginas
   titulo(doc, 'Préstamo');
+  // Chip de cuotas y avance: "13 de 35 cuotas" sobre la barra de progreso (D49).
+  const cuotas = estadoCuotas(p.cuotasAtrasadas);
+  const fraccion = p.totalAPagar > 0 ? Math.min(1, p.pagado / p.totalAPagar) : 0;
+  const y0 = doc.y;
+  const anchoChip = chip(doc, cuotas.texto, MARGEN + ANCHO, y0, cuotas.estado);
+  doc.font('Helvetica-Bold').fontSize(9).fillColor(COLOR.texto).text(textoCuotas(p.cuotasPagadas, p.cuotasTotales), MARGEN, y0 + 2, { width: ANCHO - anchoChip - 10, lineBreak: false });
+  doc.font('Helvetica').fontSize(8).fillColor(COLOR.suave).text(`${formatearCentavos(p.pagado)} pagado (${formatearPorcentaje(fraccion)})`, MARGEN, y0 + 3, { width: ANCHO - anchoChip - 10, align: 'right', lineBreak: false });
+  const yb = y0 + 20;
+  doc.roundedRect(MARGEN, yb, ANCHO, 7, 3.5).fill('#d9d9d4');
+  if (fraccion > 0) doc.roundedRect(MARGEN, yb, Math.max(7, ANCHO * fraccion), 7, 3.5).fill(COLOR.caja);
+  // Saldo y próximo pago, más grandes, en casillas suaves.
+  const yc = yb + 18;
+  const w = (ANCHO - 8) / 2;
+  const grandes: [string, string][] = [['Saldo', formatearCentavos(p.saldo)], ['Próximo pago', p.proximoPago ? formatearFechaLarga(p.proximoPago) : 'Sin cuotas pendientes']];
+  grandes.forEach(([etiqueta, valor], i) => {
+    const x = MARGEN + i * (w + 8);
+    doc.roundedRect(x, yc, w, 46, 5).fill('#eef0ff');
+    doc.font('Helvetica').fontSize(8).fillColor(COLOR.suave).text(etiqueta, x + 12, yc + 8, { width: w - 24, lineBreak: false });
+    doc.font('Helvetica-Bold').fontSize(17).fillColor(COLOR.texto).text(valor, x + 12, yc + 21, { width: w - 24, lineBreak: false });
+  });
+  doc.y = yc + 56;
   grilla(doc, [
     { etiqueta: 'Otorgado', valor: formatearCentavos(p.montoOtorgado), nota: `el ${formatearFechaLarga(p.fechaOtorgado)}` },
     { etiqueta: 'Total a pagar', valor: formatearCentavos(p.totalAPagar) },
     { etiqueta: 'Cuota semanal', valor: formatearCentavos(p.cuotaSemanal) },
     { etiqueta: 'Pagado', valor: formatearCentavos(p.pagado) },
-    { etiqueta: 'Saldo', valor: formatearCentavos(p.saldo) },
     { etiqueta: p.saldado ? 'Saldado el' : 'Fecha de saldo', valor: p.fechaSaldo ? formatearFechaLarga(p.fechaSaldo) : '—' },
-    { etiqueta: 'Cuotas pagadas', valor: `${p.cuotasPagadas} de ${p.cuotasTotales}` },
-    { etiqueta: 'Cuotas atrasadas', valor: String(p.cuotasAtrasadas), color: p.cuotasAtrasadas > 0 ? COLOR_ESTADO.riesgo.fuerte : undefined },
-    { etiqueta: 'Próximo pago', valor: p.proximoPago ? formatearFechaLarga(p.proximoPago) : 'Sin cuotas pendientes' },
   ]);
 }
 

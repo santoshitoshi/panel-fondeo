@@ -7,7 +7,7 @@ import { evaluarAlertas } from './alertas.ts';
 import type { Comparacion, SemanaConciliada } from './conciliacion.ts';
 import {
   etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, explicarAlerta, formatearFechaLarga, formatearCentavos, formatearCobertura,
-  filasConciliacion, formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia,
+  estadoCuotas, filasConciliacion, textoCuotas, formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia,
 } from './formato.ts';
 
 test('formatearCentavos (es-PR): dólares con coma de miles, punto decimal y siempre dos decimales', () => {
@@ -184,4 +184,16 @@ test('filasConciliacion: una fila por origen marcado, con montos y porcentaje po
     { semana: '30 nov 2026', origen: 'Efectivo', depositado: '$700.00', esperado: '$1,000.00', faltante: '$300.00', pct: '30%' },
     { semana: '7 dic 2026', origen: 'Total', depositado: '$180.00', esperado: '$200.00', faltante: '$20.00', pct: '10%' },
   ]);
+});
+
+test('estadoCuotas: Al día en verde sin atrasadas; 1 cuota en Atención; 2 o más en Riesgo (D30)', () => {
+  assert.deepEqual(estadoCuotas(0), { texto: 'Al día', estado: 'ok' });
+  assert.deepEqual(estadoCuotas(1), { texto: '1 cuota atrasada', estado: 'atencion' });
+  assert.deepEqual(estadoCuotas(2), { texto: '2 cuotas atrasadas', estado: 'riesgo' });
+  assert.deepEqual(estadoCuotas(5), { texto: '5 cuotas atrasadas', estado: 'riesgo' });
+});
+
+test('textoCuotas: "13 de 35 cuotas"', () => {
+  assert.equal(textoCuotas(13, 35), '13 de 35 cuotas');
+  assert.equal(textoCuotas(1, 1), '1 de 1 cuotas');
 });

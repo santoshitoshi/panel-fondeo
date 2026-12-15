@@ -9,17 +9,24 @@ import { Conciliacion } from '../../../ui/componentes/Conciliacion.tsx';
 import { Ventas } from '../../../ui/componentes/Ventas.tsx';
 import { KpisVentas } from '../../../ui/componentes/KpisVentas.tsx';
 import { MediosYProducto } from '../../../ui/componentes/MediosYProducto.tsx';
+import { SelectorPeriodo } from '../../../ui/componentes/SelectorPeriodo.tsx';
+import { periodoDesdeTexto, vistaDelPeriodo } from '../../../core/periodo.ts';
 import { Prestamo } from '../../../ui/componentes/Prestamo.tsx';
 import { EstadoEtiqueta } from '../../../ui/componentes/EstadoEtiqueta.tsx';
 import { etiquetaRubro, formatearFechaLarga, fraseEstado } from '../../../core/formato.ts';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Detalle({ params }: { params: Promise<{ id: string }> }) {
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ periodo?: string | string[] }> };
+
+export default async function Detalle({ params, searchParams }: Props) {
   const { id } = await params;
+  const { periodo: periodoCrudo } = await searchParams;
+  const periodo = periodoDesdeTexto(typeof periodoCrudo === 'string' ? periodoCrudo : null);
   const { clientes } = await carteraDeLaPeticion();
   const c = clientes.find((x) => x.clienteId === id);
   if (!c) notFound();
+  const vista = vistaDelPeriodo(c, periodo);
 
   return (
     <main className="pagina">
@@ -41,8 +48,9 @@ export default async function Detalle({ params }: { params: Promise<{ id: string
         <Alertas alertas={c.alertas} />
         <Renovacion renovacion={c.renovacion} />
       </div>
-      <Ventas c={c} />
-      <MediosYProducto c={c} />
+      <SelectorPeriodo actual={periodo} />
+      <Ventas vista={vista} />
+      <MediosYProducto vista={vista} />
       <Prestamo c={c} />
 
       <section className="seccion">

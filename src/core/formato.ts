@@ -143,3 +143,11 @@ export function fraseEstado(alertas: readonly Alerta[]): string {
   const lista = nombres.length === 1 ? nombres[0]! : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
   return `Por ${lista}.`;
 }
+
+/** Chip de cuotas del préstamo: verde si está al día; 1 atrasada es Atención y 2 o más Riesgo, como la alerta (D30). */
+export function estadoCuotas(atrasadas: number): { texto: string; estado: Estado } {
+  if (atrasadas <= 0) return { texto: 'Al día', estado: 'ok' };
+  return { texto: atrasadas === 1 ? '1 cuota atrasada' : `${atrasadas} cuotas atrasadas`, estado: atrasadas >= 2 ? 'riesgo' : 'atencion' };
+}
+
+export const textoCuotas = (pagadas: number, total: number): string => `${pagadas} de ${total} cuotas`;

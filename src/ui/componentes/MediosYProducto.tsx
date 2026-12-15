@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import type { InformeCliente } from '../../core/informe.ts';
 import { formatearCentavos, formatearPorcentaje } from '../../core/formato.ts';
+import type { VistaPeriodo } from '../../core/periodo.ts';
 
 const Trazos = ({ children }: { children: ReactNode }) => (
   <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
@@ -12,12 +12,12 @@ const MEDIOS = [
   { clave: 'online', etiqueta: 'Online', icono: <Trazos><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9S9.5 5.7 12 3z" /></Trazos> },
 ] as const;
 
-export function MediosYProducto({ c }: { c: InformeCliente }) {
-  const { mezclaMedios: mezcla, montosMedios: montos, productoTop: top } = c;
+export function MediosYProducto({ vista }: { vista: VistaPeriodo }) {
+  const { mezclaMedios: mezcla, montosMedios: montos, productoTop: top, periodo } = vista;
   return (
     <div className="dos-columnas dos-columnas-ancha">
       <section className="seccion">
-        <h2>Medios de pago <small>90 días</small></h2>
+        <h2>Medios de pago <small>{periodo} días</small></h2>
         {mezcla === null || montos === null ? <p className="vacio">Sin ventas.</p> : (
           <>
             <div
@@ -38,7 +38,7 @@ export function MediosYProducto({ c }: { c: InformeCliente }) {
         )}
       </section>
       <section className="seccion">
-        <h2>Producto más vendido <small>90 días</small></h2>
+        <h2>Producto más vendido <small>{periodo} días</small></h2>
         {top === null ? <p className="vacio">Sin ventas.</p> : (
           <>
             <p className="destacado">

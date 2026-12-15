@@ -41,7 +41,7 @@ export default async function Inicio() {
           <li key={r.rubro}>
             <Link href={`/rubro/${r.rubro}`} className="tarjeta-rubro">
               <span className="rubro-cabeza">
-                <span className="rubro-icono"><IconoRubro rubro={r.rubro} tamano={22} /></span>
+                <span className={`rubro-icono rubro-${r.rubro}`}><IconoRubro rubro={r.rubro} tamano={22} /></span>
                 <span>
                   <span className="rubro-nombre">{etiquetaRubro(r.rubro)}</span>
                   <span className="rubro-sub">{r.comercios} comercios</span>
