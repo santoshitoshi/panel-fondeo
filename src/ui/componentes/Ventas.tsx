@@ -3,6 +3,7 @@ import { promedioMovil, segmentosDona, totalesPorCanal } from '../../core/grafic
 import { formatearCentavos, formatearPorcentaje } from '../../core/formato.ts';
 import { Dona, type SegmentoVista } from './Dona.tsx';
 import { GraficoVentas } from './GraficoVentas.tsx';
+import { SelectorPeriodo } from './SelectorPeriodo.tsx';
 import { SelectorTipo } from './SelectorTipo.tsx';
 
 const VENTANA_PROMEDIO = 7;
@@ -41,7 +42,10 @@ export function Ventas({ vista, periodos, tipos }: { vista: VistaPeriodo; period
     <section className="seccion">
       <div className="encabezado-tarjeta">
         <h2>Ventas diarias <small>{vista.periodo} días</small></h2>
-        <SelectorTipo clave="grafico" periodos={periodos} tipos={tipos} etiqueta="Tipo de gráfico de ventas diarias" />
+        <div className="selectores-tarjeta">
+          <SelectorTipo clave="grafico" periodos={periodos} tipos={tipos} etiqueta="Tipo de gráfico de ventas diarias" />
+          <SelectorPeriodo clave="periodo" periodos={periodos} tipos={tipos} etiqueta="Período del gráfico de ventas diarias" chico />
+        </div>
       </div>
       <div className="ventas-cuerpo">
         <GraficoVentas key={vista.periodo} serie={serie} promedio={promedioMovil(serie, VENTANA_PROMEDIO)} totales={totales} ventana={VENTANA_PROMEDIO} tipo={tipos.grafico} />

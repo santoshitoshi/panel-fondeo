@@ -10,10 +10,10 @@ import { maximoDelEje, picoDeVentas, rutaArea, rutaLinea, type Punto } from '../
 import type { TipoVentas } from '../../core/periodo.ts';
 
 const ANCHO_INICIAL = 720;
-const ANCHO_MINIMO = 280;
+const ANCHO_MINIMO = 200;
 const ALTO_MINIMO = 200;
 const ALTO_MAXIMO = 340;
-const MARGEN = { izq: 64, der: 8, arriba: 10, abajo: 22 };
+const MARGEN = { izq: 80, der: 10, arriba: 12, abajo: 28 };
 
 type Props = { serie: PuntoDiario[]; promedio: (number | null)[]; totales: { caja: number; web: number }; ventana: number; tipo: TipoVentas };
 
@@ -71,7 +71,7 @@ export function GraficoVentas({ serie, promedio, totales, ventana, tipo }: Props
           {[0, tope / 2, tope].map((m) => (
             <g key={m}>
               <line x1={MARGEN.izq} x2={ANCHO - MARGEN.der} y1={y(m)} y2={y(m)} className={m === 0 ? 'grafico-base' : 'grafico-eje'} />
-              <text x={MARGEN.izq - 6} y={y(m) + 4} textAnchor="end" className="grafico-texto">{formatearCentavos(Math.round(m))}</text>
+              <text x={MARGEN.izq - 6} y={y(m) + 4.5} textAnchor="end" className="grafico-texto">{formatearCentavos(Math.round(m))}</text>
             </g>
           ))}
           {activo !== null && <rect x={MARGEN.izq + activo * paso} y={MARGEN.arriba} width={paso} height={UTIL.alto} className="grafico-banda" />}
@@ -109,7 +109,7 @@ export function GraficoVentas({ serie, promedio, totales, ventana, tipo }: Props
             </>
           )}
           {etiquetasX.map((i, k) => (
-            <text key={i} y={ALTO - 6} className="grafico-texto" textAnchor={k === 0 ? 'start' : k === 1 ? 'middle' : 'end'}
+            <text key={i} y={ALTO - 8} className="grafico-texto" textAnchor={k === 0 ? 'start' : k === 1 ? 'middle' : 'end'}
               x={MARGEN.izq + (k === 0 ? 0 : k === 1 ? (i + 0.5) * paso : serie.length * paso)}>
               {formatearFechaLarga(serie[i]!.fecha)}
             </text>

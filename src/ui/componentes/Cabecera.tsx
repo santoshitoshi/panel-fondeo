@@ -1,0 +1,52 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import type { Sector } from '../../domain/types.ts';
+import { etiquetaSector } from '../../core/sectores.ts';
+import { Trazos } from './Casilla.tsx';
+import { IconoSector } from './IconoSector.tsx';
+
+// Piezas del encabezado de las pantallas de Sector y de Detalle (D61): migas de pan, chips y los íconos de sus botones.
+
+export const IconoCalendario = () => <Trazos><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8 3v4M16 3v4" /></Trazos>;
+export const IconoLapiz = () => <Trazos><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></Trazos>;
+export const IconoDescarga = () => <Trazos><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14" /></Trazos>;
+
+export type Miga = { texto: string; href?: string; icono?: ReactNode };
+
+/** Ruta de navegación: todo enlaza salvo el último, que es la pantalla actual. */
+export function Migas({ items }: { items: readonly Miga[] }) {
+  return (
+    <nav aria-label="Ruta de navegación" className="migas">
+      <ol>
+        {items.map((m, i) => {
+          const actual = i === items.length - 1;
+          const cuerpo = <>{m.icono !== undefined && <span className="migas-icono" aria-hidden="true">{m.icono}</span>}{m.texto}</>;
+          return (
+            <li key={m.texto} className={actual ? 'miga-actual' : undefined}>
+              {actual || m.href === undefined ? <span aria-current={actual ? 'page' : undefined}>{cuerpo}</span> : <Link href={m.href}>{cuerpo}</Link>}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+export const migaInicio: Miga = { texto: 'Inicio', href: '/' };
+
+export function migaSector(sector: Sector, href?: string): Miga {
+  const icono = <IconoSector sector={sector} tamano={14} />;
+  return href === undefined ? { texto: etiquetaSector(sector), icono } : { texto: etiquetaSector(sector), href, icono };
+}
+
+export function ChipSector({ sector }: { sector: Sector }) {
+  return <span className="chip-dato chip-sector"><IconoSector sector={sector} tamano={14} />{etiquetaSector(sector)}</span>;
+}
+
+export function ChipCorte({ fecha }: { fecha: string }) {
+  return <span className="chip-dato"><IconoCalendario />Corte {fecha}</span>;
+}
+
+export function ChipTexto({ children }: { children: ReactNode }) {
+  return <span className="chip-dato">{children}</span>;
+}

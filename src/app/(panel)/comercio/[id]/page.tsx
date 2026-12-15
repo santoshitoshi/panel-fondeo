@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { carteraDeLaPeticion } from '../../../../ui/datos/carteraDeLaPeticion.ts';
 import { ListaPagos } from '../../../../ui/componentes/ListaPagos.tsx';
@@ -10,11 +9,11 @@ import { Ventas } from '../../../../ui/componentes/Ventas.tsx';
 import { DisenioDetalle } from '../../../../ui/componentes/DisenioDetalle.tsx';
 import { KpisVentas } from '../../../../ui/componentes/KpisVentas.tsx';
 import { MediosDePago, ProductoTop } from '../../../../ui/componentes/MediosYProducto.tsx';
-import { SelectorPeriodo } from '../../../../ui/componentes/SelectorPeriodo.tsx';
+import { ChipCorte, ChipSector, ChipTexto, migaInicio, migaSector, Migas } from '../../../../ui/componentes/Cabecera.tsx';
 import { periodosDesdeConsulta, tiposDesdeConsulta, vistaDelPeriodo } from '../../../../core/periodo.ts';
 import { Prestamo } from '../../../../ui/componentes/Prestamo.tsx';
 import { EstadoEtiqueta } from '../../../../ui/componentes/EstadoEtiqueta.tsx';
-import { etiquetaSector, sectorDeRubro } from '../../../../core/sectores.ts';
+import { sectorDeRubro } from '../../../../core/sectores.ts';
 import { etiquetaRubro, formatearFechaLarga, fraseEstado } from '../../../../core/formato.ts';
 
 export const dynamic = 'force-dynamic';
@@ -29,35 +28,32 @@ export default async function Detalle({ params, searchParams }: Props) {
   const { clientes } = await carteraDeLaPeticion();
   const c = clientes.find((x) => x.clienteId === id);
   if (!c) notFound();
+  const sector = sectorDeRubro(c.rubro);
 
   return (
     <main className="pagina">
-      <Link href={`/sector/${sectorDeRubro(c.rubro)}?subrubro=${c.rubro}`} className="volver">← {etiquetaSector(sectorDeRubro(c.rubro))}</Link>
-      <header className="cabecera-detalle">
-        <div>
-          <h1>{c.nombre}</h1>
-          <p className="corte">{etiquetaSector(sectorDeRubro(c.rubro))} · {etiquetaRubro(c.rubro)} · Corte al {formatearFechaLarga(c.fechaCorte)}</p>
-        </div>
-        <div className="cabecera-acciones">
-          <EstadoEtiqueta estado={c.estado} frase={fraseEstado(c.alertas)} />
-          <a href={`/informe/${c.clienteId}/pdf`} download className="boton boton-primario">Descargar PDF</a>
-        </div>
-      </header>
-
       <DisenioDetalle
+        sector={sector}
+        hrefPdf={`/informe/${c.clienteId}/pdf`}
+        estado={<EstadoEtiqueta estado={c.estado} frase={fraseEstado(c.alertas)} />}
+        identidad={(
+          <>
+            <Migas items={[migaInicio, migaSector(sector, `/sector/${sector}`), { texto: c.nombre }]} />
+            <div className="banda-titulo">
+              <h1>{c.nombre}</h1>
+              <div className="chips-cabecera">
+                <ChipSector sector={sector} />
+                <ChipTexto>{etiquetaRubro(c.rubro)}</ChipTexto>
+                <ChipCorte fecha={formatearFechaLarga(c.fechaCorte)} />
+              </div>
+            </div>
+          </>
+        )}
         tarjetas={[
           { id: 'kpis', titulo: 'Indicadores', contenido: <KpisVentas c={c} /> },
           { id: 'alertas', titulo: 'Alertas', contenido: <Alertas alertas={c.alertas} /> },
           { id: 'renovacion', titulo: 'Renovación', contenido: <Renovacion renovacion={c.renovacion} /> },
-          {
-            id: 'ventas', titulo: 'Ventas diarias',
-            contenido: (
-              <>
-                <SelectorPeriodo clave="periodo" periodos={periodos} tipos={tipos} etiqueta="Período del gráfico" />
-                <Ventas vista={vistaDelPeriodo(c, periodos.periodo)} periodos={periodos} tipos={tipos} />
-              </>
-            ),
-          },
+          { id: 'ventas', titulo: 'Ventas diarias', contenido: <Ventas vista={vistaDelPeriodo(c, periodos.periodo)} periodos={periodos} tipos={tipos} /> },
           { id: 'medios', titulo: 'Medios de pago', contenido: <MediosDePago medios={vistaDelPeriodo(c, periodos.medios)} periodos={periodos} tipos={tipos} /> },
           { id: 'producto', titulo: 'Producto más vendido', contenido: <ProductoTop producto={vistaDelPeriodo(c, periodos.producto)} periodos={periodos} tipos={tipos} /> },
           { id: 'prestamo', titulo: 'Préstamo', contenido: <Prestamo c={c} /> },

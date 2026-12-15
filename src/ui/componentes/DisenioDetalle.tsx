@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import ReactGridLayout, { useContainerWidth, type Layout } from 'react-grid-layout';
+import type { Sector } from '../../domain/types.ts';
+import { IconoDescarga, IconoLapiz } from './Cabecera.tsx';
 import {
   anchoMinimo, COLUMNAS, compactar, conAlturas, DISENIO_PREDETERMINADO, disenioDesdeValor, filasDeAltura, IDS_TARJETAS, leerDisenio,
   moverTarjeta, redimensionarTarjeta, serializarDisenio, type Disenio,
@@ -61,7 +63,17 @@ function Medida({ id, alMedir, children }: { id: string; alMedir: (id: string, f
   return <div ref={ref} className="medida">{children}</div>;
 }
 
-export function DisenioDetalle({ tarjetas }: { tarjetas: readonly TarjetaDetalle[] }) {
+type Props = {
+  tarjetas: readonly TarjetaDetalle[];
+  sector: Sector;
+  /** Migas, nombre y chips del comercio (armados en el servidor). */
+  identidad: ReactNode;
+  /** Chip de estado con su motivo. */
+  estado: ReactNode;
+  hrefPdf: string;
+};
+
+export function DisenioDetalle({ tarjetas, sector, identidad, estado, hrefPdf }: Props) {
   const [disenio, setDisenio] = useState<Disenio>(DISENIO_PREDETERMINADO);
   const [alturas, setAlturas] = useState<Readonly<Record<string, number>>>({});
   const [editando, setEditando] = useState(false);
@@ -118,19 +130,33 @@ export function DisenioDetalle({ tarjetas }: { tarjetas: readonly TarjetaDetalle
 
   return (
     <>
-      <div className="barra-diseno">
-        {enGrilla && !editando && <button type="button" className="boton" onClick={() => setEditando(true)}>Editar diseño</button>}
-        {enGrilla && editando && (
-          <>
-            <button type="button" className="boton boton-primario" onClick={() => setEditando(false)}>Listo</button>
-            <button type="button" className="boton" onClick={restablecer}>Restablecer diseño</button>
-            <p id={ayuda} className="barra-diseno-ayuda">
-              Arrastra una tarjeta por su asa y cambia su ancho desde el borde derecho. La altura se ajusta sola al contenido. Con teclado: enfoca el asa y usa las flechas para mover, o Mayús y las flechas izquierda y derecha para cambiar el ancho.
-            </p>
-          </>
-        )}
-        <p className="solo-lectores" role="status" aria-live="polite">{aviso}</p>
-      </div>
+      <header className={`banda banda-detalle sector-${sector}`}>
+        <div className="banda-cuerpo">
+          <div className="banda-identidad">{identidad}</div>
+          <div className="banda-acciones">
+            {estado}
+            {editando ? (
+              <>
+                <button type="button" className="boton boton-primario" onClick={() => setEditando(false)}>Listo</button>
+                <button type="button" className="boton" onClick={restablecer}>Restablecer diseño</button>
+              </>
+            ) : (
+              !(cliente && !enGrilla) && <button type="button" className="boton" disabled={!enGrilla} onClick={() => setEditando(true)}><IconoLapiz />Editar diseño</button>
+            )}
+            <a href={hrefPdf} download className={editando ? 'boton' : 'boton boton-primario'}><IconoDescarga />Descargar PDF</a>
+          </div>
+        </div>
+      </header>
+      {editando && (
+        <div className="banda-aviso" role="note">
+          <IconoLapiz />
+          <p id={ayuda}>
+            <strong>Estás editando el diseño: arrastra y cambia el ancho de las tarjetas.</strong>{' '}
+            La altura se ajusta sola al contenido. Con teclado: enfoca el asa y usa las flechas para mover, o Mayús y las flechas izquierda y derecha para cambiar el ancho.
+          </p>
+        </div>
+      )}
+      <p className="solo-lectores" role="status" aria-live="polite">{aviso}</p>
 
       <div ref={containerRef} className={`grilla${editando ? ' grilla-editando' : ''}${enGrilla && !medido ? ' grilla-midiendo' : ''}`}>
         {enGrilla ? (

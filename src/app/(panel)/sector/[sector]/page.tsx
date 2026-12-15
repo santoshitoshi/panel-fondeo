@@ -33,7 +33,6 @@ export default async function PaginaSector({ params, searchParams }: Props) {
   const comercios = comerciosDeSector(cartera, sector, subrubro, orden);
   return (
     <main className="pagina pagina-sector">
-      <Link href="/" className="volver">← Inicio</Link>
       <EncabezadoSector sector={sector} kpis={kpisDeSector(cartera, sector)} corte={formatearFechaLarga(fechaCorte)} />
       <div className="filtros-sector">
         <nav className="chips-filtro" aria-label="Filtrar por subrubro">

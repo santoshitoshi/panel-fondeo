@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { Sector } from '../../domain/types.ts';
 import { formatearCentavos } from '../../core/formato.ts';
 import { etiquetaSector, type KpisSector as Kpis } from '../../core/sectores.ts';
-import { IconoSector } from './IconoSector.tsx';
+import { ChipCorte, ChipTexto, migaInicio, migaSector, Migas } from './Cabecera.tsx';
 import { Trazos } from './Casilla.tsx';
 
 const ICONOS = {
@@ -26,11 +26,14 @@ function Kpi({ icono, tono, etiqueta, valor }: { icono: keyof typeof ICONOS; ton
 export function EncabezadoSector({ sector, kpis, corte }: { sector: Sector; kpis: Kpis; corte: string }) {
   return (
     <header className={`cabecera-sector sector-${sector}`}>
-      <div className="cabecera-sector-titulo">
-        <span className="rubro-icono"><IconoSector sector={sector} tamano={26} /></span>
-        <div>
+      <div className="banda">
+        <Migas items={[migaInicio, migaSector(sector)]} />
+        <div className="banda-titulo">
           <h1>{etiquetaSector(sector)}</h1>
-          <p className="corte">Corte al {corte}</p>
+          <div className="chips-cabecera">
+            <ChipTexto>{kpis.comercios} {kpis.comercios === 1 ? 'comercio' : 'comercios'}</ChipTexto>
+            <ChipCorte fecha={corte} />
+          </div>
         </div>
       </div>
       <dl className="kpis-sector">
