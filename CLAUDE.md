@@ -1,27 +1,36 @@
 # Panel de Fondeo — instrucciones para Claude Code
 
-Demo funcional de un panel de salud financiera y conciliación para una empresa de fondeo de pequeños negocios.
-Especificación completa: `docs/PLAN.md`. Leerla antes de cualquier cambio.
+Demo funcional de un panel de salud financiera y conciliación para una empresa de fondeo de pequeños negocios (16 comercios simulados, 3 sectores).
+Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D56): `docs/DECISIONES.md`. Leer ambas antes de un cambio grande.
 
 ## Arquitectura
-- `src/domain/types.ts` — modelo de dominio. Dinero en centavos enteros, fechas 'YYYY-MM-DD'.
-- `src/providers/interfaces.ts` — contratos de las fuentes externas (clientes, ventas, banco).
-- `src/providers/mock/` — datos simulados determinísticos con escenarios a propósito (ver PLAN).
-- `src/providers/index.ts` — único lugar que elige mock o real.
-- `src/core/` — lógica de negocio pura: métricas, alertas, conciliación, préstamo, renovación, proyección, rubros, formato es-PR e informe.
-- `src/ui/datos/cargarCartera.ts` — único lugar de la UI que llama a `crearProviders()`. Corre en el servidor (D24).
-- `src/app/` — Next.js App Router. Páginas como componentes de servidor; formato solo vía `core/formato.ts`.
-- La lógica de negocio va en módulos puros (sin I/O) y se prueba con tests.
+- `src/domain/` — modelo de dominio (`types.ts`) y helpers de fechas. Dinero en centavos enteros, fechas 'YYYY-MM-DD'.
+- `src/providers/interfaces.ts` — contratos de las fuentes externas (clientes, ventas, banco, pagos, `fechaCorte`).
+- `src/providers/mock/` — datos simulados determinísticos con escenarios a propósito (ver PLAN). Los 4 comercios originales no deben cambiar (`originales.test.ts`).
+- `src/providers/index.ts` — único lugar que elige mock o real (variable `PROVIDERS`).
+- `src/core/` — lógica de negocio pura, sin I/O: métricas, alertas, conciliación, préstamo, renovación, proyección, rubros y sectores (`sectores.ts`), período, gráfico, menú, formato es-PR, informe y sesión de demo (`sesion.ts`).
+- `src/ui/datos/cargarCartera.ts` — único lugar de la UI que llama a `crearProviders()`. Corre en el servidor (D24). `carteraDeLaPeticion.ts` la cachea por petición.
+- `src/ui/componentes/` — componentes React. Solo `ListaPagos`, `TotalesInicio`, `MenuPerfil`, `FormularioLogin`, `SelectorPeriodo` y el gráfico necesitan cliente; reciben datos planos.
+- `src/ui/pdf/informePdf.ts` — PDF del informe con `pdfkit`, armado en el servidor (D41). `next.config.mjs` lo marca como paquete externo.
+- `src/app/` — Next.js 16 App Router. Páginas como componentes de servidor; formato solo vía `core/formato.ts`.
+  - Rutas: `/login`, y en el grupo `(panel)`: `/` (Inicio con totales y sectores), `/sector/[sector]`, `/comercio/[id]`; `/rubro/[rubro]` redirige a su sector; `/informe/[id]/pdf` descarga el PDF.
+- `src/proxy.ts` — en Next 16 el *middleware* se llama *proxy*. Redirige a `/login` toda ruta sin sesión válida.
+- Login de DEMO (D52): `analista` / `demo123`, cookie `httpOnly` firmada con HMAC. **No es autenticación real** (fase 2).
+- La lógica de negocio va en módulos puros y se prueba con tests.
 
 ## Reglas
 - Test primero: escribir el test que falla, después el código.
 - La UI y la lógica NUNCA importan `providers/mock` directamente.
 - No usar `any`. No usar float para dinero.
-- No inventar APIs reales ni agregar claves. Las integraciones reales son fase 2.
+- No inventar APIs reales ni agregar claves. Las integraciones reales son fase 2. Nunca subir `.env` ni valores reales.
+- Textos de la app y del PDF en español de Puerto Rico, tuteo (D53), formato es-PR.
+- Next.js 16 tiene cambios incompatibles: ante la duda leer `node_modules/next/dist/docs/` antes de escribir código (ver `AGENTS.md`, local y fuera de git).
 - Commits chicos, uno por unidad verificable.
 
 ## Comandos
-- Tests: `npm test`  (Node >= 22.6)
-- App: `npm run dev` (desarrollo), `npm run build` y `npm start`. Next.js + React (D24, D26).
-- Tipos: `npm run typecheck`  (`typescript` y `@types/node` solo dev, D16; UI con `next`, `react`, `react-dom`, D26)
+En Windows/PowerShell usar `npm.cmd` (PowerShell puede bloquear `npm.ps1`); en bash/macOS/Linux, `npm`.
+- Tests: `npm.cmd test` (Node >= 22.6; `node --test` con strip-types, sin dependencias de test)
+- Tipos: `npm.cmd run typecheck`
+- App: `npm.cmd run dev` (desarrollo), `npm.cmd run build` y `npm.cmd start`. Next.js + React (D24, D26).
+- Dependencias: `next`, `react`, `react-dom`, `pdfkit` (D41); dev: `typescript`, `@types/*` (D16).
 - Decisiones: `docs/DECISIONES.md`. Registrar ahí cada decisión nueva.
