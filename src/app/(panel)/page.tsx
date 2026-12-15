@@ -1,5 +1,5 @@
 import { carteraDeLaPeticion } from '../../ui/datos/carteraDeLaPeticion.ts';
-import { telefonosDe } from '../../ui/datos/cargarCartera.ts';
+import { destinatariosDe, telefonosDe } from '../../ui/datos/cargarCartera.ts';
 import { TarjetaSector } from '../../ui/componentes/TarjetaSector.tsx';
 import { PortadaInicio } from '../../ui/componentes/PortadaInicio.tsx';
 import { GraficoCobranza } from '../../ui/componentes/GraficoCobranza.tsx';
@@ -8,6 +8,8 @@ import { KpiEstadoCartera } from '../../ui/componentes/KpiEstadoCartera.tsx';
 import { CandidatosRenovar, RequierenAtencion } from '../../ui/componentes/ListasInicio.tsx';
 import { ProximosPagos } from '../../ui/componentes/ProximosPagos.tsx';
 import { SelectorSemanas } from '../../ui/componentes/SelectorSemanas.tsx';
+import type { ComercioEnvio, Contacto } from '../../core/centralEnvios.ts';
+import { mesParaEnviar } from '../../core/informeParaCliente.ts';
 import { fraseResumen, leerSemanas, saludoPorHora, tendenciasDeKpi, textoCumplimiento } from '../../core/cobranza.ts';
 import { formatearCentavos, formatearFechaLarga } from '../../core/formato.ts';
 import { candidatosRenovar, detalleKpis, kpisDeCartera, proximosPagos, requierenAtencion, textoCandidatosPorSector, textoComerciosAtrasados, textoPrestamos } from '../../core/inicio.ts';
@@ -24,7 +26,7 @@ const horaLocal = () => Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ semanas?: string | string[] }> }) {
   const semanasElegidas = leerSemanas((await searchParams).semanas);
-  const { cartera, fechaCorte, cobranza } = await carteraDeLaPeticion();
+  const { cartera, clientes, fechaCorte, cobranza } = await carteraDeLaPeticion();
   const sectores = resumirSectores(cartera);
   const kpis = kpisDeCartera(cartera);
   const tendencias = tendenciasDeKpi(cobranza.semanas, cobranza.mensual);
@@ -32,9 +34,12 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const detalle = detalleKpis(cartera);
   const enRiesgo = requierenAtencion(cartera);
   const telefonos = await telefonosDe(candidatos.map((c) => c.clienteId));
+  const comerciosEnvio: ComercioEnvio[] = clientes.map((c) => ({ clienteId: c.clienteId, nombre: c.nombre, mes: mesParaEnviar(c.meses) }));
+  const destinatarios = await destinatariosDe(comerciosEnvio.map((c) => c.clienteId));
+  const contactos: Record<string, Contacto> = Object.fromEntries(Object.entries(destinatarios).map(([id, d]) => [id, { email: d.email, whatsapp: d.whatsapp }]));
   return (
     <main className="pagina pagina-inicio">
-      <PortadaInicio saludo={saludoPorHora(horaLocal())} nombre={NOMBRE_USUARIO} frase={fraseResumen(enRiesgo.length, candidatos.length)} corte={formatearFechaLarga(fechaCorte)} />
+      <PortadaInicio saludo={saludoPorHora(horaLocal())} nombre={NOMBRE_USUARIO} frase={fraseResumen(enRiesgo.length, candidatos.length)} corte={formatearFechaLarga(fechaCorte)} fechaCorte={fechaCorte} comercios={comerciosEnvio} contactos={contactos} />
 
       <dl className="kpis-sector kpis-cartera">
         <Kpi icono="prestado" tono="celeste" etiqueta="Monto prestado" valor={formatearCentavos(kpis.montoPrestado)} sub={textoPrestamos(detalle.prestamos)} />

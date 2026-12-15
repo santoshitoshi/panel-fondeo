@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import {
-  agregarEnviado, agregarPendiente, aprobar, CANALES, DIA_MAXIMO, DIA_MINIMO, ETIQUETA_CANAL, ETIQUETA_ESTADO_ENVIO, leerGuardado, puedeSimular, serializarGuardado,
+  agregarEnviado, agregarPendiente, aprobar, CANALES, claveGuardado, DIA_MAXIMO, DIA_MINIMO, ETIQUETA_CANAL, ETIQUETA_ESTADO_ENVIO, leerGuardado, puedeSimular, serializarGuardado,
   type CanalEnvio, type ConfigEnvio, type Guardado,
 } from '../../core/envios.ts';
 import { formatearFechaLarga, nombreMes } from '../../core/formato.ts';
@@ -23,7 +23,6 @@ type Props = {
 };
 
 const DIAS = Array.from({ length: DIA_MAXIMO - DIA_MINIMO + 1 }, (_, i) => DIA_MINIMO + i);
-const clave = (clienteId: string): string => `panel-fondeo:envio:v1:${clienteId}`;
 const direccion = (d: Destinatario, canal: CanalEnvio): string => (canal === 'email' ? d.email : d.whatsapp);
 
 /** Botón "Agentes" del encabezado del detalle y su panel: envío automático (simulado) del informe mensual al cliente (D63). */
@@ -39,7 +38,7 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
   // localStorage se lee después de hidratar (el servidor no lo tiene) y puede fallar (modo privado, cuota, bloqueado).
   useEffect(() => {
     try {
-      setGuardado(leerGuardado(window.localStorage.getItem(clave(clienteId))));
+      setGuardado(leerGuardado(window.localStorage.getItem(claveGuardado(clienteId))));
     } catch {
       setSinAlmacenamiento(true);
     }
@@ -49,7 +48,7 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
   useEffect(() => {
     if (!cargado) return;
     try {
-      window.localStorage.setItem(clave(clienteId), serializarGuardado(guardado));
+      window.localStorage.setItem(claveGuardado(clienteId), serializarGuardado(guardado));
     } catch {
       setSinAlmacenamiento(true);
     }

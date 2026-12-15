@@ -867,8 +867,10 @@ body:has(.panel-ia[open]) { overflow: hidden; }
 .portada-frase { margin: 8px 0 16px; font-size: 16px; font-weight: 500; }
 .portada .chip-dato { border-color: rgba(255, 255, 255, 0.28); background: rgba(15, 23, 42, 0.28); color: #fff; }
 .portada-acciones { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 12px; }
-.portada-boton { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px; border: 0; border-radius: 10px; background: #fff; color: var(--indigo-oscuro); font: inherit; font-weight: 600; white-space: nowrap; cursor: default; }
-.portada-pronto { padding: 1px 8px; border-radius: 999px; background: var(--indigo-suave); color: var(--indigo-oscuro); font-size: 11px; font-weight: 700; }
+.portada-boton { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px; border: 0; border-radius: 10px; background: #fff; color: var(--indigo-oscuro); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) var(--ease-out); }
+.portada-boton:active { transform: scale(0.97); }
+.portada-boton:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .portada-boton:hover { background: var(--indigo-suave); } }
 
 .kpi-sector dd { font-variant-numeric: tabular-nums; }
 .tendencia { display: block; width: 100%; height: 30px; margin-top: 2px; overflow: visible; }
@@ -894,3 +896,49 @@ body:has(.panel-ia[open]) { overflow: hidden; }
 .grafico-porcentaje { fill: none; stroke: #1e1b4b; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; opacity: 0.85; pointer-events: none; }
 .grafico-porcentaje-punto { fill: #fff; stroke: #1e1b4b; stroke-width: 1.5; pointer-events: none; }
 .trazo-porcentaje { display: inline-block; width: 14px; height: 0; border-top: 2px solid #1e1b4b; vertical-align: middle; margin-right: 2px; }
+
+/* ---------- Panel "Resumen de la cartera" de Inicio (D68) ---------- */
+.resumen-subtitulo { margin: 22px 0 8px; font-size: 14px; }
+.resumen-intro { margin: 12px 0 16px; color: var(--texto-suave); font-size: 14px; line-height: 1.45; }
+.resumen-lista { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }
+.resumen-acciones { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.resumen-acciones li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; }
+.resumen-acciones a { font-weight: 600; color: var(--indigo-oscuro); text-decoration: none; }
+.resumen-acciones a:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; border-radius: 4px; }
+@media (hover: hover) and (pointer: fine) { .resumen-acciones a:hover { text-decoration: underline; } }
+.resumen-acciones .chip-severidad { margin-left: 0; }
+.resumen-acciones small { grid-column: 1 / -1; color: var(--texto-suave); font-size: 13px; line-height: 1.4; }
+.proy-lista { display: flex; flex-direction: column; gap: 12px; margin: 0 0 8px; padding: 0; list-style: none; }
+.proy-fila { padding: 14px 16px; border: 1px solid var(--borde); border-radius: 10px; background: #fafaf8; }
+.proy-cabeza { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.proy-cabeza small, .proy-fila > small { color: var(--texto-suave); font-size: 12px; }
+.proy-valor { margin: 2px 0 10px; font-size: 22px; font-weight: 700; }
+.proy-barra { position: relative; height: 10px; margin-bottom: 8px; border-radius: 5px; background: #eef0ff; }
+.proy-banda { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: #c7d2fe; }
+.proy-central { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--indigo-oscuro); }
+.proy-leyenda { margin: 4px 0 16px; }
+.ia-sw-central { width: 3px; height: 14px; border: 0; border-radius: 2px; background: var(--indigo-oscuro); }
+
+/* ---------- Panel "Central de envíos" de Inicio (D68) ---------- */
+.central-resumen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; }
+.central-resumen > div { padding: 10px; border: 1px solid var(--borde); border-radius: 10px; background: #fafaf8; }
+.central-resumen dt { color: var(--texto-suave); font-size: 12px; font-weight: 600; }
+.central-resumen dd { margin: 2px 0 0; font-size: 22px; font-weight: 700; }
+.central-resumen small { color: var(--texto-suave); font-size: 12px; font-weight: 400; }
+.central-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+.central-acciones .boton { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 8px; font-weight: 500; }
+.central-acciones .boton:disabled { opacity: 0.5; cursor: not-allowed; }
+.central-aviso { min-height: 24px; margin: 0 0 8px; }
+.central-aviso p { margin: 0 0 4px; font-size: 14px; }
+.central-titulo { margin: 8px 0 10px; font-size: 15px; }
+.central-fila a { color: inherit; text-decoration: none; }
+.central-fila a:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; border-radius: 4px; }
+@media (hover: hover) and (pointer: fine) { .central-fila a:hover { text-decoration: underline; } }
+.central-fila .envio-estado[data-estado='inactivo'], .central-fila .envio-estado[data-estado='sin_datos'] { background: #eeeeea; color: var(--texto-suave); }
+.central-fila .envio-estado[data-estado='sin_enviar'] { background: var(--indigo-suave); color: var(--indigo-oscuro); }
+.central-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'info estado' 'info controles'; align-items: center; }
+.central-fila > div:first-child { grid-area: info; }
+.central-fila > .envio-estado { grid-area: estado; justify-self: end; }
+.central-fila > .central-controles { grid-area: controles; display: flex; flex-direction: row; flex: none; align-items: center; justify-content: flex-end; gap: 10px; }
+.central-interruptor { min-height: 0; }
+.central-fila .boton { min-height: 36px; padding: 0 14px; border-radius: 8px; }

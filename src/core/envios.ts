@@ -12,6 +12,9 @@ export const ETIQUETA_CANAL: Record<CanalEnvio, string> = { email: 'Email', what
 export type EstadoEnvio = 'pendiente_aprobacion' | 'enviado_simulado';
 export const ETIQUETA_ESTADO_ENVIO: Record<EstadoEnvio, string> = { pendiente_aprobacion: 'Pendiente de aprobación', enviado_simulado: 'Enviado (simulado)' };
 
+/** Dónde guarda el navegador la configuración y el historial de un comercio (lo comparten su panel "Agentes" y la Central de envíos). */
+export const claveGuardado = (clienteId: string): string => `panel-fondeo:envio:v1:${clienteId}`;
+
 export const DIA_MINIMO = 1;
 /** Hasta el 28 para que el día exista en todos los meses. */
 export const DIA_MAXIMO = 28;

@@ -2,7 +2,8 @@
 
 import { CANALES, type CanalEnvio } from '../../core/envios.ts';
 import { informeParaClienteDe } from '../../core/informeParaCliente.ts';
-import { cargarCartera, destinatarioDe, enviarInforme } from '../datos/cargarCartera.ts';
+import { armarSolicitudesDeEnvio, type PedidoEnvio } from '../../core/centralEnvios.ts';
+import { cargarCartera, destinatarioDe, destinatariosDe, enviarInforme } from '../datos/cargarCartera.ts';
 
 export type ResultadoEnvioInforme = { ok: true; fecha: string } | { ok: false; error: string };
 
@@ -28,4 +29,33 @@ export async function enviarInformeMensual(clienteId: string, mes: string, canal
   } catch {
     return { ok: false, error: 'No pudimos enviar el informe. Intenta de nuevo.' };
   }
+}
+
+export type ResultadoEnvioMasivo = { ok: true; enviados: { clienteId: string; mes: string; canal: CanalEnvio; fecha: string }[]; fallidos: { clienteId: string; error: string }[] } | { ok: false; error: string };
+
+const MAX_PEDIDOS = 200;
+
+/**
+ * "Aprobar todos" y "Simular envío del mes" de la Central de envíos (D68). Acción de servidor, como la de arriba: cada informe se
+ * arma acá, uno por comercio, con la lista blanca del cliente y el contacto de ese mismo comercio (`armarSolicitudesDeEnvio`);
+ * del navegador solo llegan comercio, mes y canal. Hoy el envío es simulado. Un fallo en un comercio no frena a los demás.
+ */
+export async function enviarInformesDelMes(pedidos: PedidoEnvio[]): Promise<ResultadoEnvioMasivo> {
+  if (!Array.isArray(pedidos) || pedidos.length > MAX_PEDIDOS) return { ok: false, error: 'Pedido inválido.' };
+  const { clientes } = await cargarCartera();
+  const contactos = await destinatariosDe(pedidos.map((p) => (typeof p?.clienteId === 'string' ? p.clienteId : '')));
+  const resultado: ResultadoEnvioMasivo = { ok: true, enviados: [], fallidos: [] };
+  for (const armado of armarSolicitudesDeEnvio(clientes, pedidos.map(({ clienteId, mes, canal }) => ({ clienteId, mes, canal })), contactos)) {
+    if (!armado.ok) {
+      resultado.fallidos.push({ clienteId: String(armado.pedido.clienteId), error: armado.error });
+      continue;
+    }
+    try {
+      const r = await enviarInforme(armado.solicitud);
+      resultado.enviados.push({ ...armado.pedido, fecha: r.fecha });
+    } catch {
+      resultado.fallidos.push({ clienteId: armado.pedido.clienteId, error: 'No pudimos enviar el informe.' });
+    }
+  }
+  return resultado;
 }

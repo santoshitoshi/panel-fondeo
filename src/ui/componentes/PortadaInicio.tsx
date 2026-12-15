@@ -1,8 +1,22 @@
+import type { ComercioEnvio, Contacto } from '../../core/centralEnvios.ts';
+import { CentralEnvios } from './CentralEnvios.tsx';
 import { ChipCorte } from './Cabecera.tsx';
-import { IconoAgentes, IconoDestello } from './Cabecera.tsx';
+import { ResumenCarteraPanel } from './ResumenCarteraPanel.tsx';
 
-/** Portada de Inicio: saludo, frase resumen y corte sobre un degradado índigo → violeta. Los botones llegan en la fase 2. */
-export function PortadaInicio({ saludo, nombre, frase, corte }: { saludo: string; nombre: string; frase: string; corte: string }) {
+type Props = {
+  saludo: string;
+  nombre: string;
+  frase: string;
+  /** Corte en texto largo ("13 dic 2026"). */
+  corte: string;
+  /** Corte ISO ("2026-12-13"), para los paneles. */
+  fechaCorte: string;
+  comercios: readonly ComercioEnvio[];
+  contactos: Readonly<Record<string, Contacto>>;
+};
+
+/** Portada de Inicio: saludo, frase resumen y corte sobre un degradado índigo → violeta, y los botones "Informe IA" (resumen de la cartera) y "Agentes" (central de envíos). */
+export function PortadaInicio({ saludo, nombre, frase, corte, fechaCorte, comercios, contactos }: Props) {
   return (
     <header className="portada">
       <div className="portada-texto">
@@ -11,8 +25,8 @@ export function PortadaInicio({ saludo, nombre, frase, corte }: { saludo: string
         <div className="chips-cabecera"><ChipCorte fecha={corte} /></div>
       </div>
       <div className="portada-acciones">
-        <button type="button" className="portada-boton" disabled><IconoDestello />Informe IA<span className="portada-pronto">Pronto</span></button>
-        <button type="button" className="portada-boton" disabled><IconoAgentes />Agentes<span className="portada-pronto">Pronto</span></button>
+        <ResumenCarteraPanel corte={fechaCorte} />
+        <CentralEnvios comercios={comercios} contactos={contactos} fechaCorte={fechaCorte} />
       </div>
     </header>
   );

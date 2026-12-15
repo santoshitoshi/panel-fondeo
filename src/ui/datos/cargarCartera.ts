@@ -7,6 +7,7 @@ import { sumarDias } from '../../domain/fechas.ts';
 import type { Mes } from '../../core/analisis.ts';
 import type { AnalisisMensual } from '../../core/analisisDemo.ts';
 import { informeCartera, type InformeCartera, type InformeCliente } from '../../core/informe.ts';
+import type { ResumenCartera } from '../../core/resumenCartera.ts';
 import type { DatosCliente } from '../../core/datos.ts';
 import { crearProviders } from '../../providers/index.ts';
 import type { Destinatario, ResultadoEnvio, SolicitudEnvio } from '../../providers/interfaces.ts';
@@ -53,4 +54,16 @@ export async function enviarInforme(solicitud: SolicitudEnvio): Promise<Resultad
 /** Análisis mensual de un comercio. Es el único paso que pasa por el `AnalisisProvider` (demo hoy, Claude en la fase 2); corre en el servidor. */
 export async function analizarMes(informe: InformeCliente, mes: Mes): Promise<AnalisisMensual> {
   return crearProviders().analisis.analizarMes(informe, mes);
+}
+
+/** Resumen de toda la cartera para Inicio (D68). Pasa por el `AnalisisProvider` (demo hoy, Claude en la fase 2); corre en el servidor. */
+export async function resumirCartera(informe: InformeCartera): Promise<ResumenCartera> {
+  return crearProviders().analisis.resumirCartera(informe);
+}
+
+/** Contactos ficticios (D63) de varios comercios, para la Central de envíos de Inicio (D68). Los que no tienen contacto no aparecen. */
+export async function destinatariosDe(clienteIds: readonly string[]): Promise<Record<string, Destinatario>> {
+  const envios = crearProviders().envios;
+  const pares = await Promise.all(clienteIds.map(async (id) => [id, await envios.destinatario(id)] as const));
+  return Object.fromEntries(pares.flatMap(([id, d]) => (d === undefined ? [] : [[id, d] as const])));
 }
