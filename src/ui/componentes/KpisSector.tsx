@@ -4,6 +4,7 @@ import { formatearCentavos } from '../../core/formato.ts';
 import { etiquetaSector, type KpisSector as Kpis } from '../../core/sectores.ts';
 import { ChipCorte, ChipTexto, migaInicio, migaSector, Migas } from './Cabecera.tsx';
 import { Trazos } from './Casilla.tsx';
+import { Tendencia, VariacionMes } from './Tendencia.tsx';
 
 const ICONOS = {
   comercios: <Trazos><path d="M4 9l1.5-5h13L20 9" /><path d="M5 9v11h14V9" /><path d="M9 20v-6h6v6" /></Trazos>,
@@ -15,11 +16,14 @@ const ICONOS = {
   candidatos: <Trazos><path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z" /></Trazos>,
 } as const;
 
-export function Kpi({ icono, tono, etiqueta, valor }: { icono: keyof typeof ICONOS; tono: string; etiqueta: string; valor: ReactNode }) {
+/** Con `tendencia` (y `variacion`) la tarjeta suma una mini línea de las últimas semanas y la variación contra el mes anterior. */
+export function Kpi({ icono, tono, etiqueta, valor, tendencia, variacion }: { icono: keyof typeof ICONOS; tono: string; etiqueta: string; valor: ReactNode; tendencia?: readonly number[]; variacion?: number | null }) {
   return (
     <div className="kpi-sector">
       <dt><span className={`kpi-sector-icono kpi-${tono}`}>{ICONOS[icono]}</span>{etiqueta}</dt>
       <dd>{valor}</dd>
+      {tendencia !== undefined && <Tendencia valores={tendencia} />}
+      {variacion !== undefined && <VariacionMes variacion={variacion} />}
     </div>
   );
 }

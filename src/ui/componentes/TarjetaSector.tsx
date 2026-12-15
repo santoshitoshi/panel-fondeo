@@ -15,6 +15,7 @@ const ESTADOS = [
 export function TarjetaSector({ resumen: r }: { resumen: ResumenSector }) {
   return (
     <Link href={`/sector/${r.sector}`} className={`tarjeta-rubro sector-${r.sector}`}>
+      <span className="rubro-franja" aria-hidden="true" />
       <span className="rubro-cabeza">
         <span className={`rubro-icono sector-${r.sector}`}><IconoSector sector={r.sector} tamano={26} /></span>
         <span>

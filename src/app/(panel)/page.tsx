@@ -1,11 +1,13 @@
 import { carteraDeLaPeticion } from '../../ui/datos/carteraDeLaPeticion.ts';
 import { telefonosDe } from '../../ui/datos/cargarCartera.ts';
 import { TarjetaSector } from '../../ui/componentes/TarjetaSector.tsx';
-import { ChipCorte, ChipTexto } from '../../ui/componentes/Cabecera.tsx';
+import { PortadaInicio } from '../../ui/componentes/PortadaInicio.tsx';
+import { GraficoCobranza } from '../../ui/componentes/GraficoCobranza.tsx';
 import { Kpi } from '../../ui/componentes/KpisSector.tsx';
 import { KpiEstadoCartera } from '../../ui/componentes/KpiEstadoCartera.tsx';
 import { CandidatosRenovar, RequierenAtencion } from '../../ui/componentes/ListasInicio.tsx';
 import { ProximosPagos } from '../../ui/componentes/ProximosPagos.tsx';
+import { fraseResumen, saludoPorHora } from '../../core/cobranza.ts';
 import { formatearCentavos, formatearFechaLarga } from '../../core/formato.ts';
 import { candidatosRenovar, kpisDeCartera, proximosPagos, requierenAtencion } from '../../core/inicio.ts';
 import { totalesCartera } from '../../core/rubros.ts';
@@ -13,32 +15,36 @@ import { resumirSectores } from '../../core/sectores.ts';
 
 export const dynamic = 'force-dynamic';
 
+/** Demo (D52): el único usuario es el analista. */
+const NOMBRE_USUARIO = 'Analista';
+
+/** Hora de Puerto Rico (0 a 23): el servidor puede estar en otra zona. */
+const horaLocal = () => Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Puerto_Rico' }).format(new Date()));
+
 export default async function Inicio() {
-  const { cartera, fechaCorte } = await carteraDeLaPeticion();
+  const { cartera, fechaCorte, cobranza } = await carteraDeLaPeticion();
   const sectores = resumirSectores(cartera);
   const kpis = kpisDeCartera(cartera);
   const candidatos = candidatosRenovar(cartera);
+  const enRiesgo = requierenAtencion(cartera);
   const telefonos = await telefonosDe(candidatos.map((c) => c.clienteId));
   return (
     <main className="pagina pagina-inicio">
-      <header className="banda cabecera-inicio">
-        <div className="banda-cuerpo">
-          <div className="banda-titulo">
-            <h1>Cartera</h1>
-            <div className="chips-cabecera"><ChipCorte fecha={formatearFechaLarga(fechaCorte)} /></div>
-          </div>
-          <ChipTexto>{cartera.length} {cartera.length === 1 ? 'comercio' : 'comercios'}</ChipTexto>
-        </div>
-      </header>
+      <PortadaInicio saludo={saludoPorHora(horaLocal())} nombre={NOMBRE_USUARIO} frase={fraseResumen(enRiesgo.length, candidatos.length)} corte={formatearFechaLarga(fechaCorte)} />
 
       <dl className="kpis-sector kpis-cartera">
         <Kpi icono="prestado" tono="celeste" etiqueta="Monto prestado" valor={formatearCentavos(kpis.montoPrestado)} />
-        <Kpi icono="saldo" tono="violeta" etiqueta="Saldo por cobrar" valor={formatearCentavos(kpis.saldoPorCobrar)} />
-        <Kpi icono="cobrado" tono="ok" etiqueta="Cobrado este mes" valor={formatearCentavos(kpis.cobradoMes)} />
+        <Kpi icono="saldo" tono="violeta" etiqueta="Saldo por cobrar" valor={formatearCentavos(kpis.saldoPorCobrar)} tendencia={cobranza.semanas.map((w) => w.saldoAlCierre)} variacion={cobranza.mensual.variacionSaldo} />
+        <Kpi icono="cobrado" tono="azul" etiqueta="Cobrado este mes" valor={formatearCentavos(kpis.cobradoMes)} tendencia={cobranza.semanas.map((w) => w.cobrado)} variacion={cobranza.mensual.variacionCobrado} />
         <Kpi icono="atrasadas" tono="riesgo" etiqueta="Cuotas atrasadas" valor={kpis.cuotasAtrasadas} />
         <Kpi icono="candidatos" tono="indigo" etiqueta="Candidatos a renovar" valor={kpis.candidatos} />
         <KpiEstadoCartera totales={totalesCartera(cartera)} />
       </dl>
+
+      <section className="seccion seccion-cobranza">
+        <div className="encabezado-tarjeta"><h2>Cobranza semanal <small>últimas {cobranza.semanas.length} semanas</small></h2></div>
+        <GraficoCobranza semanas={cobranza.semanas} />
+      </section>
 
       <div className="encabezado-sectores">
         <h2 className="subtitulo">Sectores</h2>
@@ -49,7 +55,7 @@ export default async function Inicio() {
       </ul>
 
       <div className="listas-inicio">
-        <RequierenAtencion comercios={requierenAtencion(cartera)} />
+        <RequierenAtencion comercios={enRiesgo} />
         <CandidatosRenovar candidatos={candidatos} telefonos={telefonos} />
         <ProximosPagos pagos={proximosPagos(cartera, fechaCorte)} />
       </div>
