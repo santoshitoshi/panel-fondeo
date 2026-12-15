@@ -9,6 +9,7 @@ import type { AnalisisMensual } from '../../core/analisisDemo.ts';
 import { informeCartera, type InformeCartera, type InformeCliente } from '../../core/informe.ts';
 import type { DatosCliente } from '../../core/datos.ts';
 import { crearProviders } from '../../providers/index.ts';
+import type { Destinatario, ResultadoEnvio, SolicitudEnvio } from '../../providers/interfaces.ts';
 
 /** Historia que se carga por cliente: 119 días hacia atrás desde el corte; alcanza para los 70 de la caída de ventas (D21). */
 const DIAS_HISTORIA = 119;
@@ -30,6 +31,16 @@ export async function cargarCartera(): Promise<InformeCartera> {
     }),
   );
   return informeCartera(datos, hasta);
+}
+
+/** Contacto ficticio del comercio para el envío mensual (D63). */
+export async function destinatarioDe(clienteId: string): Promise<Destinatario | undefined> {
+  return crearProviders().envios.destinatario(clienteId);
+}
+
+/** Entrega el informe del cliente al canal de envío (hoy simulado, D63). Solo recibe el `InformeParaCliente`: nada interno. */
+export async function enviarInforme(solicitud: SolicitudEnvio): Promise<ResultadoEnvio> {
+  return crearProviders().envios.enviar(solicitud);
 }
 
 /** Análisis mensual de un comercio. Es el único paso que pasa por el `AnalisisProvider` (demo hoy, Claude en la fase 2); corre en el servidor. */

@@ -5,7 +5,9 @@
 
 import type { AnalisisMensual } from '../core/analisisDemo.ts';
 import type { Mes } from '../core/analisis.ts';
+import type { CanalEnvio } from '../core/envios.ts';
 import type { InformeCliente } from '../core/informe.ts';
+import type { InformeParaCliente } from '../core/informeParaCliente.ts';
 import type { Cliente, Deposito, FechaISO, Pago, RangoFechas, Venta } from '../domain/types.ts';
 
 export interface ClientesProvider {
@@ -34,12 +36,27 @@ export interface AnalisisProvider {
   analizarMes(informe: InformeCliente, mes: Mes): Promise<AnalisisMensual>;
 }
 
+/** A dónde se le manda el informe mensual al comercio. En la demostración son datos ficticios del mock. */
+export type Destinatario = { contacto: string; email: string; whatsapp: string };
+
+/** Lo que se le entrega a un canal de envío: solo el informe del cliente (lista blanca), nunca el informe interno. */
+export type SolicitudEnvio = { clienteId: string; canal: CanalEnvio; destinatario: string; informe: InformeParaCliente };
+export type ResultadoEnvio = { estado: 'enviado_simulado'; fecha: FechaISO };
+
+// Envío del informe mensual al comercio (D63). Hoy: simulado, no sale nada de la app. Fase 2: email y WhatsApp
+// reales, siempre del lado del servidor y con las claves en variables de entorno (ver providers/mock/envios.ts).
+export interface EnviosProvider {
+  destinatario(clienteId: string): Promise<Destinatario | undefined>;
+  enviar(solicitud: SolicitudEnvio): Promise<ResultadoEnvio>;
+}
+
 export type Providers = {
   clientes: ClientesProvider;
   ventas: VentasProvider;
   banco: BancoProvider;
   pagos: PagosProvider;
   analisis: AnalisisProvider;
+  envios: EnviosProvider;
   // Último día con datos completos. La lógica de negocio la recibe por parámetro y
   // nunca usa Date.now() (D2). El mock devuelve una fecha fija; el real devolverá "ayer".
   fechaCorte(): FechaISO;

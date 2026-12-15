@@ -2,6 +2,7 @@ import type { RangoFechas } from '../../domain/types.ts';
 import { redactarAnalisisDemo } from '../../core/analisisDemo.ts';
 import type { AnalisisProvider, BancoProvider, ClientesProvider, PagosProvider, Providers, VentasProvider } from '../interfaces.ts';
 import { CLIENTES, DATOS, FECHA_FIN, PAGOS } from './datos.ts';
+import { enviosSimulados } from './envios.ts';
 
 const enRango = (fecha: string, r: RangoFechas) => fecha >= r.desde && fecha <= r.hasta;
 
@@ -36,5 +37,6 @@ export const providersMock: Providers = {
   banco: bancoMock,
   pagos: pagosMock,
   analisis: analisisDemo,
+  envios: enviosSimulados,
   fechaCorte: () => FECHA_FIN,
 };
