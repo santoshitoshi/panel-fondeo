@@ -53,3 +53,8 @@ export function proximosPagos(filas: readonly FilaCartera[], corte: FechaISO, di
       : []))
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.nombre.localeCompare(b.nombre, 'es'));
 }
+
+/** Los primeros `cuantos` elementos y el resto (para "Ver todos (N más)"). */
+export function dividirLista<T>(items: readonly T[], cuantos: number): { visibles: T[]; resto: T[] } {
+  return { visibles: items.slice(0, cuantos), resto: items.slice(cuantos) };
+}

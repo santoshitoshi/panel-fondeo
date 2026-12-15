@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { Rubro } from '../domain/types.ts';
 import type { Alerta, Estado } from './alertas.ts';
 import type { FilaCartera } from './cartera.ts';
-import { candidatosRenovar, kpisDeCartera, proximosPagos, requierenAtencion } from './inicio.ts';
+import { candidatosRenovar, dividirLista, kpisDeCartera, proximosPagos, requierenAtencion } from './inicio.ts';
 
 const alerta = (tipo: Alerta['tipo'], severidad: 'atencion' | 'riesgo'): Alerta =>
   ({ tipo, severidad, evidencia: { cobertura: 1, ventasSemanales: 1, cuotaSemanal: 1 } }) as unknown as Alerta;
@@ -63,4 +63,13 @@ test('proximosPagos: los que vencen en los próximos 7 días, el más cercano pr
   assert.deepEqual(r.map((p) => [p.clienteId, p.fecha, p.monto, p.cuotasAtrasadas]), [['manana', '2026-12-14', 2_00, 0], ['borde', '2026-12-20', 3_00, 1]]);
   assert.deepEqual(proximosPagos(filas, corte, 1).map((p) => p.clienteId), ['manana']);
   assert.deepEqual(proximosPagos([], corte), []);
+});
+
+test('dividirLista: los primeros N visibles y el resto aparte; sin tocar la entrada', () => {
+  const datos = [1, 2, 3, 4, 5, 6, 7, 8];
+  assert.deepEqual(dividirLista(datos, 6), { visibles: [1, 2, 3, 4, 5, 6], resto: [7, 8] });
+  assert.deepEqual(dividirLista([1, 2, 3], 6), { visibles: [1, 2, 3], resto: [] }); // sin botón
+  assert.deepEqual(dividirLista([1, 2, 3, 4, 5, 6], 6), { visibles: [1, 2, 3, 4, 5, 6], resto: [] }); // justo 6: sin botón
+  assert.deepEqual(dividirLista([], 6), { visibles: [], resto: [] });
+  assert.deepEqual(datos, [1, 2, 3, 4, 5, 6, 7, 8]);
 });

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { estadoCuotas, etiquetaTipoAlerta, formatearCentavos, formatearFechaLarga, formatearPorcentaje } from '../../core/formato.ts';
-import type { Candidato, ComercioEnRiesgo, PagoProximo } from '../../core/inicio.ts';
+import { etiquetaTipoAlerta, formatearPorcentaje } from '../../core/formato.ts';
+import type { Candidato, ComercioEnRiesgo } from '../../core/inicio.ts';
 import { etiquetaSector } from '../../core/sectores.ts';
 import { BotonLlamar } from './BotonLlamar.tsx';
 import { Trazos } from './Casilla.tsx';
@@ -9,7 +9,7 @@ import { IconoSector } from './IconoSector.tsx';
 
 // Las tres listas de Inicio: cada una es una tarjeta con título, cantidad y, si no hay nada, "Nada pendiente".
 
-function Lista({ id, titulo, tono, icono, cantidad, children }: { id: string; titulo: string; tono: string; icono: ReactNode; cantidad: number; children: ReactNode }) {
+export function Lista({ id, titulo, tono, icono, cantidad, pie, children }: { id: string; titulo: string; tono: string; icono: ReactNode; cantidad: number; pie?: ReactNode; children: ReactNode }) {
   return (
     <section className="lista-inicio" aria-labelledby={id}>
       <header className="lista-cabeza">
@@ -18,6 +18,7 @@ function Lista({ id, titulo, tono, icono, cantidad, children }: { id: string; ti
         <span className="lista-cantidad">{cantidad}</span>
       </header>
       {cantidad === 0 ? <p className="lista-vacia">Nada pendiente</p> : <ul className="lista-filas">{children}</ul>}
+      {cantidad > 0 && pie}
     </section>
   );
 }
@@ -63,27 +64,6 @@ export function CandidatosRenovar({ candidatos, telefonos }: { candidatos: reado
           <BotonLlamar nombre={c.nombre} telefono={telefonos[c.clienteId] ?? null} />
         </li>
       ))}
-    </Lista>
-  );
-}
-
-export function ProximosPagos({ pagos }: { pagos: readonly PagoProximo[] }) {
-  return (
-    <Lista id="lista-pagos" titulo="Próximos pagos (7 días)" tono="indigo" cantidad={pagos.length}
-      icono={<Trazos><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8 3v4M16 3v4" /></Trazos>}>
-      {pagos.map((p) => {
-        const cuotas = p.cuotasAtrasadas > 0 ? estadoCuotas(p.cuotasAtrasadas) : null;
-        return (
-          <li key={p.clienteId} className="fila-lista">
-            <span className="fila-principal">
-              <Link href={`/comercio/${p.clienteId}`} className="fila-nombre fila-nombre-enlace">{p.nombre}</Link>
-              <span className="fila-dato">{formatearFechaLarga(p.fecha)}</span>
-              {cuotas && <span className={`chip-severidad severidad-${cuotas.estado}`}>{cuotas.texto}</span>}
-            </span>
-            <span className="fila-monto">{formatearCentavos(p.monto)}</span>
-          </li>
-        );
-      })}
     </Lista>
   );
 }

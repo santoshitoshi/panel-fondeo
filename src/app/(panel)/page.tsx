@@ -1,10 +1,11 @@
 import { carteraDeLaPeticion } from '../../ui/datos/carteraDeLaPeticion.ts';
 import { telefonosDe } from '../../ui/datos/cargarCartera.ts';
-import { TotalesInicio } from '../../ui/componentes/TotalesInicio.tsx';
 import { TarjetaSector } from '../../ui/componentes/TarjetaSector.tsx';
 import { ChipCorte, ChipTexto } from '../../ui/componentes/Cabecera.tsx';
 import { Kpi } from '../../ui/componentes/KpisSector.tsx';
-import { CandidatosRenovar, ProximosPagos, RequierenAtencion } from '../../ui/componentes/ListasInicio.tsx';
+import { KpiEstadoCartera } from '../../ui/componentes/KpiEstadoCartera.tsx';
+import { CandidatosRenovar, RequierenAtencion } from '../../ui/componentes/ListasInicio.tsx';
+import { ProximosPagos } from '../../ui/componentes/ProximosPagos.tsx';
 import { formatearCentavos, formatearFechaLarga } from '../../core/formato.ts';
 import { candidatosRenovar, kpisDeCartera, proximosPagos, requierenAtencion } from '../../core/inicio.ts';
 import { totalesCartera } from '../../core/rubros.ts';
@@ -36,9 +37,8 @@ export default async function Inicio() {
         <Kpi icono="cobrado" tono="ok" etiqueta="Cobrado este mes" valor={formatearCentavos(kpis.cobradoMes)} />
         <Kpi icono="atrasadas" tono="riesgo" etiqueta="Cuotas atrasadas" valor={kpis.cuotasAtrasadas} />
         <Kpi icono="candidatos" tono="indigo" etiqueta="Candidatos a renovar" valor={kpis.candidatos} />
+        <KpiEstadoCartera totales={totalesCartera(cartera)} />
       </dl>
-
-      <TotalesInicio totales={totalesCartera(cartera)} />
 
       <div className="encabezado-sectores">
         <h2 className="subtitulo">Sectores</h2>
