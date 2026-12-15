@@ -91,12 +91,16 @@ export function InformeIA({ clienteId, nombre, fechaCorte, meses, proyeccion, es
           {visitado && (
             <div className="panel-ia-cuerpo">
               <section id={`${idBase}-panel-mensual`} role="tabpanel" aria-labelledby={`${idBase}-tab-mensual`} hidden={pestania !== 'mensual'}>
-                <div className="panel-ia-control">
-                  <label htmlFor={`${idBase}-mes`}>Mes</label>
-                  <select id={`${idBase}-mes`} value={mes} onChange={(e) => setMes(e.target.value)}>
-                    {meses.map((m) => <option key={m.mes} value={m.mes}>{m.etiqueta}{m.parcial ? ' (en curso)' : ''}</option>)}
-                  </select>
-                </div>
+                {meses.length > 0 && (
+                  <div className="panel-ia-control panel-ia-control-chips">
+                    <span id={`${idBase}-mes`}>Mes</span>
+                    <div className="chips-filtro" role="group" aria-labelledby={`${idBase}-mes`}>
+                      {meses.map((m) => (
+                        <button key={m.mes} type="button" className="chip-filtro" aria-pressed={m.mes === mes} onClick={() => setMes(m.mes)}>{m.etiqueta}{m.parcial ? ' (en curso)' : ''}</button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div aria-live="polite" aria-busy={carga === undefined || carga.estado === 'cargando'}>
                   {meses.length === 0 && <p className="vacio">Todavía no hay un mes con datos completos.</p>}
                   {(carga === undefined || carga.estado === 'cargando') && meses.length > 0 && <p className="vacio">Armando el análisis…</p>}

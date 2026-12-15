@@ -1,5 +1,6 @@
 import type { Proyeccion, ProyeccionHorizonte } from '../../core/proyeccion.ts';
 import { rutaArea, rutaLinea, maximoDelEje, type Punto } from '../../core/grafico.ts';
+import { CifraTarjeta, ICONO_PROYECCION, TarjetaPanel } from './PiezasAnalisis.tsx';
 import { etiquetaEstado, formatearCentavos, formatearCobertura, formatearFechaLarga } from '../../core/formato.ts';
 
 const ANCHO = 460;
@@ -48,28 +49,20 @@ export function ProyeccionVista({ proyeccion, horizonte }: { proyeccion: Proyecc
   const h = horizonte;
   return (
     <div className="proyeccion">
-      <dl className="ia-cifras">
-        <div>
-          <dt>Ventas proyectadas</dt>
-          <dd>{formatearCentavos(h.ventas.central)}</dd>
-          <small>Entre {formatearCentavos(h.ventas.bajo)} y {formatearCentavos(h.ventas.alto)}</small>
-        </div>
-        <div>
-          <dt>Cobertura proyectada</dt>
-          <dd className="valor-chip">
-            {h.cobertura === null ? 'Sin cuotas por cubrir' : (
-              <>{formatearCobertura(h.cobertura.central)}<span className={`chip-severidad severidad-${h.estadoCentral}`}>{etiquetaEstado(h.estadoCentral!)}</span></>
-            )}
-          </dd>
-          {h.cobertura !== null && <small>Peor semana {formatearCobertura(h.cobertura.bajo)}</small>}
-        </div>
-        <div>
-          <dt>Fecha estimada de saldo</dt>
-          <dd>{h.saldado ? 'Saldado' : h.fechaSaldo === null ? 'Sin dato' : formatearFechaLarga(h.fechaSaldo)}</dd>
-          {!h.saldado && <small>{h.saldaEnHorizonte ? 'Dentro de este horizonte' : 'Después de este horizonte'}</small>}
-        </div>
+      <dl className="cifras-tarjetas">
+        <CifraTarjeta icono={ICONO_PROYECCION.ventas} etiqueta="Ventas proyectadas" pie={`Entre ${formatearCentavos(h.ventas.bajo)} y ${formatearCentavos(h.ventas.alto)}`}>
+          {formatearCentavos(h.ventas.central)}
+        </CifraTarjeta>
+        <CifraTarjeta icono={ICONO_PROYECCION.cobertura} etiqueta="Cobertura proyectada" pie={h.cobertura === null ? undefined : `Peor semana ${formatearCobertura(h.cobertura.bajo)}`}>
+          {h.cobertura === null ? 'Sin cuotas por cubrir' : (
+            <span className="valor-chip">{formatearCobertura(h.cobertura.central)}<span className={`chip-severidad severidad-${h.estadoCentral}`}>{etiquetaEstado(h.estadoCentral!)}</span></span>
+          )}
+        </CifraTarjeta>
+        <CifraTarjeta icono={ICONO_PROYECCION.fecha} etiqueta="Fecha estimada de saldo" pie={h.saldado ? undefined : h.saldaEnHorizonte ? 'Dentro de este horizonte' : 'Después de este horizonte'}>
+          {h.saldado ? 'Saldado' : h.fechaSaldo === null ? 'Sin dato' : formatearFechaLarga(h.fechaSaldo)}
+        </CifraTarjeta>
       </dl>
-      <Grafico h={h} />
+      <TarjetaPanel titulo="Ventas acumuladas estimadas" icono={ICONO_PROYECCION.ventas}><Grafico h={h} /></TarjetaPanel>
       <p className="caja-info" role="note">
         <span><strong>Es una estimación, no una garantía.</strong> Repite el ritmo de las últimas semanas: no considera tendencia, estacionalidad ni feriados.
           Cuanto más lejos, más se abre la banda, porque la peor y la mejor semana pesan más.</span>

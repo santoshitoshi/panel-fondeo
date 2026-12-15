@@ -111,3 +111,39 @@ test('mes en curso: el punto de alertas dice "hasta hoy" y no "al cerrar el mes"
   // un mes terminado sigue hablando de su cierre
   assert.match(analizar({ alertas: [] }).puntos.find((p) => p.tema === 'alertas')!.texto, /al cerrar el mes/);
 });
+
+const clave = (extra: Partial<ResumenMes> = {}) => Object.fromEntries(analizar(extra).puntos.map((p) => [p.tema, p.clave]));
+const alertaDe = (severidad: 'riesgo' | 'atencion') => ({ tipo: 'cobertura_baja', severidad }) as unknown as NonNullable<ResumenMes['alertas']>[number];
+
+test('cada punto trae un valor clave con su tono, además del texto', () => {
+  const a = analizar();
+  for (const p of a.puntos) {
+    assert.ok(p.clave.valor.length > 0, p.tema);
+    assert.ok(['positivo', 'neutro', 'atencion', 'riesgo'].includes(p.clave.tono), p.tema);
+    assert.ok(p.texto.length > 0);
+  }
+  assert.deepEqual(clave(), {
+    ventas: { valor: '+25%', tono: 'positivo' },
+    canal: { valor: '70% caja', tono: 'neutro' },
+    producto: { valor: 'Corte · 40%', tono: 'neutro' },
+    pagos: { valor: 'Al día', tono: 'positivo' },
+    alertas: { valor: 'Sin alertas', tono: 'positivo' },
+  });
+});
+
+test('valor clave de ventas: sube, parecido, baja y baja mucho', () => {
+  assert.deepEqual(clave({ variacion: 0.02 }).ventas, { valor: '+2%', tono: 'neutro' });
+  assert.deepEqual(clave({ variacion: -0.08 }).ventas, { valor: '-8%', tono: 'atencion' });
+  assert.deepEqual(clave({ variacion: -0.38 }).ventas, { valor: '-38%', tono: 'riesgo' });
+  assert.deepEqual(clave({ variacion: null, previo: null }).ventas, { valor: '$10,000', tono: 'neutro' });
+  assert.deepEqual(clave({ total: 0, caja: 0, web: 0, montosMedios: { efectivo: 0, tarjeta: 0, online: 0 }, productoTop: null, variacion: null, previo: null }).ventas, { valor: 'Sin ventas', tono: 'atencion' });
+});
+
+test('valor clave de pagos y alertas', () => {
+  assert.deepEqual(clave({ cuotasAtrasadasAlCierre: 2 }).pagos, { valor: '2 atrasadas', tono: 'riesgo' });
+  assert.deepEqual(clave({ cuotasAtrasadasAlCierre: 1 }).pagos, { valor: '1 atrasada', tono: 'riesgo' });
+  assert.deepEqual(clave({ saldadoAlCierre: true }).pagos, { valor: 'Saldado', tono: 'positivo' });
+  assert.deepEqual(clave({ alertas: null }).alertas, { valor: 'Sin historia', tono: 'neutro' });
+  assert.deepEqual(clave({ alertas: [alertaDe('atencion')] }).alertas, { valor: '1 alerta', tono: 'atencion' });
+  assert.deepEqual(clave({ alertas: [alertaDe('atencion'), alertaDe('riesgo')] }).alertas, { valor: '2 alertas', tono: 'riesgo' });
+});

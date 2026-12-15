@@ -92,3 +92,18 @@ test('el titular del resumen sigue la cobranza, no la comparación con el mes an
   assert.equal(con(0.5, null), 'riesgo');
   assert.equal(con(null, null), 'neutro');
 });
+
+test('resumen de la cartera: cada punto trae un valor clave que coincide con los datos', async () => {
+  const informe = await cargarCartera();
+  const r = redactarResumenCarteraDemo(informe);
+  for (const p of r.puntos) {
+    assert.ok(p.clave.valor.length > 0, p.tema);
+    assert.ok(['positivo', 'neutro', 'atencion', 'riesgo'].includes(p.clave.tono), p.tema);
+  }
+  const cobranza = r.puntos.find((p) => p.tema === 'cobranza')!;
+  assert.equal(cobranza.clave.valor, `${Math.round(r.cobranza.porcentaje! * 100)}%`);
+  const esperado = r.cobranza.porcentaje! < 0.75 ? 'riesgo' : r.cobranza.porcentaje! < 0.9 ? 'atencion' : 'positivo';
+  assert.equal(cobranza.clave.tono, esperado);
+  const saldo = r.puntos.find((p) => p.tema === 'saldo');
+  if (saldo !== undefined) assert.match(saldo.clave.valor, /^[+-]?\d+%$/);
+});

@@ -1,30 +1,19 @@
 import type { AnalisisMensual, TemaPunto } from '../../core/analisisDemo.ts';
-import { IconoDestello } from './Cabecera.tsx';
+import { PuntoClave, RecomendacionTarjeta, TitularTarjeta } from './PiezasAnalisis.tsx';
 
-const TEMAS: Record<TemaPunto, string> = {
+export const TEMAS: Record<TemaPunto, string> = {
   ventas: 'Ventas', canal: 'Canal y medio de pago', producto: 'Producto top', pagos: 'Cumplimiento de pagos', alertas: 'Alertas del mes',
 };
 
-/** Etiqueta de quién redactó el análisis: siempre visible, para que nadie confunda el demo con IA. */
-export function EtiquetaOrigen({ origen }: { origen: AnalisisMensual['origen'] }) {
-  return <span className="ia-origen"><IconoDestello />{origen.etiqueta}</span>;
-}
-
-/** Titular, de 3 a 5 puntos y la recomendación destacada (D62). */
+/** Titular destacado, de 3 a 5 puntos con su valor clave y la recomendación según la gravedad (D62, D75). */
 export function AnalisisMensualVista({ analisis }: { analisis: AnalisisMensual }) {
   return (
     <article className="analisis">
-      <EtiquetaOrigen origen={analisis.origen} />
-      <h3 className={`analisis-titular severidad-neutro`}>{analisis.titular}</h3>
-      <ul className="analisis-puntos">
-        {analisis.puntos.map((p) => (
-          <li key={p.tema}><strong>{TEMAS[p.tema]}</strong><span>{p.texto}</span></li>
-        ))}
+      <TitularTarjeta etiquetaOrigen={analisis.origen.etiqueta} tono="neutro">{analisis.titular}</TitularTarjeta>
+      <ul className="puntos">
+        {analisis.puntos.map((p) => <PuntoClave key={p.tema} tema={p.tema} etiqueta={TEMAS[p.tema]} clave={p.clave}>{p.texto}</PuntoClave>)}
       </ul>
-      <aside className={`recomendacion recomendacion-${analisis.recomendacion.estado}`} aria-label="Recomendación">
-        <strong>Recomendación</strong>
-        <p>{analisis.recomendacion.texto}</p>
-      </aside>
+      <RecomendacionTarjeta estado={analisis.recomendacion.estado}>{analisis.recomendacion.texto}</RecomendacionTarjeta>
     </article>
   );
 }

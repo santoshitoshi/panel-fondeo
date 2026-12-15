@@ -6,7 +6,7 @@
 import type { Centavos, FechaISO, Sector } from '../domain/types.ts';
 import type { Alerta } from './alertas.ts';
 import type { Mes } from './analisis.ts';
-import { ETIQUETA_DEMO } from './analisisDemo.ts';
+import { ETIQUETA_DEMO, type ValorClave } from './analisisDemo.ts';
 import type { CobranzaCliente } from './cobranza.ts';
 import { etiquetaTipoAlerta, formatearCentavos, formatearPorcentaje, formatearVariacion, nombreMes } from './formato.ts';
 import type { InformeCartera } from './informe.ts';
@@ -27,6 +27,18 @@ export function tonoDeCobranza(porcentaje: number | null): ResumenCartera['tono'
 }
 const MAX_ACCIONES_RIESGO = 5;
 
+/** Cobranza: verde desde 90%, ámbar desde 75% y rojo debajo (los mismos umbrales del titular). */
+function claveCobranza(porcentaje: number | null): ValorClave {
+  if (porcentaje === null) return { valor: 'Sin cuotas', tono: 'neutro' };
+  const tono = tonoDeCobranza(porcentaje);
+  return { valor: formatearPorcentaje(porcentaje), tono: tono === 'neutro' ? 'positivo' : tono };
+}
+
+function claveVentas(variacion: number): ValorClave {
+  const tono = variacion <= -0.2 ? 'riesgo' : variacion <= -UMBRAL_CAMBIO ? 'atencion' : variacion >= UMBRAL_CAMBIO ? 'positivo' : 'neutro';
+  return { valor: formatearVariacion(variacion), tono };
+}
+
 export type TemaResumen = 'cobranza' | 'saldo' | 'ventas' | 'sectores';
 /** `previo` y `comparables` solo cuentan los comercios con un mes anterior completo: con ellos se calcula la variación. */
 export type VentasSector = { sector: Sector; ventas: Centavos; previo: Centavos; comparables: Centavos; variacion: number | null };
@@ -42,7 +54,7 @@ export type ResumenCartera = {
   titular: string;
   /** Color del titular: neutro por defecto; ámbar si la cobranza es menor a 90%, rojo si es menor a 75% (`tonoDeCobranza`). */
   tono: 'neutro' | 'atencion' | 'riesgo';
-  puntos: { tema: TemaResumen; texto: string }[];
+  puntos: { tema: TemaResumen; texto: string; clave: ValorClave }[];
   cobranza: { cobrado: Centavos; esperado: Centavos; porcentaje: number | null; porcentajeAnterior: number | null };
   /** Ventas de todos los comercios en el mes y en el mismo tramo del mes anterior. */
   sectores: VentasSector[];
@@ -162,20 +174,23 @@ export function redactarResumenCarteraDemo(informe: InformeCartera): ResumenCart
   const comparables = sectores.reduce((s, x) => s + x.comparables, 0);
 
   const puntos: ResumenCartera['puntos'] = [{
-    tema: 'cobranza',
+    tema: 'cobranza', clave: claveCobranza(mensual.porcentajeEsperado),
     texto: `Se cobraron ${formatearCentavos(mensual.cobradoMes)} de ${formatearCentavos(mensual.esperadoMes)} en cuotas que vencían del 1 al ${dia} de ${nombre}.${mensual.porcentajeEsperadoAnterior === null ? '' : ` En el mismo tramo del mes anterior se cobró ${formatearPorcentaje(mensual.porcentajeEsperadoAnterior)} de lo esperado.`}`,
   }];
   if (mensual.variacionSaldo !== null) {
-    puntos.push({ tema: 'saldo', texto: `El saldo por cobrar es ${formatearCentavos(mensual.saldo)}: ${formatearVariacion(mensual.variacionSaldo)} frente al mismo día del mes anterior (${formatearCentavos(mensual.saldoMesAnterior)}).` });
+    puntos.push({ tema: 'saldo', clave: { valor: formatearVariacion(mensual.variacionSaldo), tono: 'neutro' }, texto: `El saldo por cobrar es ${formatearCentavos(mensual.saldo)}: ${formatearVariacion(mensual.variacionSaldo)} frente al mismo día del mes anterior (${formatearCentavos(mensual.saldoMesAnterior)}).` });
   }
   if (previo > 0) {
-    puntos.push({ tema: 'ventas', texto: `Las ventas de los comercios suman ${formatearCentavos(ventas)} ${parcial ? `en ${plural(dia, 'día', 'días')}` : 'en el mes'}: ${formatearVariacion((comparables - previo) / previo)} frente a ${parcial ? 'los mismos días del mes anterior' : 'el mes anterior'}.` });
+    puntos.push({ tema: 'ventas', clave: claveVentas((comparables - previo) / previo), texto: `Las ventas de los comercios suman ${formatearCentavos(ventas)} ${parcial ? `en ${plural(dia, 'día', 'días')}` : 'en el mes'}: ${formatearVariacion((comparables - previo) / previo)} frente a ${parcial ? 'los mismos días del mes anterior' : 'el mes anterior'}.` });
   }
   const cambios = [
     mejoro === null ? null : `Mejoró ${etiquetaSector(mejoro)} (ventas ${formatearVariacion(sectores.find((s) => s.sector === mejoro)!.variacion)})`,
     empeoro === null ? null : `Empeoró ${etiquetaSector(empeoro)} (ventas ${formatearVariacion(sectores.find((s) => s.sector === empeoro)!.variacion)})`,
   ].filter((x): x is string => x !== null);
-  puntos.push({ tema: 'sectores', texto: cambios.length === 0 ? 'Ningún sector cambió más de 5% en ventas frente al mes anterior.' : `${cambios.join('. ')}.` });
+  const claveSectores: ValorClave = empeoro !== null
+    ? { valor: etiquetaSector(empeoro), tono: 'atencion' }
+    : mejoro !== null ? { valor: etiquetaSector(mejoro), tono: 'positivo' } : { valor: 'Sin cambios', tono: 'neutro' };
+  puntos.push({ tema: 'sectores', clave: claveSectores, texto: cambios.length === 0 ? 'Ningún sector cambió más de 5% en ventas frente al mes anterior.' : `${cambios.join('. ')}.` });
 
   const clientes: CobranzaCliente[] = informe.clientes.map((c) => ({ cliente: { id: c.clienteId, nombre: c.nombre, rubro: c.rubro, prestamo: c.prestamo }, pagos: c.pagos }));
   return {

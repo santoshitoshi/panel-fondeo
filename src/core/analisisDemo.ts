@@ -5,10 +5,13 @@
 
 import type { Alerta, Estado } from './alertas.ts';
 import type { Mes, ResumenMes } from './analisis.ts';
-import { etiquetaTipoAlerta, formatearCentavos, formatearPorcentaje, nombreMes } from './formato.ts';
+import { etiquetaTipoAlerta, formatearCentavos, formatearPorcentaje, formatearVariacion, nombreMes } from './formato.ts';
 import type { InformeCliente } from './informe.ts';
 
 export const ETIQUETA_DEMO = 'Análisis de demostración';
+
+/** Dato corto de un punto, para mostrarlo grande ("+1%", "Al día") con su color semántico. El texto del punto sigue siendo la explicación. */
+export type ValorClave = { valor: string; tono: 'positivo' | 'neutro' | 'atencion' | 'riesgo' };
 
 export type TemaPunto = 'ventas' | 'canal' | 'producto' | 'pagos' | 'alertas';
 export type AnalisisMensual = {
@@ -19,7 +22,7 @@ export type AnalisisMensual = {
   titular: string;
   tono: 'positivo' | 'neutro' | 'negativo';
   /** De 3 a 5 puntos. */
-  puntos: { tema: TemaPunto; texto: string }[];
+  puntos: { tema: TemaPunto; texto: string; clave: ValorClave }[];
   recomendacion: { texto: string; estado: Estado };
   /** Quién redactó: "demo" (reglas) o "claude" (fase 2). La UI lo muestra siempre. */
   origen: { tipo: 'demo' | 'claude'; etiqueta: string };
@@ -55,6 +58,28 @@ function puntoVentas(m: ResumenMes): string {
   const base = `${m.parcial ? `los mismos ${m.previo.dias} días de ` : ''}${nombreSolo(m.previo.mes)}`;
   const cambio = m.variacion === null ? '' : ` (${m.variacion > 0 ? '+' : ''}${Math.round(m.variacion * 100)}%)`;
   return `Vendió ${formatearCentavos(m.total)}${tramo}, contra ${formatearCentavos(m.previo.total)} en ${base}${cambio}.`;
+}
+
+/** Bajar 20% o más es de riesgo; bajar 5% o más, de atención; subir 5% o más, positivo. */
+function claveVentas(m: ResumenMes): ValorClave {
+  if (m.total === 0) return { valor: 'Sin ventas', tono: 'atencion' };
+  if (m.previo === null || m.variacion === null) return { valor: formatearCentavos(m.total).replace(/\.\d\d$/, ''), tono: 'neutro' };
+  const valor = formatearVariacion(m.variacion);
+  if (m.variacion <= -0.2) return { valor, tono: 'riesgo' };
+  if (m.variacion <= -UMBRAL_CAMBIO) return { valor, tono: 'atencion' };
+  return { valor, tono: m.variacion >= UMBRAL_CAMBIO ? 'positivo' : 'neutro' };
+}
+
+function clavePagos(m: ResumenMes): ValorClave {
+  if (m.saldadoAlCierre) return { valor: 'Saldado', tono: 'positivo' };
+  if (m.cuotasAtrasadasAlCierre === 0) return { valor: 'Al día', tono: 'positivo' };
+  return { valor: `${m.cuotasAtrasadasAlCierre} ${m.cuotasAtrasadasAlCierre === 1 ? 'atrasada' : 'atrasadas'}`, tono: 'riesgo' };
+}
+
+function claveAlertas(m: ResumenMes): ValorClave {
+  if (m.alertas === null) return { valor: 'Sin historia', tono: 'neutro' };
+  if (m.alertas.length === 0) return { valor: 'Sin alertas', tono: 'positivo' };
+  return { valor: plural(m.alertas.length, 'alerta', 'alertas'), tono: m.alertas.some((a) => a.severidad === 'riesgo') ? 'riesgo' : 'atencion' };
 }
 
 const MEDIO: Record<keyof ResumenMes['montosMedios'], string> = { efectivo: 'efectivo', tarjeta: 'tarjeta', online: 'pago en línea' };
@@ -111,12 +136,12 @@ export function redactarAnalisisDemo(informe: InformeCliente, mes: Mes): Analisi
   const m = informe.meses.find((x) => x.mes === mes);
   if (m === undefined) throw new RangeError(`no hay datos completos de ${mes} para ${informe.clienteId}`);
   const { texto, tono } = titularDe(m);
-  const puntos: AnalisisMensual['puntos'] = [{ tema: 'ventas', texto: puntoVentas(m) }];
+  const puntos: AnalisisMensual['puntos'] = [{ tema: 'ventas', texto: puntoVentas(m), clave: claveVentas(m) }];
   const canal = puntoCanal(m);
-  if (canal !== null) puntos.push({ tema: 'canal', texto: canal });
+  if (canal !== null) puntos.push({ tema: 'canal', texto: canal, clave: { valor: m.caja >= m.web ? `${formatearPorcentaje(m.caja / m.total)} caja` : `${formatearPorcentaje(m.web / m.total)} web`, tono: 'neutro' } });
   const producto = puntoProducto(m);
-  if (producto !== null) puntos.push({ tema: 'producto', texto: producto });
-  puntos.push({ tema: 'pagos', texto: puntoPagos(m) }, { tema: 'alertas', texto: puntoAlertas(m) });
+  if (producto !== null) puntos.push({ tema: 'producto', texto: producto, clave: { valor: `${m.productoTop!.producto} · ${formatearPorcentaje(m.productoTop!.participacion)}`, tono: 'neutro' } });
+  puntos.push({ tema: 'pagos', texto: puntoPagos(m), clave: clavePagos(m) }, { tema: 'alertas', texto: puntoAlertas(m), clave: claveAlertas(m) });
   return {
     mes, etiquetaMes: nombreMes(mes), parcial: m.parcial, titular: texto, tono, puntos,
     recomendacion: recomendacionDe(m),

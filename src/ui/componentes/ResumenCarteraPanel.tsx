@@ -6,41 +6,42 @@ import { formatearCentavos, formatearFechaLarga, formatearPorcentaje } from '../
 import type { ProyeccionCobranza } from '../../core/proyeccionCartera.ts';
 import type { ResumenCartera, TemaResumen } from '../../core/resumenCartera.ts';
 import { resumirLaCartera } from '../analisis/acciones.ts';
-import { EtiquetaOrigen } from './AnalisisMensualVista.tsx';
 import { IconoDescarga, IconoDestello } from './Cabecera.tsx';
+import { IconoInfo } from './IconosEnvio.tsx';
 import { PanelLateral } from './PanelLateral.tsx';
+import { CifraTarjeta, ICONO_ACCIONES, ICONO_PROYECCION, ICONO_RIESGOS, PuntoClave, TarjetaPanel, TitularTarjeta } from './PiezasAnalisis.tsx';
 
 type Pestania = 'mensual' | 'proyeccion';
 type Carga = { estado: 'cargando' } | { estado: 'error'; mensaje: string } | { estado: 'listo'; resumen: ResumenCartera };
 
 const PESTANIAS: { id: Pestania; titulo: string }[] = [{ id: 'mensual', titulo: 'Mensual' }, { id: 'proyeccion', titulo: 'Proyección' }];
 const TEMAS: Record<TemaResumen, string> = { cobranza: 'Cobranza', saldo: 'Saldo por cobrar', ventas: 'Ventas', sectores: 'Sectores' };
-const TONOS = { neutro: 'neutro', atencion: 'atencion', riesgo: 'riesgo' } as const;
 
 function Mensual({ resumen }: { resumen: ResumenCartera }) {
   return (
     <article className="analisis">
-      <EtiquetaOrigen origen={resumen.origen} />
-      <h3 className={`analisis-titular severidad-${TONOS[resumen.tono]}`}>{resumen.titular}</h3>
-      <ul className="analisis-puntos">
-        {resumen.puntos.map((p) => <li key={p.tema}><strong>{TEMAS[p.tema]}</strong><span>{p.texto}</span></li>)}
+      <TitularTarjeta etiquetaOrigen={resumen.origen.etiqueta} tono={resumen.tono}>{resumen.titular}</TitularTarjeta>
+      <ul className="puntos">
+        {resumen.puntos.map((p) => <PuntoClave key={p.tema} tema={p.tema} etiqueta={TEMAS[p.tema]} clave={p.clave}>{p.texto}</PuntoClave>)}
       </ul>
-      <h4 className="resumen-subtitulo">Principales riesgos</h4>
-      <ul className="resumen-lista">
-        {resumen.riesgos.map((t) => <li key={t}>{t}</li>)}
-      </ul>
-      <h4 className="resumen-subtitulo">Acciones de hoy</h4>
-      {resumen.acciones.length === 0 ? <p className="vacio">Nada pendiente por hoy.</p> : (
-        <ul className="resumen-acciones">
-          {resumen.acciones.map((a) => (
-            <li key={`${a.tipo}-${a.clienteId}`}>
-              <Link href={`/comercio/${encodeURIComponent(a.clienteId)}`}>{a.nombre}</Link>
-              <span className={`chip-severidad ${a.tipo === 'riesgo' ? 'severidad-riesgo' : 'severidad-ok'}`}>{a.tipo === 'riesgo' ? 'Riesgo' : 'Renovación'}</span>
-              <small>{a.texto}</small>
-            </li>
-          ))}
+      <TarjetaPanel titulo="Principales riesgos" icono={ICONO_RIESGOS}>
+        <ul className="resumen-lista">
+          {resumen.riesgos.map((t) => <li key={t}>{t}</li>)}
         </ul>
-      )}
+      </TarjetaPanel>
+      <TarjetaPanel titulo="Acciones de hoy" icono={ICONO_ACCIONES}>
+        {resumen.acciones.length === 0 ? <p className="vacio">Nada pendiente por hoy.</p> : (
+          <ul className="resumen-acciones">
+            {resumen.acciones.map((a) => (
+              <li key={`${a.tipo}-${a.clienteId}`}>
+                <Link href={`/comercio/${encodeURIComponent(a.clienteId)}`}>{a.nombre}</Link>
+                <span className={`chip-severidad ${a.tipo === 'riesgo' ? 'severidad-riesgo' : 'severidad-ok'}`}>{a.tipo === 'riesgo' ? 'Riesgo' : 'Renovación'}</span>
+                <small>{a.texto}</small>
+              </li>
+            ))}
+          </ul>
+        )}
+      </TarjetaPanel>
     </article>
   );
 }
@@ -69,16 +70,17 @@ function Proyeccion({ resumen }: { resumen: ResumenCartera }) {
   const { tasa } = resumen.proyecciones[0]!;
   return (
     <div className="proyeccion">
-      <EtiquetaOrigen origen={resumen.origen} />
-      <p className="resumen-intro">
-        Cobranza esperada: lo que vence más lo atrasado, por la tasa de cobranza de las últimas semanas ({formatearPorcentaje(tasa.central)}; de {formatearPorcentaje(tasa.bajo)} la peor a {formatearPorcentaje(tasa.alto)} la mejor).
-      </p>
+      <dl className="cifras-tarjetas">
+        <CifraTarjeta icono={ICONO_PROYECCION.ventas} etiqueta="Tasa de cobranza" pie={`De ${formatearPorcentaje(tasa.bajo)} la peor semana a ${formatearPorcentaje(tasa.alto)} la mejor`}>{formatearPorcentaje(tasa.central)}</CifraTarjeta>
+      </dl>
+      <p className="resumen-intro">Cobranza esperada: lo que vence más lo atrasado, por la tasa de cobranza de las últimas semanas.</p>
       <ul className="proy-lista">{resumen.proyecciones.map((p) => <FilaProyeccion key={p.dias} p={p} />)}</ul>
       <p className="ia-leyenda proy-leyenda">
         <span><i className="ia-sw ia-sw-banda" />Peor a mejor semana</span>
         <span><i className="ia-sw ia-sw-central" />Estimación central</span>
       </p>
       <p className="caja-info" role="note">
+        <span className="caja-info-icono"><IconoInfo /></span>
         <span><strong>Es una estimación, no una garantía.</strong> Repite el ritmo de cobranza de las últimas semanas: no considera tendencia, estacionalidad ni feriados.</span>
       </p>
     </div>
