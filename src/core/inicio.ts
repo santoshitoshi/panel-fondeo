@@ -4,7 +4,7 @@ import type { Centavos, FechaISO, Sector } from '../domain/types.ts';
 import { sumarDias } from '../domain/fechas.ts';
 import type { Alerta } from './alertas.ts';
 import { ordenarCartera, type FilaCartera } from './cartera.ts';
-import { sectorDeRubro } from './sectores.ts';
+import { etiquetaSector, SECTORES, sectorDeRubro } from './sectores.ts';
 
 export type KpisCartera = { montoPrestado: Centavos; saldoPorCobrar: Centavos; cobradoMes: Centavos; cuotasAtrasadas: number; candidatos: number };
 
@@ -57,4 +57,25 @@ export function proximosPagos(filas: readonly FilaCartera[], corte: FechaISO, di
 /** Los primeros `cuantos` elementos y el resto (para "Ver todos (N más)"). */
 export function dividirLista<T>(items: readonly T[], cuantos: number): { visibles: T[]; resto: T[] } {
   return { visibles: items.slice(0, cuantos), resto: items.slice(cuantos) };
+}
+
+export type DetalleKpis = { prestamos: number; comerciosAtrasados: number; candidatosPorSector: Record<Sector, number> };
+
+/** Lo que acompaña a las KPI de Inicio: cuántos préstamos, cuántos comercios con cuotas atrasadas y los candidatos de cada sector. */
+export function detalleKpis(filas: readonly FilaCartera[]): DetalleKpis {
+  const candidatosPorSector: Record<Sector, number> = { agropecuario: 0, gastronomia: 0, servicios: 0 };
+  for (const f of filas) if (f.candidatoRenovar) candidatosPorSector[sectorDeRubro(f.rubro)]++;
+  return { prestamos: filas.length, comerciosAtrasados: filas.filter((f) => f.cuotasAtrasadas > 0).length, candidatosPorSector };
+}
+
+export const textoPrestamos = (n: number): string => `${n} ${n === 1 ? 'préstamo' : 'préstamos'}`;
+
+export const textoComerciosAtrasados = (n: number): string => (n === 0 ? 'ningún comercio atrasado' : `en ${n} ${n === 1 ? 'comercio' : 'comercios'}`);
+
+/** "1 por sector" si todos los sectores tienen la misma cantidad; si no, el desglose real. */
+export function textoCandidatosPorSector(porSector: Record<Sector, number>): string {
+  const cantidades = SECTORES.map((s) => porSector[s]);
+  if (cantidades.every((c) => c === 0)) return 'ninguno por ahora';
+  if (cantidades.every((c) => c === cantidades[0])) return `${cantidades[0]} por sector`;
+  return SECTORES.filter((s) => porSector[s] > 0).map((s) => `${porSector[s]} ${etiquetaSector(s)}`).join(' · ');
 }

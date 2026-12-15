@@ -9,7 +9,7 @@ import { CandidatosRenovar, RequierenAtencion } from '../../ui/componentes/Lista
 import { ProximosPagos } from '../../ui/componentes/ProximosPagos.tsx';
 import { fraseResumen, saludoPorHora } from '../../core/cobranza.ts';
 import { formatearCentavos, formatearFechaLarga } from '../../core/formato.ts';
-import { candidatosRenovar, kpisDeCartera, proximosPagos, requierenAtencion } from '../../core/inicio.ts';
+import { candidatosRenovar, detalleKpis, kpisDeCartera, proximosPagos, requierenAtencion, textoCandidatosPorSector, textoComerciosAtrasados, textoPrestamos } from '../../core/inicio.ts';
 import { totalesCartera } from '../../core/rubros.ts';
 import { resumirSectores } from '../../core/sectores.ts';
 
@@ -26,6 +26,7 @@ export default async function Inicio() {
   const sectores = resumirSectores(cartera);
   const kpis = kpisDeCartera(cartera);
   const candidatos = candidatosRenovar(cartera);
+  const detalle = detalleKpis(cartera);
   const enRiesgo = requierenAtencion(cartera);
   const telefonos = await telefonosDe(candidatos.map((c) => c.clienteId));
   return (
@@ -33,11 +34,11 @@ export default async function Inicio() {
       <PortadaInicio saludo={saludoPorHora(horaLocal())} nombre={NOMBRE_USUARIO} frase={fraseResumen(enRiesgo.length, candidatos.length)} corte={formatearFechaLarga(fechaCorte)} />
 
       <dl className="kpis-sector kpis-cartera">
-        <Kpi icono="prestado" tono="celeste" etiqueta="Monto prestado" valor={formatearCentavos(kpis.montoPrestado)} />
+        <Kpi icono="prestado" tono="celeste" etiqueta="Monto prestado" valor={formatearCentavos(kpis.montoPrestado)} sub={textoPrestamos(detalle.prestamos)} />
         <Kpi icono="saldo" tono="violeta" etiqueta="Saldo por cobrar" valor={formatearCentavos(kpis.saldoPorCobrar)} tendencia={cobranza.semanas.map((w) => w.saldoAlCierre)} variacion={cobranza.mensual.variacionSaldo} />
         <Kpi icono="cobrado" tono="azul" etiqueta="Cobrado este mes" valor={formatearCentavos(kpis.cobradoMes)} tendencia={cobranza.semanas.map((w) => w.cobrado)} variacion={cobranza.mensual.variacionCobrado} />
-        <Kpi icono="atrasadas" tono="riesgo" etiqueta="Cuotas atrasadas" valor={kpis.cuotasAtrasadas} />
-        <Kpi icono="candidatos" tono="indigo" etiqueta="Candidatos a renovar" valor={kpis.candidatos} />
+        <Kpi icono="atrasadas" tono="riesgo" etiqueta="Cuotas atrasadas" valor={kpis.cuotasAtrasadas} sub={textoComerciosAtrasados(detalle.comerciosAtrasados)} />
+        <Kpi icono="candidatos" tono="indigo" etiqueta="Candidatos a renovar" valor={kpis.candidatos} sub={textoCandidatosPorSector(detalle.candidatosPorSector)} />
         <KpiEstadoCartera totales={totalesCartera(cartera)} />
       </dl>
 

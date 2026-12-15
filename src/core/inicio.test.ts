@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { Rubro } from '../domain/types.ts';
 import type { Alerta, Estado } from './alertas.ts';
 import type { FilaCartera } from './cartera.ts';
-import { candidatosRenovar, dividirLista, kpisDeCartera, proximosPagos, requierenAtencion } from './inicio.ts';
+import { candidatosRenovar, detalleKpis, dividirLista, kpisDeCartera, proximosPagos, requierenAtencion, textoCandidatosPorSector, textoComerciosAtrasados, textoPrestamos } from './inicio.ts';
 
 const alerta = (tipo: Alerta['tipo'], severidad: 'atencion' | 'riesgo'): Alerta =>
   ({ tipo, severidad, evidencia: { cobertura: 1, ventasSemanales: 1, cuotaSemanal: 1 } }) as unknown as Alerta;
@@ -72,4 +72,25 @@ test('dividirLista: los primeros N visibles y el resto aparte; sin tocar la entr
   assert.deepEqual(dividirLista([1, 2, 3, 4, 5, 6], 6), { visibles: [1, 2, 3, 4, 5, 6], resto: [] }); // justo 6: sin botón
   assert.deepEqual(dividirLista([], 6), { visibles: [], resto: [] });
   assert.deepEqual(datos, [1, 2, 3, 4, 5, 6, 7, 8]);
+});
+
+test('detalleKpis: préstamos, comercios con atraso y candidatos por sector', () => {
+  const filas = [
+    fila('a', { cuotasAtrasadas: 2, candidatoRenovar: true }, 'ganaderia'),
+    fila('b', { cuotasAtrasadas: 1 }, 'restaurante'),
+    fila('c', { candidatoRenovar: true }, 'salon'),
+    fila('d', {}, 'lavadero'),
+  ];
+  assert.deepEqual(detalleKpis(filas), { prestamos: 4, comerciosAtrasados: 2, candidatosPorSector: { agropecuario: 1, gastronomia: 0, servicios: 1 } });
+});
+
+test('textos de las KPI: singular, plural, cero y reparto parejo o desigual', () => {
+  assert.equal(textoPrestamos(16), '16 préstamos');
+  assert.equal(textoPrestamos(1), '1 préstamo');
+  assert.equal(textoComerciosAtrasados(3), 'en 3 comercios');
+  assert.equal(textoComerciosAtrasados(1), 'en 1 comercio');
+  assert.equal(textoComerciosAtrasados(0), 'ningún comercio atrasado');
+  assert.equal(textoCandidatosPorSector({ agropecuario: 1, gastronomia: 1, servicios: 1 }), '1 por sector');
+  assert.equal(textoCandidatosPorSector({ agropecuario: 2, gastronomia: 0, servicios: 1 }), '2 Agropecuario · 1 Servicios');
+  assert.equal(textoCandidatosPorSector({ agropecuario: 0, gastronomia: 0, servicios: 0 }), 'ninguno por ahora');
 });

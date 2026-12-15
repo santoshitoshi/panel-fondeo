@@ -16,14 +16,14 @@ const ICONOS = {
   candidatos: <Trazos><path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z" /></Trazos>,
 } as const;
 
-/** Con `tendencia` (y `variacion`) la tarjeta suma una mini línea de las últimas semanas y la variación contra el mes anterior. */
-export function Kpi({ icono, tono, etiqueta, valor, tendencia, variacion }: { icono: keyof typeof ICONOS; tono: string; etiqueta: string; valor: ReactNode; tendencia?: readonly number[]; variacion?: number | null }) {
+/** Con `tendencia` (y `variacion`) la tarjeta suma una mini línea de las últimas semanas y la variación contra el mes anterior; con `sub`, una línea secundaria al pie. */
+export function Kpi({ icono, tono, etiqueta, valor, tendencia, variacion, sub }: { icono: keyof typeof ICONOS; tono: string; etiqueta: string; valor: ReactNode; tendencia?: readonly number[]; variacion?: number | null; sub?: ReactNode }) {
   return (
     <div className="kpi-sector">
       <dt><span className={`kpi-sector-icono kpi-${tono}`}>{ICONOS[icono]}</span>{etiqueta}</dt>
       <dd>{valor}</dd>
       {tendencia !== undefined && <Tendencia valores={tendencia} />}
-      {variacion !== undefined && <VariacionMes variacion={variacion} />}
+      {(variacion !== undefined || sub !== undefined) && <dd className="kpi-pie">{variacion !== undefined ? <VariacionMes variacion={variacion} /> : sub}</dd>}
     </div>
   );
 }
