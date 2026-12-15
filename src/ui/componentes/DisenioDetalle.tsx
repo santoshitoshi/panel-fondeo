@@ -1,21 +1,25 @@
 'use client';
 
-import { useCallback, useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import ReactGridLayout, { useContainerWidth, type Layout } from 'react-grid-layout';
 import {
-  COLUMNAS, DISENIO_PREDETERMINADO, leerDisenio, minimoDe, moverTarjeta, redimensionarTarjeta, serializarDisenio, type Disenio,
+  anchoMinimo, COLUMNAS, compactar, conAlturas, DISENIO_PREDETERMINADO, disenioDesdeValor, filasDeAltura, IDS_TARJETAS, leerDisenio,
+  moverTarjeta, redimensionarTarjeta, serializarDisenio, type Disenio,
 } from '../../core/disenio.ts';
 
-const CLAVE = 'panel-fondeo:disenio-detalle';
+const CLAVE = 'panel-fondeo:disenio-detalle:v2';
+/** Clave del formato anterior (filas de alto fijo): se borra al cargar. */
+const CLAVE_ANTERIOR = 'panel-fondeo:disenio-detalle';
 /** Por debajo de este ancho la grilla de 12 columnas queda demasiado apretada: se apilan las tarjetas y no se edita. */
 const ANCHO_MINIMO = 720;
-const ALTO_FILA = 20;
+/** Filas de 1 px: la altura de cada tarjeta es exactamente la de su contenido, sin sobrante ni scroll. */
 const SEPARACION = 16;
 
 export type TarjetaDetalle = { id: string; titulo: string; contenido: ReactNode };
 
 function leerGuardado(): Disenio {
   try {
+    window.localStorage.removeItem(CLAVE_ANTERIOR);
     return leerDisenio(window.localStorage.getItem(CLAVE));
   } catch {
     return DISENIO_PREDETERMINADO;
@@ -38,47 +42,69 @@ function borrarGuardado(): void {
   }
 }
 
-function desdeLayout(layout: Layout): Disenio | null {
-  const texto = JSON.stringify(layout.map(({ i, x, y, w, h }) => ({ id: i, x, y, w, h })));
-  const leido = leerDisenio(texto);
-  return leido === DISENIO_PREDETERMINADO ? null : leido;
-}
-
 const FLECHAS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
 };
 
+/** Mide el alto del contenido de una tarjeta (el que ocupa de verdad, no el de la celda) y lo avisa cada vez que cambia. */
+function Medida({ id, alMedir, children }: { id: string; alMedir: (id: string, filas: number) => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (el === null) return;
+    const medir = () => alMedir(id, filasDeAltura(el.getBoundingClientRect().height, SEPARACION));
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, [id, alMedir]);
+  return <div ref={ref} className="medida">{children}</div>;
+}
+
 export function DisenioDetalle({ tarjetas }: { tarjetas: readonly TarjetaDetalle[] }) {
   const [disenio, setDisenio] = useState<Disenio>(DISENIO_PREDETERMINADO);
+  const [alturas, setAlturas] = useState<Readonly<Record<string, number>>>({});
   const [editando, setEditando] = useState(false);
+  const [cliente, setCliente] = useState(false);
   const [aviso, setAviso] = useState('');
-  const { width, containerRef, mounted } = useContainerWidth();
+  const { width, containerRef } = useContainerWidth();
   const ayuda = useId();
-  const enGrilla = mounted && width >= ANCHO_MINIMO;
 
-  // El servidor y el primer render usan el diseño por defecto; el guardado entra recién en el cliente.
-  useEffect(() => setDisenio(leerGuardado()), []);
+  // El servidor y el primer render apilan las tarjetas con su altura natural; el guardado y la grilla entran ya en el cliente.
+  useEffect(() => {
+    setDisenio(leerGuardado());
+    setCliente(true);
+  }, []);
+
+  const enGrilla = cliente && width >= ANCHO_MINIMO;
+  const medido = IDS_TARJETAS.every((id) => alturas[id] !== undefined);
+  const efectivo = useMemo(() => compactar(conAlturas(disenio, alturas)), [disenio, alturas]);
+
+  const medir = useCallback((id: string, filas: number) => {
+    setAlturas((previas) => (previas[id] === filas ? previas : { ...previas, [id]: filas }));
+  }, []);
 
   const cambiar = useCallback((nuevo: Disenio) => {
     setDisenio(nuevo);
     guardar(nuevo);
   }, []);
 
-  const alCambiarLayout = useCallback((layout: Layout) => {
-    if (!editando) return;
-    const nuevo = desdeLayout(layout);
+  // Solo se guarda lo que hace el usuario (al soltar), no los reacomodos por medir o restablecer.
+  const alSoltar = useCallback((layout: Layout) => {
+    const nuevo = disenioDesdeValor(layout.map(({ i, x, y, w, h }) => ({ id: i, x, y, w, h })));
     if (nuevo !== null && serializarDisenio(nuevo) !== serializarDisenio(disenio)) cambiar(nuevo);
-  }, [editando, disenio, cambiar]);
+  }, [disenio, cambiar]);
 
   const alTeclear = (id: string, titulo: string) => (e: KeyboardEvent<HTMLButtonElement>) => {
     const flecha = FLECHAS[e.key];
     if (flecha === undefined) return;
     e.preventDefault();
-    const nuevo = e.shiftKey ? redimensionarTarjeta(disenio, id, flecha[0], flecha[1]) : moverTarjeta(disenio, id, flecha[0], flecha[1]);
-    if (nuevo === disenio) return;
+    // Con Mayús las flechas izquierda y derecha cambian el ancho; la altura la decide el contenido.
+    const nuevo = e.shiftKey ? redimensionarTarjeta(efectivo, id, flecha[0]) : moverTarjeta(efectivo, id, flecha[0], flecha[1]);
+    if (serializarDisenio(nuevo) === serializarDisenio(efectivo)) return;
     cambiar(nuevo);
-    const t = nuevo.find((x) => x.id === id)!;
-    setAviso(`${titulo}: columna ${t.x + 1}, fila ${t.y + 1}, ${t.w} de ${COLUMNAS} columnas de ancho, ${t.h} filas de alto.`);
+    const t = compactar(nuevo).find((x) => x.id === id)!;
+    setAviso(`${titulo}: columna ${t.x + 1}, ${t.w} de ${COLUMNAS} columnas de ancho.`);
   };
 
   const restablecer = () => {
@@ -87,8 +113,8 @@ export function DisenioDetalle({ tarjetas }: { tarjetas: readonly TarjetaDetalle
     setAviso('Diseño restablecido.');
   };
 
-  const items = (id: string) => tarjetas.find((t) => t.id === id);
-  const layout: Layout = disenio.map((t) => ({ i: t.id, x: t.x, y: t.y, w: t.w, h: t.h, minW: minimoDe(t.id).w, minH: minimoDe(t.id).h }));
+  const layout: Layout = efectivo.map((t) => ({ i: t.id, x: t.x, y: t.y, w: t.w, h: t.h, minW: anchoMinimo(t.id), isResizable: editando, isDraggable: editando }));
+  const titulo = (id: string) => tarjetas.find((t) => t.id === id)?.titulo ?? id;
 
   return (
     <>
@@ -99,40 +125,41 @@ export function DisenioDetalle({ tarjetas }: { tarjetas: readonly TarjetaDetalle
             <button type="button" className="boton boton-primario" onClick={() => setEditando(false)}>Listo</button>
             <button type="button" className="boton" onClick={restablecer}>Restablecer diseño</button>
             <p id={ayuda} className="barra-diseno-ayuda">
-              Arrastra una tarjeta por su asa y cambia su tamaño desde la esquina. Con teclado: enfoca el asa y usa las flechas para mover, o Mayús y las flechas para cambiar el tamaño.
+              Arrastra una tarjeta por su asa y cambia su ancho desde el borde derecho. La altura se ajusta sola al contenido. Con teclado: enfoca el asa y usa las flechas para mover, o Mayús y las flechas izquierda y derecha para cambiar el ancho.
             </p>
           </>
         )}
         <p className="solo-lectores" role="status" aria-live="polite">{aviso}</p>
       </div>
 
-      <div ref={containerRef} className={editando ? 'grilla grilla-editando' : 'grilla'}>
+      <div ref={containerRef} className={`grilla${editando ? ' grilla-editando' : ''}${enGrilla && !medido ? ' grilla-midiendo' : ''}`}>
         {enGrilla ? (
           <ReactGridLayout
             width={width}
             layout={layout}
-            gridConfig={{ cols: COLUMNAS, rowHeight: ALTO_FILA, margin: [SEPARACION, SEPARACION], containerPadding: [0, 0], maxRows: Infinity }}
+            gridConfig={{ cols: COLUMNAS, rowHeight: 1, margin: [SEPARACION, 0], containerPadding: [0, 0], maxRows: Infinity }}
             dragConfig={{ enabled: editando, handle: '.asa', bounded: false, threshold: 3 }}
-            resizeConfig={{ enabled: editando, handles: ['se'] }}
-            onLayoutChange={alCambiarLayout}
+            resizeConfig={{ enabled: editando, handles: ['e'] }}
+            onDragStop={alSoltar}
+            onResizeStop={alSoltar}
           >
-            {disenio.map(({ id }) => {
-              const t = items(id);
+            {efectivo.map(({ id }) => {
+              const t = tarjetas.find((x) => x.id === id);
               return (
                 <div key={id} className="grilla-item">
-                  {editando && t !== undefined && (
-                    <button type="button" className="asa" aria-label={`Mover o cambiar el tamaño de la tarjeta ${t.titulo}`} aria-describedby={ayuda} onKeyDown={alTeclear(id, t.titulo)}>
+                  {editando && (
+                    <button type="button" className="asa" aria-label={`Mover o cambiar el ancho de la tarjeta ${titulo(id)}`} aria-describedby={ayuda} onKeyDown={alTeclear(id, titulo(id))}>
                       <span aria-hidden="true">⠿</span>
                     </button>
                   )}
-                  {t?.contenido}
+                  <Medida id={id} alMedir={medir}>{t?.contenido}</Medida>
                 </div>
               );
             })}
           </ReactGridLayout>
         ) : (
           <div className="pila">
-            {tarjetas.map((t) => <div key={t.id} className="grilla-item">{t.contenido}</div>)}
+            {tarjetas.map((t) => <div key={t.id} className="grilla-item"><div className="medida">{t.contenido}</div></div>)}
           </div>
         )}
       </div>

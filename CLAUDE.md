@@ -10,7 +10,7 @@ Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D56): `docs/DECIS
 - `src/providers/index.ts` — único lugar que elige mock o real (variable `PROVIDERS`).
 - `src/core/` — lógica de negocio pura, sin I/O: métricas, alertas, conciliación, préstamo, renovación, proyección, rubros y sectores (`sectores.ts`), período, gráfico, menú, formato es-PR, informe y sesión de demo (`sesion.ts`).
 - `src/ui/datos/cargarCartera.ts` — único lugar de la UI que llama a `crearProviders()`. Corre en el servidor (D24). `carteraDeLaPeticion.ts` la cachea por petición.
-- `src/ui/componentes/` — componentes React. Solo `ListaPagos`, `TotalesInicio`, `MenuPerfil`, `FormularioLogin`, `SelectorPeriodo`, `DisenioDetalle` (editor de diseño del detalle, D59; lógica pura en `core/disenio.ts`) y el gráfico necesitan cliente; reciben datos planos.
+- `src/ui/componentes/` — componentes React. Solo `ListaPagos`, `TotalesInicio`, `MenuPerfil`, `FormularioLogin`, `SelectorPeriodo`, `DisenioDetalle` (editor de diseño del detalle, D59–D60; lógica pura en `core/disenio.ts`) y el gráfico necesitan cliente; reciben datos planos.
 - `src/ui/pdf/informePdf.ts` — PDF del informe con `pdfkit`, armado en el servidor (D41). `next.config.mjs` lo marca como paquete externo.
 - `src/app/` — Next.js 16 App Router. Páginas como componentes de servidor; formato solo vía `core/formato.ts`.
   - Rutas: `/login`, y en el grupo `(panel)`: `/` (Inicio con totales y sectores), `/sector/[sector]`, `/comercio/[id]`; `/rubro/[rubro]` redirige a su sector; `/informe/[id]/pdf` descarga el PDF.

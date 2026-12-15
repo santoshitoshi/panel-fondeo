@@ -42,12 +42,12 @@ function MediosDona({ montos, mezcla }: { montos: Montos; mezcla: NonNullable<Vi
   );
 }
 
-export function MediosYProducto({ medios, producto, periodos, tipos }: { medios: VistaPeriodo; producto: VistaPeriodo; periodos: PeriodosDetalle; tipos: TiposGrafico }) {
+type Props = { periodos: PeriodosDetalle; tipos: TiposGrafico };
+
+export function MediosDePago({ medios, periodos, tipos }: Props & { medios: VistaPeriodo }) {
   const { mezclaMedios: mezcla, montosMedios: montos } = medios;
-  const top = producto.productoTop;
   return (
-    <div className="dos-columnas dos-columnas-ancha">
-      <section className="seccion">
+    <section className="seccion">
         <div className="encabezado-tarjeta">
           <h2>Medios de pago <small>{medios.periodo} días</small></h2>
           <div className="selectores-tarjeta">
@@ -73,8 +73,14 @@ export function MediosYProducto({ medios, producto, periodos, tipos }: { medios:
             </ul>
           </>
         )}
-      </section>
-      <section className="seccion">
+    </section>
+  );
+}
+
+export function ProductoTop({ producto, periodos, tipos }: Props & { producto: VistaPeriodo }) {
+  const top = producto.productoTop;
+  return (
+    <section className="seccion">
         <div className="encabezado-tarjeta">
           <h2>Producto más vendido <small>{producto.periodo} días</small></h2>
           <SelectorPeriodo clave="producto" periodos={periodos} tipos={tipos} etiqueta="Período del producto más vendido" chico />
@@ -91,7 +97,6 @@ export function MediosYProducto({ medios, producto, periodos, tipos }: { medios:
             </div>
           </>
         )}
-      </section>
-    </div>
+    </section>
   );
 }

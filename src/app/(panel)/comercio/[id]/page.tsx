@@ -9,7 +9,7 @@ import { Conciliacion } from '../../../../ui/componentes/Conciliacion.tsx';
 import { Ventas } from '../../../../ui/componentes/Ventas.tsx';
 import { DisenioDetalle } from '../../../../ui/componentes/DisenioDetalle.tsx';
 import { KpisVentas } from '../../../../ui/componentes/KpisVentas.tsx';
-import { MediosYProducto } from '../../../../ui/componentes/MediosYProducto.tsx';
+import { MediosDePago, ProductoTop } from '../../../../ui/componentes/MediosYProducto.tsx';
 import { SelectorPeriodo } from '../../../../ui/componentes/SelectorPeriodo.tsx';
 import { periodosDesdeConsulta, tiposDesdeConsulta, vistaDelPeriodo } from '../../../../core/periodo.ts';
 import { Prestamo } from '../../../../ui/componentes/Prestamo.tsx';
@@ -58,7 +58,8 @@ export default async function Detalle({ params, searchParams }: Props) {
               </>
             ),
           },
-          { id: 'medios', titulo: 'Medios de pago y producto', contenido: <MediosYProducto medios={vistaDelPeriodo(c, periodos.medios)} producto={vistaDelPeriodo(c, periodos.producto)} periodos={periodos} tipos={tipos} /> },
+          { id: 'medios', titulo: 'Medios de pago', contenido: <MediosDePago medios={vistaDelPeriodo(c, periodos.medios)} periodos={periodos} tipos={tipos} /> },
+          { id: 'producto', titulo: 'Producto más vendido', contenido: <ProductoTop producto={vistaDelPeriodo(c, periodos.producto)} periodos={periodos} tipos={tipos} /> },
           { id: 'prestamo', titulo: 'Préstamo', contenido: <Prestamo c={c} /> },
           {
             id: 'pagos', titulo: 'Pagos',

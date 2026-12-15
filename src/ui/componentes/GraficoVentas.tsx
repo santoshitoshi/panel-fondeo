@@ -3,16 +3,17 @@
 // Ventas diarias por canal con el promedio móvil encima, en SVG propio (D24): barras apiladas, líneas o área apilada (D58).
 // Es de cliente solo para la tarjeta que sigue al puntero; el resto (escala, promedio, totales) viene calculado del núcleo.
 
-import { useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { PuntoDiario } from '../../core/metricas.ts';
 import { formatearCentavos, formatearFechaLarga } from '../../core/formato.ts';
 import { maximoDelEje, picoDeVentas, rutaArea, rutaLinea, type Punto } from '../../core/grafico.ts';
 import type { TipoVentas } from '../../core/periodo.ts';
 
-const ANCHO = 720;
-const ALTO = 220;
+const ANCHO_INICIAL = 720;
+const ANCHO_MINIMO = 280;
+const ALTO_MINIMO = 200;
+const ALTO_MAXIMO = 340;
 const MARGEN = { izq: 64, der: 8, arriba: 10, abajo: 22 };
-const UTIL = { ancho: ANCHO - MARGEN.izq - MARGEN.der, alto: ALTO - MARGEN.arriba - MARGEN.abajo };
 
 type Props = { serie: PuntoDiario[]; promedio: (number | null)[]; totales: { caja: number; web: number }; ventana: number; tipo: TipoVentas };
 
@@ -20,6 +21,21 @@ const DESCRIPCION: Record<TipoVentas, string> = { barras: 'en barras apiladas', 
 
 export function GraficoVentas({ serie, promedio, totales, ventana, tipo }: Props) {
   const [activo, setActivo] = useState<number | null>(null);
+  // El lienzo se dibuja en píxeles reales del ancho de su tarjeta: el texto no se achica y la altura no baja del mínimo legible.
+  const [ancho, setAncho] = useState(ANCHO_INICIAL);
+  const lienzo = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = lienzo.current;
+    if (el === null) return;
+    const medir = () => setAncho(Math.max(ANCHO_MINIMO, Math.round(el.clientWidth)));
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, []);
+  const ANCHO = ancho;
+  const ALTO = Math.round(Math.min(ALTO_MAXIMO, Math.max(ALTO_MINIMO, ancho * 0.3)));
+  const UTIL = { ancho: ANCHO - MARGEN.izq - MARGEN.der, alto: ALTO - MARGEN.arriba - MARGEN.abajo };
   const tope = maximoDelEje(picoDeVentas(serie, promedio, tipo !== 'lineas'));
   const paso = UTIL.ancho / serie.length;
   const y = (valor: number) => MARGEN.arriba + UTIL.alto * (1 - valor / tope);
@@ -47,7 +63,7 @@ export function GraficoVentas({ serie, promedio, totales, ventana, tipo }: Props
 
   return (
     <figure className="grafico">
-      <div className="grafico-lienzo">
+      <div className="grafico-lienzo" ref={lienzo}>
         <svg
           viewBox={`0 0 ${ANCHO} ${ALTO}`} role="img" aria-label={`Ventas diarias de los últimos ${serie.length} días, caja y web ${DESCRIPCION[tipo]}, con el promedio de ${ventana} días`}
           data-activo={activo !== null ? '' : undefined} onPointerMove={alMover} onPointerLeave={() => setActivo(null)}
