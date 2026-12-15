@@ -11,6 +11,10 @@ export const IconoCalendario = () => <Trazos><rect x="4" y="5" width="16" height
 export const IconoLapiz = () => <Trazos><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></Trazos>;
 export const IconoDescarga = () => <Trazos><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14" /></Trazos>;
 
+export const IconoDestello = () => <Trazos><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" /></Trazos>;
+export const IconoAgentes = () => <Trazos><rect x="5" y="8" width="14" height="11" rx="3" /><path d="M12 4v4M9.5 13.5h.01M14.5 13.5h.01M9.5 16.5h5" /></Trazos>;
+export const IconoCerrar = () => <Trazos><path d="M6 6l12 12M18 6L6 18" /></Trazos>;
+
 export type Miga = { texto: string; href?: string; icono?: ReactNode };
 
 /** Ruta de navegación: todo enlaza salvo el último, que es la pantalla actual. */

@@ -71,9 +71,11 @@ type Props = {
   /** Chip de estado con su motivo. */
   estado: ReactNode;
   hrefPdf: string;
+  /** Botones "Informe IA" y "Agentes" con su panel (D62). */
+  accionesIA?: ReactNode;
 };
 
-export function DisenioDetalle({ tarjetas, sector, identidad, estado, hrefPdf }: Props) {
+export function DisenioDetalle({ tarjetas, sector, identidad, estado, hrefPdf, accionesIA }: Props) {
   const [disenio, setDisenio] = useState<Disenio>(DISENIO_PREDETERMINADO);
   const [alturas, setAlturas] = useState<Readonly<Record<string, number>>>({});
   const [editando, setEditando] = useState(false);
@@ -141,7 +143,10 @@ export function DisenioDetalle({ tarjetas, sector, identidad, estado, hrefPdf }:
                 <button type="button" className="boton" onClick={restablecer}>Restablecer diseño</button>
               </>
             ) : (
-              !(cliente && !enGrilla) && <button type="button" className="boton" disabled={!enGrilla} onClick={() => setEditando(true)}><IconoLapiz />Editar diseño</button>
+              <>
+                {accionesIA}
+                {!(cliente && !enGrilla) && <button type="button" className="boton" disabled={!enGrilla} onClick={() => setEditando(true)}><IconoLapiz />Editar diseño</button>}
+              </>
             )}
             <a href={hrefPdf} download className={editando ? 'boton' : 'boton boton-primario'}><IconoDescarga />Descargar PDF</a>
           </div>

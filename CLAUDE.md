@@ -1,7 +1,7 @@
 # Panel de Fondeo — instrucciones para Claude Code
 
 Demo funcional de un panel de salud financiera y conciliación para una empresa de fondeo de pequeños negocios (16 comercios simulados, 3 sectores).
-Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D56): `docs/DECISIONES.md`. Leer ambas antes de un cambio grande.
+Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D62): `docs/DECISIONES.md`. Leer ambas antes de un cambio grande.
 
 ## Arquitectura
 - `src/domain/` — modelo de dominio (`types.ts`) y helpers de fechas. Dinero en centavos enteros, fechas 'YYYY-MM-DD'.
@@ -9,11 +9,12 @@ Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D56): `docs/DECIS
 - `src/providers/mock/` — datos simulados determinísticos con escenarios a propósito (ver PLAN). Los 4 comercios originales no deben cambiar (`originales.test.ts`).
 - `src/providers/index.ts` — único lugar que elige mock o real (variable `PROVIDERS`).
 - `src/core/` — lógica de negocio pura, sin I/O: métricas, alertas, conciliación, préstamo, renovación, proyección, rubros y sectores (`sectores.ts`), período, gráfico, menú, formato es-PR, informe y sesión de demo (`sesion.ts`).
-- `src/ui/datos/cargarCartera.ts` — único lugar de la UI que llama a `crearProviders()`. Corre en el servidor (D24). `carteraDeLaPeticion.ts` la cachea por petición.
-- `src/ui/componentes/` — componentes React. Solo `ListaPagos`, `TotalesInicio`, `MenuPerfil`, `FormularioLogin`, `SelectorPeriodo`, `DisenioDetalle` (encabezado y editor de diseño del detalle, D59–D61; lógica pura en `core/disenio.ts`) y el gráfico necesitan cliente; reciben datos planos.
+- `src/providers/interfaces.ts` también define `AnalisisProvider` (D62): hoy el análisis de demostración con reglas (`core/analisisDemo.ts`); `providers/claude/` es el lugar reservado para la API de Claude, solo del lado del servidor (fase 2).
+- `src/ui/datos/cargarCartera.ts` — único lugar de la UI que llama a `crearProviders()` (también para el análisis, `analizarMes`). Corre en el servidor (D24). `carteraDeLaPeticion.ts` la cachea por petición.
+- `src/ui/componentes/` — componentes React. Solo `ListaPagos`, `TotalesInicio`, `MenuPerfil`, `FormularioLogin`, `SelectorPeriodo`, `DisenioDetalle` (encabezado y editor de diseño del detalle, D59–D61; lógica pura en `core/disenio.ts`), `InformeIA` (panel lateral de análisis y proyecciones, D62) y el gráfico necesitan cliente; reciben datos planos.
 - `src/ui/pdf/informePdf.ts` — PDF del informe con `pdfkit`, armado en el servidor (D41). `next.config.mjs` lo marca como paquete externo.
 - `src/app/` — Next.js 16 App Router. Páginas como componentes de servidor; formato solo vía `core/formato.ts`.
-  - Rutas: `/login`, y en el grupo `(panel)`: `/` (Inicio con totales y sectores), `/sector/[sector]`, `/comercio/[id]`; `/rubro/[rubro]` redirige a su sector; `/informe/[id]/pdf` descarga el PDF.
+  - Rutas: `/login`, y en el grupo `(panel)`: `/` (Inicio con totales y sectores), `/sector/[sector]`, `/comercio/[id]`; `/rubro/[rubro]` redirige a su sector; `/informe/[id]/pdf` descarga el PDF; `/informe/[id]/analisis/pdf?mes=&dias=` descarga el PDF del análisis (D62).
 - `src/proxy.ts` — en Next 16 el *middleware* se llama *proxy*. Redirige a `/login` toda ruta sin sesión válida.
 - Login de DEMO (D52): `analista` / `demo123`, cookie `httpOnly` firmada con HMAC. **No es autenticación real** (fase 2).
 - La lógica de negocio va en módulos puros y se prueba con tests.

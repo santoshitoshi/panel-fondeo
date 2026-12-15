@@ -14,7 +14,8 @@ import { periodosDesdeConsulta, tiposDesdeConsulta, vistaDelPeriodo } from '../.
 import { Prestamo } from '../../../../ui/componentes/Prestamo.tsx';
 import { EstadoEtiqueta } from '../../../../ui/componentes/EstadoEtiqueta.tsx';
 import { sectorDeRubro } from '../../../../core/sectores.ts';
-import { etiquetaRubro, formatearFechaLarga, fraseEstado } from '../../../../core/formato.ts';
+import { InformeIA } from '../../../../ui/componentes/InformeIA.tsx';
+import { etiquetaRubro, formatearFechaLarga, fraseEstado, nombreMes } from '../../../../core/formato.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,6 +36,12 @@ export default async function Detalle({ params, searchParams }: Props) {
       <DisenioDetalle
         sector={sector}
         hrefPdf={`/informe/${c.clienteId}/pdf`}
+        accionesIA={(
+          <InformeIA
+            clienteId={c.clienteId} nombre={c.nombre} fechaCorte={c.fechaCorte} proyeccion={c.proyeccion} estadoPrestamo={c.estadoPrestamo}
+            meses={[...c.meses].reverse().map((m) => ({ mes: m.mes, etiqueta: nombreMes(m.mes), parcial: m.parcial }))}
+          />
+        )}
         estado={<EstadoEtiqueta estado={c.estado} frase={fraseEstado(c.alertas)} />}
         identidad={(
           <>
