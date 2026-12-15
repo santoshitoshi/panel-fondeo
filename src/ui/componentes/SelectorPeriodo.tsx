@@ -1,18 +1,22 @@
 import Link from 'next/link';
-import { PERIODOS, type Periodo } from '../../core/periodo.ts';
+import { consultaPeriodos, PERIODOS, type ClavePeriodo, type PeriodosDetalle } from '../../core/periodo.ts';
 
-/** Botones tipo segmento. El período vive en la URL (?periodo=30): son enlaces, no estado del cliente. */
-export function SelectorPeriodo({ actual }: { actual: Periodo }) {
-  return (
-    <div className="barra-periodo">
-      <span id="etiqueta-periodo">Período</span>
-      <div className="segmentos" role="group" aria-labelledby="etiqueta-periodo">
-        {PERIODOS.map((p) => (
-          <Link key={p} href={`?periodo=${p}`} replace scroll={false} className="segmento-boton" aria-current={p === actual ? 'true' : undefined}>
-            {p} días
-          </Link>
-        ))}
-      </div>
+/**
+ * Botones tipo segmento. El período vive en la URL (?periodo=30, ?medios=60, ?producto=30): son enlaces, no estado del cliente.
+ * Cada selector toca solo su clave y conserva las otras (D50).
+ */
+export function SelectorPeriodo({ clave, periodos, etiqueta, chico }: { clave: ClavePeriodo; periodos: PeriodosDetalle; etiqueta: string; chico?: boolean }) {
+  const id = `etiqueta-${clave}`;
+  const grupo = (
+    <div className={chico ? 'segmentos segmentos-chico' : 'segmentos'} role="group" aria-labelledby={id}>
+      {PERIODOS.map((p) => (
+        <Link key={p} href={consultaPeriodos(periodos, clave, p)} replace scroll={false} className="segmento-boton" aria-current={p === periodos[clave] ? 'true' : undefined}>
+          {chico ? p : `${p} días`}
+        </Link>
+      ))}
     </div>
   );
+  return chico
+    ? <div className="selector-chico"><span id={id} className="solo-lectores">{etiqueta}</span>{grupo}</div>
+    : <div className="barra-periodo"><span id={id}>{etiqueta}</span>{grupo}</div>;
 }

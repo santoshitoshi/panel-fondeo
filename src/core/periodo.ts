@@ -26,3 +26,27 @@ export function periodoDesdeTexto(texto: string | null | undefined): Periodo {
 export function vistaDelPeriodo(c: InformeCliente, periodo: Periodo): VistaPeriodo {
   return { periodo, serie: c.serie.slice(-periodo), ...c.porPeriodo[periodo] };
 }
+
+/** Un selector por bloque (D50): el gráfico, los medios de pago y el producto más vendido eligen su período por separado. */
+export type PeriodosDetalle = { periodo: Periodo; medios: Periodo; producto: Periodo };
+export type ClavePeriodo = keyof PeriodosDetalle;
+type Consulta = Partial<Record<ClavePeriodo, string | string[] | undefined>>;
+
+const texto = (valor: string | string[] | undefined): string | null => (typeof valor === 'string' ? valor : null);
+
+export function periodosDesdeConsulta(consulta: Consulta): PeriodosDetalle {
+  return {
+    periodo: periodoDesdeTexto(texto(consulta.periodo)),
+    medios: periodoDesdeTexto(texto(consulta.medios)),
+    producto: periodoDesdeTexto(texto(consulta.producto)),
+  };
+}
+
+const CLAVES: ClavePeriodo[] = ['periodo', 'medios', 'producto'];
+
+/** Query string que cambia un selector y conserva los otros. Los que están en 90 se omiten, salvo el que se toca. */
+export function consultaPeriodos(actual: PeriodosDetalle, clave: ClavePeriodo, valor: Periodo): string {
+  const nuevo = { ...actual, [clave]: valor };
+  const partes = CLAVES.filter((k) => k === clave || nuevo[k] !== PERIODO_POR_DEFECTO).map((k) => `${k}=${nuevo[k]}`);
+  return `?${partes.join('&')}`;
+}

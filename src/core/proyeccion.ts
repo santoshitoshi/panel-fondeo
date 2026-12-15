@@ -64,3 +64,9 @@ export function proyectar(ventas: readonly Venta[], cuotaSemanal: Centavos, rang
     estadoBajo: estadoCobertura(cobertura.bajo),
   };
 }
+
+/** Dónde cae `central` entre `bajo` y `alto`, de 0 a 1, para marcarlo en una barra. Sin rango, al medio. */
+export function posicionEnRango(bajo: Centavos, central: Centavos, alto: Centavos): number {
+  if (alto <= bajo) return 0.5;
+  return Math.min(1, Math.max(0, (central - bajo) / (alto - bajo)));
+}

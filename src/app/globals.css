@@ -331,3 +331,27 @@ li.medio-item { display: flex; flex-direction: column; gap: 6px; padding: 10px 1
 .casilla-grande { padding: 16px 18px; background: var(--indigo-suave); }
 .casilla-grande dd { font-size: 26px; line-height: 1.15; letter-spacing: -0.01em; }
 .casilla-grande .casilla-icono { width: 40px; height: 40px; background: #fff; }
+
+/* ---------- Selectores independientes y Estimaciones (D50) ---------- */
+.encabezado-tarjeta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.encabezado-tarjeta h2 { margin: 0; }
+.segmentos-chico { padding: 2px; border-radius: 8px; }
+.segmentos-chico .segmento-boton { padding: 3px 10px; border-radius: 6px; font-size: 12px; }
+.casillas-estimacion { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.valor-chip { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.valor-chip .chip-severidad { margin-left: 0; }
+.rango { margin-top: 16px; padding: 14px 16px; background: #f3f3ef; border-radius: 10px; }
+.rango-barra { position: relative; height: 8px; margin: 6px 7px 14px; border-radius: 4px; background: linear-gradient(90deg, #d4d4ce, #b8b8b1); }
+.rango-marca { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; border: 3px solid var(--texto-suave); box-shadow: 0 0 0 2px #f3f3ef; }
+.rango-estimada { border-color: var(--indigo-oscuro); width: 18px; height: 18px; margin: -9px 0 0 -9px; background: var(--indigo-oscuro); }
+.rango-peor { border-color: #a15c00; }
+.rango-mejor { border-color: var(--ok); }
+.rango-datos { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.rango-datos span { display: flex; flex-direction: column; }
+.rango-datos small { color: var(--texto-suave); font-size: 12px; }
+.rango-datos strong { font-size: 15px; }
+.rango-centro { align-items: center; text-align: center; }
+.rango-der { align-items: flex-end; text-align: right; }
+.caja-info { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0 0; padding: 10px 12px; background: #eef2fb; border: 1px solid #d3def5; border-radius: 10px; color: #33415c; font-size: 12px; line-height: 1.5; }
+.caja-info strong { color: #1e2a44; }
+.caja-info-icono { flex: none; display: grid; place-items: center; width: 22px; height: 22px; color: #2f5bb7; }

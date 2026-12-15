@@ -10,6 +10,7 @@ import {
   formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia, textoCuotas,
 } from '../../core/formato.ts';
 import { maximoDelEje, promedioMovil, totalesPorCanal } from '../../core/grafico.ts';
+import { posicionEnRango } from '../../core/proyeccion.ts';
 import { semanaMarcada } from '../../core/conciliacion.ts';
 
 type Doc = InstanceType<typeof PDFDocument>;
@@ -166,10 +167,10 @@ function renovacion(doc: Doc, c: InformeCliente): void {
   titulo(doc, 'Renovación');
   if (r.fechaElegible === null) return parrafo(doc, 'Sin préstamo: no hay nada que renovar.', { suave: true });
   const [tono, texto, detalle, motivo]: [Tono, string, string, string] = r.candidato
-    ? ['ok', 'Candidato a renovar', 'Puede volver a aplicar y no tiene alertas: conviene llamarlo para ofrecerle un préstamo.', 'Sin alertas']
+    ? ['ok', 'Candidato a renovar', 'Puede volver a aplicar y no tiene alertas: conviene llamarlo para ofrecerle un préstamo.', '']
     : r.yaElegible
       ? ['atencion', 'Puede aplicar, no recomendado', 'Tiene alertas activas.', r.motivos.map(etiquetaTipoAlerta).join(', ')]
-      : ['neutro', 'Todavía no puede volver a aplicar', `Cruza el ${r.umbralPct}% pagado el ${formatearFechaLarga(r.fechaElegible)}.`, `Falta llegar al ${r.umbralPct}%`];
+      : ['neutro', 'Todavía no puede volver a aplicar', `Cruza el ${r.umbralPct}% pagado el ${formatearFechaLarga(r.fechaElegible)}.`, ''];
   const alto = 2 * PAD + 20 + 14 + 26 + 8 + 38;
   const { x, ancho, y } = tarjeta(doc, tono, alto);
   cabeza(doc, tono, x, ancho, y + PAD, texto);
@@ -186,9 +187,9 @@ function renovacion(doc: Doc, c: InformeCliente): void {
   const casillas: [string, string][] = [
     ['Pagado', `${formatearPorcentaje(r.fraccionPagada)} (umbral ${formatearCentavos(r.montoUmbral)})`],
     [r.yaElegible ? 'Puede aplicar desde' : 'Podrá aplicar desde', formatearFechaLarga(r.fechaElegible)],
-    ['Motivo', motivo],
+    ...(motivo === '' ? [] : [['Motivo', motivo] as [string, string]]), // solo si agrega algo a la frase de arriba
   ];
-  const w = (ancho - 12) / 3;
+  const w = (ancho - 6 * (casillas.length - 1)) / casillas.length;
   casillas.forEach(([etiqueta, valor], i) => {
     const xc = x + i * (w + 6);
     doc.roundedRect(xc, yb + 16, w, 34, 4).fill('#ffffff');
@@ -329,17 +330,61 @@ function prestamo(doc: Doc, c: InformeCliente): void {
 }
 
 function estimaciones(doc: Doc, p: InformeCliente['proyeccion']): void {
+  asegurar(doc, 230); // la tarjeta de estimaciones no se parte entre páginas
   titulo(doc, 'Estimaciones');
   if (p === null) return parrafo(doc, 'Faltan datos: se necesitan 4 semanas completas de ventas para estimar.', { suave: true });
-  grilla(doc, [
-    { etiqueta: 'Ventas por semana (estimadas)', valor: formatearCentavos(p.ventasSemanales.central), nota: `rango ${formatearCentavos(p.ventasSemanales.bajo)} a ${formatearCentavos(p.ventasSemanales.alto)}` },
-    { etiqueta: `Próximas ${p.semanasProyectadas} semanas (estimadas)`, valor: formatearCentavos(p.ventasSemanales.central * p.semanasProyectadas) },
-    { etiqueta: 'Cobertura de cuota estimada', valor: formatearCobertura(p.cobertura.central), nota: etiquetaEstado(p.estadoCentral), color: COLOR_ESTADO[p.estadoCentral].fuerte },
-  ]);
-  grilla(doc, [
-    { etiqueta: 'Cobertura en la peor semana', valor: formatearCobertura(p.cobertura.bajo), nota: `${etiquetaEstado(p.estadoBajo)} · mejor semana ${formatearCobertura(p.cobertura.alto)}`, color: COLOR_ESTADO[p.estadoBajo].fuerte },
-  ]);
-  parrafo(doc, 'Estimación, no una garantía: promedio de las últimas 4 semanas con más peso en las recientes (4-3-2-1); el rango es la peor y la mejor de las últimas 8. No considera tendencia, estacionalidad ni feriados.', { suave: true });
+  const { bajo, central, alto } = p.ventasSemanales;
+  // Cuatro casillas 2 x 2; las coberturas llevan el chip de estado.
+  const w = (ANCHO - 8) / 2;
+  const casillas: { etiqueta: string; valor: string; estado?: Estado; nota?: string }[] = [
+    { etiqueta: 'Ventas por semana (estimadas)', valor: formatearCentavos(central) },
+    { etiqueta: `Próximas ${p.semanasProyectadas} semanas (estimadas)`, valor: formatearCentavos(central * p.semanasProyectadas) },
+    { etiqueta: 'Cobertura de cuota estimada', valor: formatearCobertura(p.cobertura.central), estado: p.estadoCentral },
+    { etiqueta: 'Cobertura en la peor semana', valor: formatearCobertura(p.cobertura.bajo), estado: p.estadoBajo, nota: `Mejor semana ${formatearCobertura(p.cobertura.alto)}` },
+  ];
+  const y0 = doc.y;
+  casillas.forEach((k, i) => {
+    const x = MARGEN + (i % 2) * (w + 8);
+    const y = y0 + Math.floor(i / 2) * 50;
+    doc.roundedRect(x, y, w, 44, 5).fill('#f3f3ef');
+    doc.font('Helvetica').fontSize(8).fillColor(COLOR.suave).text(k.etiqueta, x + 10, y + 7, { width: w - 20, lineBreak: false });
+    doc.font('Helvetica-Bold').fontSize(13).fillColor(COLOR.texto).text(k.valor, x + 10, y + 20, { lineBreak: false });
+    if (k.estado) chip(doc, etiquetaEstado(k.estado), x + 10 + doc.widthOfString(k.valor) + 8 + doc.font('Helvetica-Bold').fontSize(7.5).widthOfString(etiquetaEstado(k.estado)) + 14, y + 21, k.estado);
+    if (k.nota) doc.font('Helvetica').fontSize(7.5).fillColor(COLOR.suave).text(k.nota, x + w - 90, y + 24, { width: 80, align: 'right', lineBreak: false });
+  });
+  // Mini barra del rango: la peor semana, la estimada y la mejor.
+  const yr = y0 + 108;
+  doc.roundedRect(MARGEN, yr, ANCHO, 52, 5).fill('#f3f3ef');
+  const xb = MARGEN + 16;
+  const wb = ANCHO - 32;
+  const yb = yr + 14;
+  doc.roundedRect(xb, yb, wb, 5, 2.5).fill('#c4c4be');
+  const punto = (x: number, color: string, radio: number): void => {
+    doc.circle(x, yb + 2.5, radio + 1.5).fill('#ffffff');
+    doc.circle(x, yb + 2.5, radio).fill(color);
+  };
+  punto(xb, '#a15c00', 4);
+  punto(xb + wb, COLOR_TONO.ok.fuerte, 4);
+  punto(xb + wb * posicionEnRango(bajo, central, alto), COLOR.caja, 5.5);
+  const dato = (etiqueta: string, valor: string, alineacion: 'left' | 'center' | 'right'): void => {
+    const ancho = ANCHO / 3 - 12;
+    const x = alineacion === 'left' ? xb - 6 : alineacion === 'center' ? MARGEN + ANCHO / 2 - ancho / 2 : MARGEN + ANCHO - 10 - ancho;
+    doc.font('Helvetica').fontSize(7.5).fillColor(COLOR.suave).text(etiqueta, x, yr + 26, { width: ancho, align: alineacion, lineBreak: false });
+    doc.font('Helvetica-Bold').fontSize(10).fillColor(COLOR.texto).text(valor, x, yr + 36, { width: ancho, align: alineacion, lineBreak: false });
+  };
+  dato('Peor semana', formatearCentavos(bajo), 'left');
+  dato('Estimada', formatearCentavos(central), 'center');
+  dato('Mejor semana', formatearCentavos(alto), 'right');
+  // Nota en una caja de información al pie.
+  const nota = 'Estimación, no una garantía: promedio de las últimas 4 semanas con más peso en las recientes (4-3-2-1); el rango es la peor y la mejor de las últimas 8. No considera tendencia, estacionalidad ni feriados.';
+  const yn = yr + 62;
+  doc.font('Helvetica').fontSize(7.5);
+  const altoNota = doc.heightOfString(nota, { width: ANCHO - 44 }) + 14;
+  doc.roundedRect(MARGEN, yn, ANCHO, altoNota, 5).fillAndStroke('#eef2fb', '#d3def5');
+  doc.circle(MARGEN + 15, yn + altoNota / 2, 6).lineWidth(1).strokeColor('#2f5bb7').stroke();
+  doc.font('Helvetica-Bold').fontSize(8).fillColor('#2f5bb7').text('i', MARGEN + 9, yn + altoNota / 2 - 3.5, { width: 12, align: 'center', lineBreak: false });
+  doc.font('Helvetica').fontSize(7.5).fillColor('#33415c').text(nota, MARGEN + 30, yn + 7, { width: ANCHO - 44 });
+  doc.y = yn + altoNota + 8;
 }
 
 function celdaConciliacion(c: Comparacion): { texto: string; color: string } {

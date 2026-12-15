@@ -1,10 +1,7 @@
-import type { ReactNode } from 'react';
 import type { InformeCliente } from '../../core/informe.ts';
+import { Casilla, Trazos } from './Casilla.tsx';
 import { estadoCuotas, etiquetaEstado, formatearCentavos, formatearFechaLarga, formatearPorcentaje, textoCuotas } from '../../core/formato.ts';
 
-const Trazos = ({ children }: { children: ReactNode }) => (
-  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
-);
 const ICONOS = {
   otorgado: <Trazos><rect x="3" y="7" width="18" height="10" rx="2" /><circle cx="12" cy="12" r="2.2" /></Trazos>,
   total: <Trazos><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z" /><path d="M9 8h6M9 12h6" /></Trazos>,
@@ -14,16 +11,6 @@ const ICONOS = {
   proximo: <Trazos><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Trazos>,
   fecha: <Trazos><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></Trazos>,
 };
-
-function Casilla({ icono, etiqueta, grande, children }: { icono: keyof typeof ICONOS; etiqueta: string; grande?: boolean; children: ReactNode }) {
-  return (
-    <div className={grande ? 'casilla-prestamo casilla-grande' : 'casilla-prestamo'}>
-      <span className="casilla-icono">{ICONOS[icono]}</span>
-      <dt>{etiqueta}</dt>
-      <dd>{children}</dd>
-    </div>
-  );
-}
 
 export function Prestamo({ c }: { c: InformeCliente }) {
   const p = c.estadoPrestamo;
@@ -45,15 +32,15 @@ export function Prestamo({ c }: { c: InformeCliente }) {
         </p>
       </div>
       <dl className="casillas-prestamo destacadas">
-        <Casilla icono="saldo" etiqueta="Saldo" grande>{formatearCentavos(p.saldo)}</Casilla>
-        <Casilla icono="proximo" etiqueta="Próximo pago" grande>{p.proximoPago ? formatearFechaLarga(p.proximoPago) : 'Sin cuotas pendientes'}</Casilla>
+        <Casilla icono={ICONOS.saldo} etiqueta="Saldo" grande>{formatearCentavos(p.saldo)}</Casilla>
+        <Casilla icono={ICONOS.proximo} etiqueta="Próximo pago" grande>{p.proximoPago ? formatearFechaLarga(p.proximoPago) : 'Sin cuotas pendientes'}</Casilla>
       </dl>
       <dl className="casillas-prestamo">
-        <Casilla icono="otorgado" etiqueta="Otorgado">{formatearCentavos(p.montoOtorgado)}<small>el {formatearFechaLarga(p.fechaOtorgado)}</small></Casilla>
-        <Casilla icono="total" etiqueta="Total a pagar">{formatearCentavos(p.totalAPagar)}</Casilla>
-        <Casilla icono="cuota" etiqueta="Cuota semanal">{formatearCentavos(p.cuotaSemanal)}</Casilla>
-        <Casilla icono="pagado" etiqueta="Pagado">{formatearCentavos(p.pagado)}</Casilla>
-        <Casilla icono="fecha" etiqueta={p.saldado ? 'Saldado el' : 'Fecha de saldo'}>{p.fechaSaldo ? formatearFechaLarga(p.fechaSaldo) : '—'}</Casilla>
+        <Casilla icono={ICONOS.otorgado} etiqueta="Otorgado">{formatearCentavos(p.montoOtorgado)}<small>el {formatearFechaLarga(p.fechaOtorgado)}</small></Casilla>
+        <Casilla icono={ICONOS.total} etiqueta="Total a pagar">{formatearCentavos(p.totalAPagar)}</Casilla>
+        <Casilla icono={ICONOS.cuota} etiqueta="Cuota semanal">{formatearCentavos(p.cuotaSemanal)}</Casilla>
+        <Casilla icono={ICONOS.pagado} etiqueta="Pagado">{formatearCentavos(p.pagado)}</Casilla>
+        <Casilla icono={ICONOS.fecha} etiqueta={p.saldado ? 'Saldado el' : 'Fecha de saldo'}>{p.fechaSaldo ? formatearFechaLarga(p.fechaSaldo) : '—'}</Casilla>
       </dl>
     </section>
   );

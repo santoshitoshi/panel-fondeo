@@ -15,10 +15,10 @@ export function Renovacion({ renovacion: r }: { renovacion: InformeCliente['reno
     return <section className="seccion tarjeta-estado fondo-neutro"><h2>Renovación</h2><p className="vacio">Sin préstamo: no hay nada que renovar.</p></section>;
   }
   const veredicto = r.candidato
-    ? { tono: 'ok', icono: <IconoOk />, texto: 'Candidato a renovar', detalle: 'Puede volver a aplicar y no tiene alertas: conviene llamarlo para ofrecerle un préstamo.', motivos: ['Sin alertas'] }
+    ? { tono: 'ok', icono: <IconoOk />, texto: 'Candidato a renovar', detalle: 'Puede volver a aplicar y no tiene alertas: conviene llamarlo para ofrecerle un préstamo.', motivos: [] }
     : r.yaElegible
       ? { tono: 'atencion', icono: <Aviso />, texto: 'Puede aplicar, no recomendado', detalle: 'Tiene alertas activas.', motivos: r.motivos.map(etiquetaTipoAlerta) }
-      : { tono: 'neutro', icono: <Reloj />, texto: 'Todavía no puede volver a aplicar', detalle: `Cruza el ${r.umbralPct}% pagado el ${formatearFechaLarga(r.fechaElegible)}.`, motivos: [`Falta llegar al ${r.umbralPct}%`] };
+      : { tono: 'neutro', icono: <Reloj />, texto: 'Todavía no puede volver a aplicar', detalle: `Cruza el ${r.umbralPct}% pagado el ${formatearFechaLarga(r.fechaElegible)}.`, motivos: [] };
   return (
     <section className={`seccion tarjeta-estado fondo-${veredicto.tono}`}>
       <h2>Renovación</h2>
@@ -34,7 +34,9 @@ export function Renovacion({ renovacion: r }: { renovacion: InformeCliente['reno
       <dl className="casillas">
         <div><dt>Pagado</dt><dd>{formatearPorcentaje(r.fraccionPagada)}<small>umbral {formatearCentavos(r.montoUmbral)}</small></dd></div>
         <div><dt>{r.yaElegible ? 'Puede aplicar desde' : 'Podrá aplicar desde'}</dt><dd>{formatearFechaLarga(r.fechaElegible)}</dd></div>
-        <div className="casilla-ancha"><dt>Motivo</dt><dd className="chips">{veredicto.motivos.map((m) => <span key={m} className={`chip-severidad severidad-${veredicto.tono}`}>{m}</span>)}</dd></div>
+        {veredicto.motivos.length > 0 && (
+          <div className="casilla-ancha"><dt>Motivo</dt><dd className="chips">{veredicto.motivos.map((m) => <span key={m} className={`chip-severidad severidad-${veredicto.tono}`}>{m}</span>)}</dd></div>
+        )}
       </dl>
     </section>
   );

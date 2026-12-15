@@ -115,3 +115,13 @@ test('mock D28: los comercios con cobertura baja se proyectan con el estado que 
   assert.equal((await proyeccionMock('c-restaurante-3')).proyeccion.estadoCentral, 'riesgo');
   assert.equal((await proyeccionMock('c-lavadero')).proyeccion.estadoCentral, 'ok');
 });
+
+import { posicionEnRango } from './proyeccion.ts';
+
+test('posicionEnRango: dónde cae la estimada entre la peor y la mejor semana, de 0 a 1', () => {
+  assert.equal(posicionEnRango(100, 100, 200), 0);
+  assert.equal(posicionEnRango(100, 175, 200), 0.75);
+  assert.equal(posicionEnRango(100, 200, 200), 1);
+  assert.equal(posicionEnRango(100, 100, 100), 0.5); // sin rango: al medio
+  assert.equal(posicionEnRango(100, 500, 200), 1); // nunca se sale de la barra
+});

@@ -40,3 +40,19 @@ test('vistaDelPeriodo: la serie, los medios y el producto cubren solo los últim
   assert.deepEqual(vistaDelPeriodo(informe, 90).mezclaMedios, informe.mezclaMedios);
   assert.ok(vistaDelPeriodo(informe, 30).productoTop!.monto <= vistaDelPeriodo(informe, 90).productoTop!.monto);
 });
+
+import { consultaPeriodos, periodosDesdeConsulta } from './periodo.ts';
+
+test('periodosDesdeConsulta: gráfico, medios y producto se eligen por separado y cada uno cae en 90', () => {
+  assert.deepEqual(periodosDesdeConsulta({}), { periodo: 90, medios: 90, producto: 90 });
+  assert.deepEqual(periodosDesdeConsulta({ periodo: '30', medios: '60', producto: '30' }), { periodo: 30, medios: 60, producto: 30 });
+  assert.deepEqual(periodosDesdeConsulta({ medios: '60' }), { periodo: 90, medios: 60, producto: 90 });
+  assert.deepEqual(periodosDesdeConsulta({ periodo: ['30', '60'], medios: 'x', producto: '45' }), { periodo: 90, medios: 90, producto: 90 }); // repetido o raro: 90
+});
+
+test('consultaPeriodos: cambia un solo selector y conserva los otros', () => {
+  const actual = { periodo: 30 as const, medios: 90 as const, producto: 60 as const };
+  assert.equal(consultaPeriodos(actual, 'medios', 60), '?periodo=30&medios=60&producto=60');
+  assert.equal(consultaPeriodos(actual, 'periodo', 90), '?periodo=90&producto=60'); // el que se toca va explícito; los que están en 90 se omiten
+  assert.equal(consultaPeriodos({ periodo: 90, medios: 90, producto: 90 }, 'producto', 30), '?producto=30');
+});

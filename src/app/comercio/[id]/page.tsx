@@ -10,23 +10,21 @@ import { Ventas } from '../../../ui/componentes/Ventas.tsx';
 import { KpisVentas } from '../../../ui/componentes/KpisVentas.tsx';
 import { MediosYProducto } from '../../../ui/componentes/MediosYProducto.tsx';
 import { SelectorPeriodo } from '../../../ui/componentes/SelectorPeriodo.tsx';
-import { periodoDesdeTexto, vistaDelPeriodo } from '../../../core/periodo.ts';
+import { periodosDesdeConsulta, vistaDelPeriodo } from '../../../core/periodo.ts';
 import { Prestamo } from '../../../ui/componentes/Prestamo.tsx';
 import { EstadoEtiqueta } from '../../../ui/componentes/EstadoEtiqueta.tsx';
 import { etiquetaRubro, formatearFechaLarga, fraseEstado } from '../../../core/formato.ts';
 
 export const dynamic = 'force-dynamic';
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ periodo?: string | string[] }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ periodo?: string | string[]; medios?: string | string[]; producto?: string | string[] }> };
 
 export default async function Detalle({ params, searchParams }: Props) {
   const { id } = await params;
-  const { periodo: periodoCrudo } = await searchParams;
-  const periodo = periodoDesdeTexto(typeof periodoCrudo === 'string' ? periodoCrudo : null);
+  const periodos = periodosDesdeConsulta(await searchParams);
   const { clientes } = await carteraDeLaPeticion();
   const c = clientes.find((x) => x.clienteId === id);
   if (!c) notFound();
-  const vista = vistaDelPeriodo(c, periodo);
 
   return (
     <main className="pagina">
@@ -48,9 +46,9 @@ export default async function Detalle({ params, searchParams }: Props) {
         <Alertas alertas={c.alertas} />
         <Renovacion renovacion={c.renovacion} />
       </div>
-      <SelectorPeriodo actual={periodo} />
-      <Ventas vista={vista} />
-      <MediosYProducto vista={vista} />
+      <SelectorPeriodo clave="periodo" periodos={periodos} etiqueta="Período del gráfico" />
+      <Ventas vista={vistaDelPeriodo(c, periodos.periodo)} />
+      <MediosYProducto medios={vistaDelPeriodo(c, periodos.medios)} producto={vistaDelPeriodo(c, periodos.producto)} periodos={periodos} />
       <Prestamo c={c} />
 
       <section className="seccion">
