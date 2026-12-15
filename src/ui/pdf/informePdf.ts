@@ -6,7 +6,7 @@ import type { InformeCliente } from '../../core/informe.ts';
 import type { Comparacion } from '../../core/conciliacion.ts';
 import type { Estado } from '../../core/alertas.ts';
 import {
-  etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, explicarAlerta, formatearCentavos, formatearCobertura, formatearFechaLarga,
+  etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, explicarAlerta, filasConciliacion, formatearCentavos, formatearCobertura, formatearFechaLarga,
   formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia,
 } from '../../core/formato.ts';
 import { maximoDelEje, promedioMovil, totalesPorCanal } from '../../core/grafico.ts';
@@ -79,14 +79,85 @@ function cabecera(doc: Doc, c: InformeCliente): void {
   doc.y = y + 48;
 }
 
+type Tono = Estado | 'neutro';
+const COLOR_TONO: Record<Tono, { fuerte: string; suave: string; franja: string }> = {
+  ok: { fuerte: '#1f7a4d', suave: '#eaf6ef', franja: '#1f7a4d' },
+  atencion: { fuerte: '#855a00', suave: '#fdf5df', franja: '#d9a21b' },
+  riesgo: { fuerte: '#b42318', suave: '#fdeeed', franja: '#b42318' },
+  neutro: { fuerte: '#4d4d49', suave: '#f1f1ee', franja: '#8a8a84' },
+};
+const PAD = 12;
+
+/** Tarjeta tintada con franja de 4 pt a la izquierda (D48). Devuelve la x y el ancho del contenido. */
+function tarjeta(doc: Doc, tono: Tono, alto: number): { x: number; ancho: number; y: number } {
+  asegurar(doc, alto + 8);
+  const y = doc.y;
+  doc.roundedRect(MARGEN, y, ANCHO, alto, 5).fill(COLOR_TONO[tono].suave);
+  doc.rect(MARGEN, y, 4, alto).fill(COLOR_TONO[tono].franja);
+  return { x: MARGEN + PAD + 4, ancho: ANCHO - 2 * PAD - 4, y };
+}
+
+function chip(doc: Doc, texto: string, xDer: number, y: number, tono: Tono): number {
+  doc.font('Helvetica-Bold').fontSize(7.5);
+  const ancho = doc.widthOfString(texto) + 14;
+  doc.roundedRect(xDer - ancho, y, ancho, 13, 6.5).fillAndStroke('#ffffff', COLOR_TONO[tono].fuerte);
+  doc.fillColor(COLOR_TONO[tono].fuerte).text(texto, xDer - ancho, y + 3.2, { width: ancho, align: 'center', lineBreak: false });
+  return ancho;
+}
+
+/** Círculo con el glifo del estado: marca si está bien, signo de exclamación si no. */
+function icono(doc: Doc, tono: Tono, x: number, y: number): void {
+  const { fuerte } = COLOR_TONO[tono];
+  doc.circle(x + 7, y + 7, 7).fill('#ffffff');
+  if (tono === 'ok') {
+    doc.moveTo(x + 3.5, y + 7.5).lineTo(x + 6.2, y + 10).lineTo(x + 10.8, y + 4.5).lineWidth(1.4).strokeColor(fuerte).stroke();
+  } else {
+    doc.font('Helvetica-Bold').fontSize(9).fillColor(fuerte).text(tono === 'neutro' ? 'i' : '!', x, y + 3, { width: 14, align: 'center', lineBreak: false });
+  }
+}
+
+function cabeza(doc: Doc, tono: Tono, x: number, ancho: number, y: number, texto: string, etiqueta?: string): void {
+  icono(doc, tono, x, y);
+  doc.font('Helvetica-Bold').fontSize(10).fillColor(COLOR.texto).text(texto, x + 22, y + 2.5, { width: ancho - 22 - (etiqueta ? 70 : 0), lineBreak: false });
+  if (etiqueta) chip(doc, etiqueta, x + ancho, y + 0.5, tono);
+}
+
+const COLUMNAS_TABLA = [0.34, 0.17, 0.17, 0.18, 0.14];
+
+function tablaConciliacion(doc: Doc, alerta: Extract<InformeCliente['alertas'][number], { tipo: 'conciliacion' }>, x: number, ancho: number, y: number): void {
+  const xs = COLUMNAS_TABLA.map((_, i) => x + COLUMNAS_TABLA.slice(0, i).reduce((t, v) => t + v * ancho, 0));
+  const fila = (celdas: string[], yy: number, opciones: { negrita?: boolean; color?: string; fuerteDesde?: number }): void => {
+    celdas.forEach((texto, i) => {
+      const ancho_i = COLUMNAS_TABLA[i]! * ancho - 6;
+      const fuerte = opciones.fuerteDesde !== undefined && i >= opciones.fuerteDesde;
+      doc.font(opciones.negrita || fuerte ? 'Helvetica-Bold' : 'Helvetica').fontSize(8)
+        .fillColor(fuerte ? COLOR_TONO.riesgo.fuerte : (opciones.color ?? COLOR.texto))
+        .text(texto, xs[i]!, yy, { width: ancho_i, align: i === 0 ? 'left' : 'right', lineBreak: false });
+    });
+  };
+  fila(['Semana', 'Depositado', 'Esperado', 'Faltante $', '%'], y, { color: COLOR.suave });
+  filasConciliacion(alerta).forEach((f, i) => fila([`${f.semana} · ${f.origen}`, f.depositado, f.esperado, f.faltante, f.pct], y + 13 + i * 13, { fuerteDesde: 3 }));
+}
+
 function alertas(doc: Doc, c: InformeCliente): void {
   titulo(doc, 'Alertas', String(c.alertas.length));
-  if (c.alertas.length === 0) return parrafo(doc, 'Sin alertas activas.', { suave: true });
+  if (c.alertas.length === 0) {
+    const { x, ancho, y } = tarjeta(doc, 'ok', 36);
+    cabeza(doc, 'ok', x, ancho, y + 11, 'Sin alertas activas.');
+    doc.y = y + 44;
+    return;
+  }
   for (const a of c.alertas) {
     const { titulo: nombre, detalle } = explicarAlerta(a);
-    parrafo(doc, `${nombre} (${etiquetaEstado(a.severidad)})`, { negrita: true, color: COLOR_ESTADO[a.severidad].fuerte });
-    for (const linea of detalle) parrafo(doc, linea);
-    doc.moveDown(0.3);
+    const ancho = ANCHO - 2 * PAD - 4;
+    doc.font('Helvetica').fontSize(9);
+    const cuerpo = a.tipo === 'conciliacion' ? 13 * (1 + filasConciliacion(a).length) : doc.heightOfString(detalle.join('\n'), { width: ancho - 22 });
+    const alto = 2 * PAD + 20 + cuerpo;
+    const { x, y } = tarjeta(doc, a.severidad, alto);
+    cabeza(doc, a.severidad, x, ancho, y + PAD, nombre, etiquetaEstado(a.severidad));
+    if (a.tipo === 'conciliacion') tablaConciliacion(doc, a, x, ancho, y + PAD + 22);
+    else doc.font('Helvetica').fontSize(9).fillColor(COLOR.texto).text(detalle.join('\n'), x + 22, y + PAD + 22, { width: ancho - 22 });
+    doc.y = y + alto + 8;
   }
 }
 
@@ -94,18 +165,37 @@ function renovacion(doc: Doc, c: InformeCliente): void {
   const r = c.renovacion;
   titulo(doc, 'Renovación');
   if (r.fechaElegible === null) return parrafo(doc, 'Sin préstamo: no hay nada que renovar.', { suave: true });
-  const [texto, detalle] = r.candidato
-    ? ['Candidato a renovar', 'Puede volver a aplicar y no tiene alertas: conviene llamarlo para ofrecerle un préstamo.']
+  const [tono, texto, detalle, motivo]: [Tono, string, string, string] = r.candidato
+    ? ['ok', 'Candidato a renovar', 'Puede volver a aplicar y no tiene alertas: conviene llamarlo para ofrecerle un préstamo.', 'Sin alertas']
     : r.yaElegible
-      ? ['Puede aplicar, no recomendado', `Tiene alertas activas: ${r.motivos.map(etiquetaTipoAlerta).join(', ')}.`]
-      : ['Todavía no puede volver a aplicar', `Cruza el ${r.umbralPct}% pagado el ${formatearFechaLarga(r.fechaElegible)}.`];
-  parrafo(doc, texto, { negrita: true });
-  parrafo(doc, detalle, { suave: true });
-  doc.moveDown(0.4);
-  grilla(doc, [
-    { etiqueta: 'Pagado del total', valor: formatearPorcentaje(r.fraccionPagada), nota: `umbral ${r.umbralPct}% = ${formatearCentavos(r.montoUmbral)}` },
-    { etiqueta: r.yaElegible ? 'Puede aplicar desde' : 'Podrá aplicar desde', valor: formatearFechaLarga(r.fechaElegible) },
-  ]);
+      ? ['atencion', 'Puede aplicar, no recomendado', 'Tiene alertas activas.', r.motivos.map(etiquetaTipoAlerta).join(', ')]
+      : ['neutro', 'Todavía no puede volver a aplicar', `Cruza el ${r.umbralPct}% pagado el ${formatearFechaLarga(r.fechaElegible)}.`, `Falta llegar al ${r.umbralPct}%`];
+  const alto = 2 * PAD + 20 + 14 + 26 + 8 + 38;
+  const { x, ancho, y } = tarjeta(doc, tono, alto);
+  cabeza(doc, tono, x, ancho, y + PAD, texto);
+  doc.font('Helvetica').fontSize(9).fillColor(COLOR.texto).text(detalle, x + 22, y + PAD + 22, { width: ancho - 22, lineBreak: false });
+  // Barra de progreso con la marca del umbral.
+  const yb = y + PAD + 52;
+  doc.roundedRect(x, yb, ancho, 7, 3.5).fill('#d9d9d4');
+  if (r.fraccionPagada > 0) doc.roundedRect(x, yb, Math.max(7, ancho * r.fraccionPagada), 7, 3.5).fill(COLOR.caja);
+  const xm = x + (ancho * r.umbralPct) / 100;
+  doc.moveTo(xm, yb - 3).lineTo(xm, yb + 10).lineWidth(3).strokeColor('#ffffff').stroke();
+  doc.moveTo(xm, yb - 3).lineTo(xm, yb + 10).lineWidth(1.4).strokeColor(COLOR.texto).stroke();
+  doc.font('Helvetica-Bold').fontSize(7).fillColor(COLOR.texto).text(`${r.umbralPct}%`, xm - 15, yb - 11, { width: 30, align: 'center', lineBreak: false });
+  // Casillas con etiqueta.
+  const casillas: [string, string][] = [
+    ['Pagado', `${formatearPorcentaje(r.fraccionPagada)} (umbral ${formatearCentavos(r.montoUmbral)})`],
+    [r.yaElegible ? 'Puede aplicar desde' : 'Podrá aplicar desde', formatearFechaLarga(r.fechaElegible)],
+    ['Motivo', motivo],
+  ];
+  const w = (ancho - 12) / 3;
+  casillas.forEach(([etiqueta, valor], i) => {
+    const xc = x + i * (w + 6);
+    doc.roundedRect(xc, yb + 16, w, 34, 4).fill('#ffffff');
+    doc.font('Helvetica').fontSize(7).fillColor(COLOR.suave).text(etiqueta, xc + 6, yb + 21, { width: w - 12, lineBreak: false });
+    doc.font('Helvetica-Bold').fontSize(8).fillColor(i === 2 ? COLOR_TONO[tono].fuerte : COLOR.texto).text(valor, xc + 6, yb + 32, { width: w - 12, height: 16, ellipsis: true });
+  });
+  doc.y = y + alto + 8;
 }
 
 function grafico(doc: Doc, serie: InformeCliente['serie']): void {

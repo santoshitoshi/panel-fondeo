@@ -1,18 +1,59 @@
+import type { ReactNode } from 'react';
 import type { Alerta } from '../../core/alertas.ts';
-import { etiquetaEstado, explicarAlerta } from '../../core/formato.ts';
+import { etiquetaEstado, explicarAlerta, filasConciliacion } from '../../core/formato.ts';
+
+const Trazos = ({ children }: { children: ReactNode }) => (
+  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
+);
+const ICONOS: Record<Alerta['tipo'], ReactNode> = {
+  caida_ventas: <Trazos><path d="M3 7l6 6 4-4 8 8M21 11v6h-6" /></Trazos>,
+  cobertura_baja: <Trazos><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z" /><path d="M12 9v4M12 16h.01" /></Trazos>,
+  conciliacion: <Trazos><path d="M4 7h13l-3-3M20 17H7l3 3" /></Trazos>,
+  pagos_atrasados: <Trazos><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Trazos>,
+};
+
+export const IconoOk = () => <Trazos><circle cx="12" cy="12" r="9" /><path d="M8 12.5l3 3 5-6" /></Trazos>;
+
+function TablaConciliacion({ alerta }: { alerta: Extract<Alerta, { tipo: 'conciliacion' }> }) {
+  return (
+    <div className="tabla-scroll">
+      <table className="tabla tabla-compacta">
+        <thead><tr><th>Semana</th><th className="num">Depositado</th><th className="num">Esperado</th><th className="num">Faltante $</th><th className="num">%</th></tr></thead>
+        <tbody>
+          {filasConciliacion(alerta).map((f) => (
+            <tr key={`${f.semana}-${f.origen}`}>
+              <td>{f.semana}<small>{f.origen}</small></td>
+              <td className="num">{f.depositado}</td>
+              <td className="num">{f.esperado}</td>
+              <td className="num estado-riesgo"><strong>{f.faltante}</strong></td>
+              <td className="num estado-riesgo"><strong>{f.pct}</strong></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 export function Alertas({ alertas }: { alertas: Alerta[] }) {
+  const peor = alertas.some((a) => a.severidad === 'riesgo') ? 'riesgo' : alertas.length > 0 ? 'atencion' : 'ok';
   return (
-    <section className="seccion">
+    <section className={`seccion tarjeta-estado fondo-${peor}`}>
       <h2>Alertas <small>{alertas.length}</small></h2>
-      {alertas.length === 0 ? <p className="vacio">Sin alertas activas.</p> : (
+      {alertas.length === 0 ? (
+        <p className="estado-vacio"><span className="icono-estado estado-ok"><IconoOk /></span>Sin alertas activas.</p>
+      ) : (
         <ul className="lista-alertas">
           {alertas.map((a) => {
             const { titulo, detalle } = explicarAlerta(a);
             return (
-              <li key={a.tipo}>
-                <span className="alerta-titulo">{titulo} <span className={`chip estado-${a.severidad}`}>{etiquetaEstado(a.severidad)}</span></span>
-                {detalle.map((linea) => <p key={linea}>{linea}</p>)}
+              <li key={a.tipo} className="alerta">
+                <p className="alerta-cabeza">
+                  <span className={`icono-estado estado-${a.severidad}`}>{ICONOS[a.tipo]}</span>
+                  <span className="alerta-titulo">{titulo}</span>
+                  <span className={`chip-severidad severidad-${a.severidad}`}>{etiquetaEstado(a.severidad)}</span>
+                </p>
+                {a.tipo === 'conciliacion' ? <TablaConciliacion alerta={a} /> : detalle.map((linea) => <p key={linea} className="alerta-detalle">{linea}</p>)}
               </li>
             );
           })}

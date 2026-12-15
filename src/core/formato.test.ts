@@ -7,7 +7,7 @@ import { evaluarAlertas } from './alertas.ts';
 import type { Comparacion, SemanaConciliada } from './conciliacion.ts';
 import {
   etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, explicarAlerta, formatearFechaLarga, formatearCentavos, formatearCobertura,
-  formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia,
+  filasConciliacion, formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia,
 } from './formato.ts';
 
 test('formatearCentavos (es-PR): dólares con coma de miles, punto decimal y siempre dos decimales', () => {
@@ -171,4 +171,17 @@ test('fraseEstado: nombra las alertas que fijan el estado, no las de menor sever
   assert.equal(fraseEstado([caida, atrasos]), 'Por caída de ventas.'); // el estado es Riesgo: la de Atención no lo causa
   assert.equal(fraseEstado([cobertura, atrasos]), 'Por cobertura de cuota baja y pagos atrasados.');
   assert.equal(fraseEstado([caida, cobertura, conc]), 'Por caída de ventas y diferencia en conciliación.');
+});
+
+test('filasConciliacion: una fila por origen marcado, con montos y porcentaje por separado', () => {
+  const cmp = (esperado: number, depositado: number, marcada: boolean) => ({
+    esperado, depositado, diferencia: esperado - depositado, faltante: esperado === 0 ? null : (esperado - depositado) / esperado, marcada,
+  });
+  const semana = { lunes: '2026-11-30', efectivo: cmp(100_000, 70_000, true), tarjetas: cmp(50_000, 50_000, false), total: cmp(150_000, 120_000, true) };
+  const sinOrigen = { lunes: '2026-12-07', efectivo: cmp(10_000, 10_000, false), tarjetas: cmp(10_000, 10_000, false), total: cmp(20_000, 18_000, true) };
+  const filas = filasConciliacion({ tipo: 'conciliacion', severidad: 'riesgo', evidencia: { semanas: [semana, sinOrigen] } });
+  assert.deepEqual(filas, [
+    { semana: '30 nov 2026', origen: 'Efectivo', depositado: '$700.00', esperado: '$1,000.00', faltante: '$300.00', pct: '30%' },
+    { semana: '7 dic 2026', origen: 'Total', depositado: '$180.00', esperado: '$200.00', faltante: '$20.00', pct: '10%' },
+  ]);
 });

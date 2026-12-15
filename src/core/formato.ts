@@ -68,14 +68,30 @@ function lineaConciliacion(lunes: FechaISO, origen: string, c: Comparacion): str
   );
 }
 
-// Una línea por origen marcado, para que se vea cuál falló (D9). Si solo el total supera el umbral, una del total.
-function lineasDeSemana(s: SemanaConciliada): string[] {
+// Un renglón por origen marcado, para que se vea cuál falló (D9). Si solo el total supera el umbral, uno del total.
+function origenesMarcados(s: SemanaConciliada): { origen: string; c: Comparacion }[] {
   const origenes = [
     { origen: 'efectivo', c: s.efectivo },
     { origen: 'tarjetas', c: s.tarjetas },
   ].filter(({ c }) => c.marcada);
-  if (origenes.length === 0) return s.total.marcada ? [lineaConciliacion(s.lunes, 'total', s.total)] : [];
-  return origenes.map(({ origen, c }) => lineaConciliacion(s.lunes, origen, c));
+  if (origenes.length === 0) return s.total.marcada ? [{ origen: 'total', c: s.total }] : [];
+  return origenes;
+}
+
+const lineasDeSemana = (s: SemanaConciliada): string[] => origenesMarcados(s).map(({ origen, c }) => lineaConciliacion(s.lunes, origen, c));
+
+export type FilaConciliacion = { semana: string; origen: string; depositado: string; esperado: string; faltante: string; pct: string };
+
+/** Lo mismo que el detalle de la alerta de conciliación, pero en columnas para una tabla alineada (D48). */
+export function filasConciliacion(alerta: Extract<Alerta, { tipo: 'conciliacion' }>): FilaConciliacion[] {
+  return alerta.evidencia.semanas.flatMap((s) => origenesMarcados(s).map(({ origen, c }) => ({
+    semana: formatearFechaLarga(s.lunes),
+    origen: origen.charAt(0).toUpperCase() + origen.slice(1),
+    depositado: formatearCentavos(c.depositado),
+    esperado: formatearCentavos(c.esperado),
+    faltante: formatearCentavos(c.diferencia),
+    pct: c.faltante === null ? '—' : formatearPorcentaje(c.faltante),
+  })));
 }
 
 /** Cada alerta explica su número (PLAN sección 3), a partir de su evidencia estructurada. */

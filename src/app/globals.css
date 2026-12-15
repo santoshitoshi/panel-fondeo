@@ -260,3 +260,43 @@ li.medio-item { display: flex; flex-direction: column; gap: 6px; padding: 10px 1
 .tabla th:last-child:not(:first-child), .tabla td:last-child:not(:first-child) { padding-left: 16px; }
 .tabla .num + th, .tabla .num + td { padding-left: 16px; }
 .destacado + .progreso { margin-top: 14px; }
+
+/* ---------- Tarjetas de Alertas y Renovación (D48) ---------- */
+.dos-columnas-ancha { align-items: stretch; }
+.tarjeta-estado { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 18px 20px 18px 24px; overflow: hidden; }
+.tarjeta-estado::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--franja); }
+.tarjeta-estado h2 { margin: 0; }
+.fondo-riesgo { --franja: var(--riesgo); background: #fdeeed; border-color: #f0c4c0; }
+.fondo-atencion { --franja: #d9a21b; background: #fdf5df; border-color: #ecd9a2; }
+.fondo-ok { --franja: var(--ok); background: #eaf6ef; border-color: #b9dcc8; }
+.fondo-neutro { --franja: #8a8a84; background: #f1f1ee; border-color: var(--borde); }
+.estado-neutro { color: var(--texto-suave); }
+.icono-estado { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 8px; background: rgba(255, 255, 255, 0.75); }
+.estado-vacio { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 600; }
+.lista-alertas { gap: 14px; }
+.alerta { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: rgba(255, 255, 255, 0.7); border-radius: 10px; }
+.alerta-cabeza { display: flex; align-items: center; gap: 10px; margin: 0; }
+.alerta-titulo { font-weight: 700; }
+.alerta .alerta-detalle, .alerta-detalle { margin: 0; color: var(--texto); }
+.chip-severidad { margin-left: auto; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; background: #fff; border: 1px solid currentColor; }
+.alerta-cabeza .chip-severidad { margin-left: auto; }
+.chips .chip-severidad { margin-left: 0; }
+.severidad-riesgo { color: var(--riesgo); }
+.severidad-atencion, .tarjeta-estado .estado-atencion { color: #855a00; }
+.severidad-ok { color: var(--ok); }
+.severidad-neutro { color: #4d4d49; }
+.tabla-compacta th, .tabla-compacta td { padding: 5px 0 5px 12px; font-size: 13px; white-space: nowrap; border-bottom-color: rgba(0, 0, 0, 0.08); }
+.tabla-compacta th:first-child, .tabla-compacta td:first-child { padding-left: 0; }
+.tabla-compacta .num { font-variant-numeric: tabular-nums; }
+.tabla-compacta tbody tr:last-child td { border-bottom: 0; }
+.progreso-umbral { position: relative; padding-top: 18px; }
+.progreso-umbral .progreso-barra { background: rgba(0, 0, 0, 0.1); }
+.marca-umbral { position: absolute; top: 14px; bottom: -3px; width: 3px; margin-left: -1.5px; background: var(--texto); border-radius: 2px; box-shadow: 0 0 0 1.5px #fff; }
+.marca-umbral b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 1px; font-size: 11px; line-height: 14px; color: var(--texto); white-space: nowrap; }
+.casillas { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; }
+.casillas > div { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; background: rgba(255, 255, 255, 0.75); border-radius: 10px; }
+.casillas dt { color: var(--texto-suave); font-size: 12px; }
+.casillas dd { margin: 0; font-size: 16px; font-weight: 700; }
+.casillas dd small { display: block; color: var(--texto-suave); font-size: 12px; font-weight: 400; }
+.casillas .casilla-ancha { grid-column: 1 / -1; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
