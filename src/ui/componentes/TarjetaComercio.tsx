@@ -44,17 +44,19 @@ function Variacion({ variacion }: { variacion: number | null }) {
   );
 }
 
-/** Tarjeta de comercio de la pantalla de sector: franja y chip de estado, datos en casillas, progreso, alertas y renovación. */
+/** Tarjeta de comercio de la pantalla de sector: banda de color con nombre, estado y subrubro, datos en casillas, progreso, alertas y renovación. */
 export function TarjetaComercio({ fila: c }: { fila: FilaCartera }) {
   const estadoCob = estadoCobertura(c.cobertura);
   const pagado = formatearPorcentaje(c.fraccionPagada);
   return (
-    <li className={`tarjeta-comercio franja-${c.estado}`} data-id={c.clienteId}>
+    <li className="tarjeta-comercio" data-id={c.clienteId}>
+      <div className={`tcb-banda tcb-${c.estado}`}>
       <div className="tc-cabeza">
         <Enlace href={`/comercio/${c.clienteId}`} className="tc-nombre enlace-tarjeta" data-tic="tarjeta-comercio">{c.nombre}</Enlace>
         <span className={`tc-estado severidad-${c.estado}`}><IconoEstado estado={c.estado} tamano={15} />{etiquetaEstado(c.estado)}</span>
       </div>
       <span className="etiqueta-subrubro">{etiquetaRubro(c.rubro)}</span>
+      </div>
       <dl className="datos-comercio">
         <Dato icono="ventas" etiqueta="Ventas 30 días"><span className="valor-dato">{formatearCentavos(c.ventas30d)}</span><Variacion variacion={c.variacion30d} /></Dato>
         <Dato icono="cobertura" etiqueta="Cobertura">
