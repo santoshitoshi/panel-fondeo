@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Cliente, Pago } from '../domain/types.ts';
 import {
-  cobranzaSemanal, comparacionMensual, fraseResumen, leerSemanas, mismoDiaMesAnterior, porcentajeCobranza, saludoPorHora, SEMANAS_COBRANZA, SEMANAS_PREDETERMINADAS,
+  cobranzaSemanal, comparacionMensual, fraseResumen, leerSemanas, momentoDeFecha, textoSinAcciones, tituloAcciones, mismoDiaMesAnterior, porcentajeCobranza, saludoPorHora, SEMANAS_COBRANZA, SEMANAS_PREDETERMINADAS,
   tendenciasDeKpi, textoCumplimiento, type CobranzaCliente,
 } from './cobranza.ts';
 
@@ -137,4 +137,23 @@ test('fraseResumen: concuerda singular y plural, y dice cuando no hay nada pendi
   assert.equal(fraseResumen(1, 1), '1 comercio requiere atención hoy · 1 candidato a renovar');
   assert.equal(fraseResumen(0, 2), 'Ningún comercio requiere atención hoy · 2 candidatos a renovar');
   assert.equal(fraseResumen(0, 0), 'Ningún comercio requiere atención hoy · Sin candidatos a renovar');
+});
+
+test('momentoDeFecha: "hoy" en el último día cargado y "al 5 dic" en cualquier otro (D83)', () => {
+  assert.equal(momentoDeFecha('2026-12-13', '2026-12-13'), 'hoy');
+  assert.equal(momentoDeFecha('2026-12-05', '2026-12-13'), 'al 5 dic');
+  assert.equal(momentoDeFecha('2026-11-30', '2026-12-13'), 'al 30 nov');
+});
+
+test('fraseResumen: con otra fecha dice "al 5 dic" en vez de "hoy"', () => {
+  assert.equal(fraseResumen(2, 3, 'al 5 dic'), '2 comercios requieren atención al 5 dic · 3 candidatos a renovar');
+  assert.equal(fraseResumen(0, 0, 'al 5 dic'), 'Ningún comercio requiere atención al 5 dic · Sin candidatos a renovar');
+  assert.equal(fraseResumen(1, 1), '1 comercio requiere atención hoy · 1 candidato a renovar');
+});
+
+test('tituloAcciones y textoSinAcciones: "de hoy" o "al 5 dic" según el momento', () => {
+  assert.equal(tituloAcciones('hoy'), 'Acciones de hoy');
+  assert.equal(tituloAcciones('al 5 dic'), 'Acciones al 5 dic');
+  assert.equal(textoSinAcciones('hoy'), 'Nada pendiente por hoy.');
+  assert.equal(textoSinAcciones('al 5 dic'), 'Nada pendiente al 5 dic.');
 });

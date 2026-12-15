@@ -2,6 +2,7 @@
 
 import { Enlace, useConFecha } from './Enlace.tsx';
 import { useCallback, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { textoSinAcciones, tituloAcciones } from '../../core/cobranza.ts';
 import { formatearCentavos, formatearFechaLarga, formatearPorcentaje } from '../../core/formato.ts';
 import type { ProyeccionCobranza } from '../../core/proyeccionCartera.ts';
 import type { ResumenCartera, TemaResumen } from '../../core/resumenCartera.ts';
@@ -18,7 +19,7 @@ type Carga = { estado: 'cargando' } | { estado: 'error'; mensaje: string } | { e
 const PESTANIAS: { id: Pestania; titulo: string }[] = [{ id: 'mensual', titulo: 'Mensual' }, { id: 'proyeccion', titulo: 'Proyección' }];
 const TEMAS: Record<TemaResumen, string> = { cobranza: 'Cobranza', saldo: 'Saldo por cobrar', ventas: 'Ventas', sectores: 'Sectores' };
 
-function Mensual({ resumen }: { resumen: ResumenCartera }) {
+function Mensual({ resumen, momento }: { resumen: ResumenCartera; momento: string }) {
   return (
     <article className="analisis">
       <TitularTarjeta etiquetaOrigen={resumen.origen.etiqueta} tono={resumen.tono}>{resumen.titular}</TitularTarjeta>
@@ -30,8 +31,8 @@ function Mensual({ resumen }: { resumen: ResumenCartera }) {
           {resumen.riesgos.map((t) => <li key={t}>{t}</li>)}
         </ul>
       </TarjetaPanel>
-      <TarjetaPanel titulo="Acciones de hoy" icono={ICONO_ACCIONES}>
-        {resumen.acciones.length === 0 ? <p className="vacio">Nada pendiente por hoy.</p> : (
+      <TarjetaPanel titulo={tituloAcciones(momento)} icono={ICONO_ACCIONES}>
+        {resumen.acciones.length === 0 ? <p className="vacio">{textoSinAcciones(momento)}</p> : (
           <ul className="resumen-acciones">
             {resumen.acciones.map((a) => (
               <li key={`${a.tipo}-${a.clienteId}`}>
@@ -89,7 +90,7 @@ function Proyeccion({ resumen }: { resumen: ResumenCartera }) {
 }
 
 /** Botón "Informe IA" de la portada de Inicio y su panel "Resumen de la cartera" (D68), con el mismo marco lateral del detalle. */
-export function ResumenCarteraPanel({ corte }: { corte: string }) {
+export function ResumenCarteraPanel({ corte, momento }: { corte: string; /** "hoy" o "al 5 dic" (D83). */ momento: string }) {
   const conFecha = useConFecha();
   const dialogo = useRef<HTMLDialogElement>(null);
   const idBase = useId();
@@ -142,7 +143,7 @@ export function ResumenCarteraPanel({ corte }: { corte: string }) {
           {carga?.estado === 'error' && <p className="ia-error" role="alert">{carga.mensaje} <button type="button" className="ia-reintentar" onClick={pedir}>Reintentar</button></p>}
           {carga?.estado === 'listo' && (
             <>
-              <section id={`${idBase}-panel-mensual`} role="tabpanel" aria-labelledby={`${idBase}-tab-mensual`} hidden={pestania !== 'mensual'}><Mensual resumen={carga.resumen} /></section>
+              <section id={`${idBase}-panel-mensual`} role="tabpanel" aria-labelledby={`${idBase}-tab-mensual`} hidden={pestania !== 'mensual'}><Mensual resumen={carga.resumen} momento={momento} /></section>
               <section id={`${idBase}-panel-proyeccion`} role="tabpanel" aria-labelledby={`${idBase}-tab-proyeccion`} hidden={pestania !== 'proyeccion'}><Proyeccion resumen={carga.resumen} /></section>
             </>
           )}

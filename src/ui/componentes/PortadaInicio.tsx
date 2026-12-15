@@ -1,6 +1,7 @@
 import type { ComercioEnvio, Contacto } from '../../core/centralEnvios.ts';
 import { CentralEnvios } from './CentralEnvios.tsx';
 import { SelectorFecha } from './SelectorFecha.tsx';
+import { momentoDeFecha } from '../../core/cobranza.ts';
 import type { FechasDeDatos } from '../../core/fechaDatos.ts';
 import { ResumenCarteraPanel } from './ResumenCarteraPanel.tsx';
 
@@ -25,7 +26,7 @@ export function PortadaInicio({ saludo, nombre, frase, fechas, comercios, contac
         <div className="chips-cabecera"><SelectorFecha fecha={fechas.fecha} desde={fechas.desde} hasta={fechas.hasta} /></div>
       </div>
       <div className="portada-acciones">
-        <ResumenCarteraPanel corte={fechas.fecha} />
+        <ResumenCarteraPanel corte={fechas.fecha} momento={momentoDeFecha(fechas.fecha, fechas.hasta)} />
         <CentralEnvios comercios={comercios} contactos={contactos} fechaCorte={fechas.fecha} puedeAprobar={puedeAprobar} />
       </div>
     </header>

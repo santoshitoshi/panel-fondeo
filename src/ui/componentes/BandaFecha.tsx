@@ -25,9 +25,11 @@ export function BandaFecha({ desde, hasta, renderizada }: Props) {
   const texto = consulta.toString();
   const volver = conFechaEnHref(texto === '' ? ruta : `${ruta}?${texto}`, null, '');
   return (
-    <div className="fd-banda" role="status">
-      <span className="fd-banda-texto"><IconoCalendario />Estás viendo la cartera al <strong>{formatearFechaLarga(fecha)}</strong></span>
-      <Link href={volver} scroll={false} className="fd-banda-boton" onClick={() => sonar('fecha-elegida')}>Volver a hoy</Link>
+    <div className="fd-banda-marco">
+      <div className="fd-banda" role="status">
+        <span className="fd-banda-texto"><IconoCalendario />Estás viendo la cartera al <strong>{formatearFechaLarga(fecha)}</strong></span>
+        <Link href={volver} scroll={false} className="fd-banda-boton" onClick={() => sonar('fecha-elegida')}>Volver a hoy</Link>
+      </div>
     </div>
   );
 }

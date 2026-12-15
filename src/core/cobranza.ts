@@ -3,7 +3,7 @@
 
 import type { Centavos, Cliente, FechaISO, Pago } from '../domain/types.ts';
 import { lunesDeSemana, sumarDias } from '../domain/fechas.ts';
-import { formatearPorcentaje } from './formato.ts';
+import { formatearFechaLarga, formatearPorcentaje } from './formato.ts';
 import { cantidadCuotas, montoDeCuota, vencimiento } from './prestamo.ts';
 
 export type CobranzaCliente = { cliente: Cliente; pagos: readonly Pago[] };
@@ -149,9 +149,19 @@ export function saludoPorHora(hora: number): string {
   return 'Buenas noches';
 }
 
-/** "5 comercios requieren atención hoy · 3 candidatos a renovar". */
-export function fraseResumen(enRiesgo: number, candidatos: number): string {
-  const atencion = enRiesgo === 0 ? 'Ningún comercio requiere atención hoy' : `${enRiesgo} ${enRiesgo === 1 ? 'comercio requiere' : 'comercios requieren'} atención hoy`;
+/** "hoy" en el último día cargado; en otra fecha (D83), "al 5 dic". */
+export function momentoDeFecha(fecha: FechaISO, ultimo: FechaISO): string {
+  if (fecha === ultimo) return 'hoy';
+  const [dia, mes] = formatearFechaLarga(fecha).split(' ');
+  return `al ${dia} ${mes}`;
+}
+
+export const tituloAcciones = (momento: string): string => (momento === 'hoy' ? 'Acciones de hoy' : `Acciones ${momento}`);
+export const textoSinAcciones = (momento: string): string => (momento === 'hoy' ? 'Nada pendiente por hoy.' : `Nada pendiente ${momento}.`);
+
+/** "5 comercios requieren atención hoy · 3 candidatos a renovar". `momento` es "hoy" o "al 5 dic" (`momentoDeFecha`). */
+export function fraseResumen(enRiesgo: number, candidatos: number, momento = 'hoy'): string {
+  const atencion = enRiesgo === 0 ? `Ningún comercio requiere atención ${momento}` : `${enRiesgo} ${enRiesgo === 1 ? 'comercio requiere' : 'comercios requieren'} atención ${momento}`;
   const renovar = candidatos === 0 ? 'Sin candidatos a renovar' : `${candidatos} ${candidatos === 1 ? 'candidato' : 'candidatos'} a renovar`;
   return `${atencion} · ${renovar}`;
 }

@@ -1176,12 +1176,16 @@ button { font-size: 0.8667rem; }
 @media (hover: hover) and (pointer: fine) { .fd-dia:hover:not(:disabled):not([data-elegido='true']), .fd-mes-boton:hover:not(:disabled) { background: var(--indigo-suave); } }
 .fd-nota { margin: 0.6667rem 0.2rem 0.1rem; color: var(--texto-suave); font-size: 0.8rem; line-height: 1.35; }
 
-.fd-banda { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5333rem 1.0667rem; padding: 0.6667rem 1.6rem; background: #fff7e0; color: #5c4400; border-bottom: 1px solid #f0d98c; font-size: 0.9333rem; }
-.fd-banda-texto { display: inline-flex; align-items: center; gap: 0.5333rem; }
-.fd-banda-boton { display: inline-flex; align-items: center; min-height: 2rem; padding: 0 0.9333rem; border-radius: 66.6rem; background: #5c4400; color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) var(--ease-out); }
+/* El marco repite el ancho y los márgenes de .pagina, así la banda queda alineada con la portada y el resto del contenido. */
+.fd-banda-marco { position: sticky; top: 0; z-index: 20; max-width: 112rem; margin: 0 auto; padding: 0.8rem 2.1333rem 0; pointer-events: none; }
+.fd-banda { pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5333rem 1.0667rem; min-height: 3.2rem; padding: 0.5333rem 0.6667rem 0.5333rem 1.0667rem; background: #fff7e0; color: #5c4400; border: 1px solid #f0d98c; border-radius: 0.8rem; box-shadow: var(--sombra); font-size: 0.9333rem; }
+.fd-banda-texto { display: inline-flex; align-items: center; gap: 0.5333rem; min-width: 0; }
+.fd-banda-texto svg { flex: none; }
+.fd-banda-boton { display: inline-flex; flex: none; justify-content: center; align-items: center; min-height: 2rem; padding: 0 0.9333rem; border-radius: 66.6rem; background: #5c4400; color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) var(--ease-out); }
 .fd-banda-boton:active { transform: scale(0.97); }
 .fd-banda-boton:focus-visible { outline: 2px solid #5c4400; outline-offset: 0.2rem; }
 @media (hover: hover) and (pointer: fine) { .fd-banda-boton:hover { background: #3f2f00; } }
+@media (max-width: 640px) { .fd-banda-marco { padding: 0.5333rem 1.0667rem 0; } .fd-banda { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) {
   .fd-popover { transition-property: opacity; transform: none; }
   @starting-style { .fd-popover { transform: none; } }
