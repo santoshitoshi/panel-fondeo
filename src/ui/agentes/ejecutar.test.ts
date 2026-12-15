@@ -1,0 +1,152 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { CONFIGS_PREDETERMINADAS } from '../../core/agentes.ts';
+import { motivoSinPermiso, type Rol } from '../../core/permisos.ts';
+import type { PedidoMensaje } from '../../core/pedidoMensaje.ts';
+import type { SolicitudEnvio, SolicitudInterna } from '../../providers/interfaces.ts';
+import { cargarCartera, destinatarioDe, destinatarioInternoDe, resumirCartera } from '../datos/cargarCartera.ts';
+import { entregarResumenDiario, prepararAgente, resolverPedidos, type Dependencias } from './ejecutar.ts';
+
+const config = { ...CONFIGS_PREDETERMINADAS.cobranza, activo: true };
+const FECHA = '2026-12-13';
+
+/** Dependencias reales (datos del mock) con el envío espiado: nada sale, y se ve qué recibió cada canal. */
+function deps() {
+  const clientes: SolicitudEnvio[] = [];
+  const internos: SolicitudInterna[] = [];
+  const d: Dependencias = {
+    cartera: cargarCartera,
+    destinatario: destinatarioDe,
+    resumir: resumirCartera,
+    destinatarioInterno: destinatarioInternoDe,
+    enviar: async (s) => { clientes.push(s); return { estado: 'enviado_simulado', fecha: s.contenido.aviso?.alCorte ?? s.contenido.informe!.alCorte }; },
+    enviarInterno: async (s) => { internos.push(s); return { estado: 'enviado_simulado', fecha: s.fecha }; },
+  };
+  return { d, clientes, internos };
+}
+
+const amable: PedidoMensaje = { origenes: ['cobranza:c-lavadero-3:2026-12-13'], clienteId: 'c-lavadero-3', fecha: FECHA, canal: 'email', partes: ['amable'], mes: null };
+
+test('preparar la cobranza: ítems para la bandeja y avisos al analista aparte; no se envía nada', async () => {
+  const { d, clientes, internos } = deps();
+  const r = await prepararAgente('cobranza', d, { config, canales: { 'c-lavadero-3': 'whatsapp' } });
+  assert.deepEqual(r.items.map((i) => i.clienteId).sort(), ['c-lavadero', 'c-lavadero-3']);
+  assert.equal(r.items.find((i) => i.clienteId === 'c-lavadero-3')!.canal, 'whatsapp');
+  assert.deepEqual(r.avisosAlAnalista.map((a) => a.clienteId).sort(), ['c-autos', 'c-ferreteria', 'c-lavadero-4']);
+  assert.equal(r.fecha, FECHA);
+  assert.equal(clientes.length + internos.length, 0);
+});
+
+test('preparar el informe al prestamista: una fila sin comercio y la vista previa del correo', async () => {
+  const { d, clientes, internos } = deps();
+  const r = await prepararAgente('informe_prestamista', d, { config, canales: {} });
+  assert.deepEqual(r.items.map((i) => [i.id, i.clienteId]), [['informe_prestamista:2026-12-13', null]]);
+  assert.equal(r.vistaPrevia?.asunto, 'Informe de la cartera · diciembre 2026');
+  assert.equal(clientes.length + internos.length, 0);
+});
+
+test('el resumen diario se entrega al correo interno del analista, sin aprobación, con las mismas acciones de hoy', async () => {
+  const { d, internos, clientes } = deps();
+  const r = await entregarResumenDiario(d, { config });
+  assert.equal(r.fecha, FECHA);
+  assert.ok(r.acciones > 0);
+  assert.equal(r.avisosAlAnalista, 3);
+  assert.equal(internos.length, 1);
+  assert.equal(internos[0]!.destino, 'analista');
+  assert.equal(internos[0]!.destinatario, 'analista@fondeo.example');
+  assert.equal(internos[0]!.adjunto, null);
+  assert.equal(clientes.length, 0);
+});
+
+test('el Analista no aprueba ni rechaza: el servidor lo rechaza por su rol y no envía nada', async () => {
+  for (const decision of ['aprobar', 'rechazar'] as const) {
+    const { d, clientes, internos } = deps();
+    const r = await resolverPedidos('analista', decision, [amable], { config }, d);
+    assert.deepEqual(r, { ok: false, error: motivoSinPermiso('aprobar_envios') });
+    assert.equal(clientes.length + internos.length, 0);
+  }
+  const { d } = deps();
+  for (const rol of [null, undefined]) assert.equal((await resolverPedidos(rol, 'aprobar', [amable], { config }, d)).ok, false);
+});
+
+test('Supervisor y Administrador aprueban: el aviso sale al comercio correcto, con su contacto y solo con la lista blanca', async () => {
+  for (const rol of ['supervisor', 'administrador'] as Rol[]) {
+    const { d, clientes } = deps();
+    const r = await resolverPedidos(rol, 'aprobar', [amable], { config }, d);
+    assert.ok(r.ok);
+    assert.deepEqual(r.resultados, [{ origenes: amable.origenes, ok: true, fecha: FECHA }]);
+    assert.equal(clientes.length, 1);
+    const s = clientes[0]!;
+    assert.equal(s.clienteId, 'c-lavadero-3');
+    assert.equal(s.destinatario, (await destinatarioDe('c-lavadero-3'))!.email);
+    assert.equal(s.contenido.informe, undefined);
+    assert.equal(s.contenido.aviso!.tipo, 'amable');
+    const otros = (await cargarCartera()).clientes.filter((c) => c.clienteId !== 'c-lavadero-3');
+    for (const o of otros) assert.ok(!JSON.stringify(s).includes(o.nombre), o.nombre);
+  }
+});
+
+test('un mensaje combinado (informe mensual + aviso) sale UNA sola vez, con las dos partes', async () => {
+  const { d, clientes } = deps();
+  const combinado: PedidoMensaje = { ...amable, origenes: ['informe_cliente:c-lavadero-3:2026-11-email', amable.origenes[0]!], partes: ['informe_mensual', 'amable'], mes: '2026-11' };
+  const r = await resolverPedidos('supervisor', 'aprobar', [combinado], { config }, d);
+  assert.ok(r.ok && r.resultados[0]!.ok);
+  assert.equal(clientes.length, 1);
+  assert.equal(clientes[0]!.contenido.informe!.mes, '2026-11');
+  assert.equal(clientes[0]!.contenido.aviso!.tipo, 'amable');
+});
+
+test('el servidor revisa que el aviso siga aplicando: un "firme" para quien lleva 6 días no sale', async () => {
+  const { d, clientes } = deps();
+  const r = await resolverPedidos('supervisor', 'aprobar', [{ ...amable, partes: ['firme'] }], { config }, d);
+  assert.ok(r.ok);
+  assert.equal(r.resultados[0]!.ok, false);
+  assert.equal(clientes.length, 0);
+});
+
+test('un comercio o un mes que no existen, o una fecha sin datos, fallan sin frenar a los demás', async () => {
+  const { d, clientes } = deps();
+  const pedidos: PedidoMensaje[] = [
+    { ...amable, clienteId: 'c-fantasma', origenes: ['x'] },
+    { ...amable, partes: ['informe_mensual'], mes: '2020-01', origenes: ['y'] },
+    { ...amable, fecha: '2030-01-01', origenes: ['z'] },
+    amable,
+  ];
+  const r = await resolverPedidos('administrador', 'aprobar', pedidos, { config }, d);
+  assert.ok(r.ok);
+  assert.deepEqual(r.resultados.map((x) => x.ok), [false, false, false, true]);
+  assert.equal(clientes.length, 1);
+});
+
+test('el informe al prestamista sale al correo interno del inversor con el PDF adjunto, y solo si aprueba quien puede', async () => {
+  const pedido: PedidoMensaje = { origenes: ['informe_prestamista:2026-12-13'], clienteId: null, fecha: FECHA, canal: 'email', partes: ['informe_prestamista'], mes: null };
+  const a = deps();
+  assert.equal((await resolverPedidos('analista', 'aprobar', [pedido], { config }, a.d)).ok, false);
+  assert.equal(a.internos.length, 0);
+  const s = deps();
+  const r = await resolverPedidos('supervisor', 'aprobar', [pedido], { config }, s.d);
+  assert.ok(r.ok && r.resultados[0]!.ok);
+  assert.equal(s.internos.length, 1);
+  assert.equal(s.internos[0]!.destino, 'prestamista');
+  assert.equal(s.internos[0]!.destinatario, 'inversor@fondeo.example');
+  assert.equal(s.internos[0]!.adjunto, 'resumen-cartera-2026-12-13.pdf');
+  assert.equal(s.clientes.length, 0);
+});
+
+test('rechazar no envía nada: solo confirma, y lo puede hacer quien puede aprobar', async () => {
+  const { d, clientes, internos } = deps();
+  const r = await resolverPedidos('supervisor', 'rechazar', [amable], { config }, d);
+  assert.ok(r.ok);
+  assert.deepEqual(r.resultados, [{ origenes: amable.origenes, ok: true, fecha: FECHA }]);
+  assert.equal(clientes.length + internos.length, 0);
+});
+
+test('un fallo del canal en un mensaje no frena a los demás ni se cuela como éxito', async () => {
+  const { d } = deps();
+  let n = 0;
+  d.enviar = async () => { if (n++ === 0) throw new Error('canal caído'); return { estado: 'enviado_simulado', fecha: FECHA }; };
+  const dos: PedidoMensaje[] = [amable, { ...amable, clienteId: 'c-lavadero', partes: ['recordatorio'], origenes: ['cobranza:c-lavadero:2026-12-13'] }];
+  const r = await resolverPedidos('supervisor', 'aprobar', dos, { config }, d);
+  assert.ok(r.ok);
+  assert.deepEqual(r.resultados.map((x) => x.ok), [false, true]);
+});

@@ -11,7 +11,7 @@ import { informeCartera, type InformeCartera, type InformeCliente } from '../../
 import type { ResumenCartera } from '../../core/resumenCartera.ts';
 import type { DatosCliente } from '../../core/datos.ts';
 import { crearProviders } from '../../providers/index.ts';
-import type { Destinatario, ResultadoEnvio, SolicitudEnvio } from '../../providers/interfaces.ts';
+import type { Destinatario, DestinoInterno, ResultadoEnvio, SolicitudEnvio, SolicitudInterna } from '../../providers/interfaces.ts';
 
 /** Historia que se carga por cliente: 119 días hacia atrás desde el corte; alcanza para los 70 de la caída de ventas (D21). */
 const DIAS_HISTORIA = 119;
@@ -79,4 +79,14 @@ export async function destinatariosDe(clienteIds: readonly string[]): Promise<Re
   const envios = crearProviders().envios;
   const pares = await Promise.all(clienteIds.map(async (id) => [id, await envios.destinatario(id)] as const));
   return Object.fromEntries(pares.flatMap(([id, d]) => (d === undefined ? [] : [[id, d] as const])));
+}
+
+/** Correo interno ficticio del prestamista o del analista (D87). */
+export async function destinatarioInternoDe(destino: DestinoInterno): Promise<string> {
+  return crearProviders().envios.destinatarioInterno(destino);
+}
+
+/** Entrega un correo interno (informe al prestamista, resumen diario del analista) al canal de envío (hoy simulado, D87). */
+export async function enviarCorreoInterno(solicitud: SolicitudInterna): Promise<ResultadoEnvio> {
+  return crearProviders().envios.enviarInterno(solicitud);
 }

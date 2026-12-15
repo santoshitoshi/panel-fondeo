@@ -56,3 +56,14 @@ export function leerPedidos(crudo: unknown): PedidoMensaje[] | null {
 export const pedidoDeMensaje = (m: MensajeDelDia): PedidoMensaje => ({
   origenes: [...m.origenes], clienteId: m.clienteId, fecha: m.fecha, canal: m.canal, partes: [...m.partes], mes: m.mes,
 });
+
+/** El canal elegido por cada comercio, como lo manda el navegador: solo pares válidos y hasta `MAX_PEDIDOS`. */
+export function leerCanales(crudo: unknown): Record<string, CanalEnvio> {
+  if (!esObjeto(crudo)) return {};
+  const canales: Record<string, CanalEnvio> = {};
+  for (const [id, canal] of Object.entries(crudo)) {
+    if (Object.keys(canales).length >= MAX_PEDIDOS) break;
+    if (id.length > 0 && id.length <= MAX_TEXTO && CANALES.includes(canal as CanalEnvio)) canales[id] = canal as CanalEnvio;
+  }
+  return canales;
+}

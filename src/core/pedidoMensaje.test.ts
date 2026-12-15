@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ItemBandeja } from './bandeja.ts';
 import { unificarPorClienteYDia } from './mensajesDelDia.ts';
-import { leerPedidos, MAX_PEDIDOS, pedidoDeMensaje, type PedidoMensaje } from './pedidoMensaje.ts';
+import { leerCanales, leerPedidos, MAX_PEDIDOS, pedidoDeMensaje, type PedidoMensaje } from './pedidoMensaje.ts';
 
 const ok: PedidoMensaje = { origenes: ['cobranza:c-a:2026-12-13'], clienteId: 'c-a', fecha: '2026-12-13', canal: 'email', partes: ['amable'], mes: null };
 const prestamista: PedidoMensaje = { origenes: ['informe_prestamista:2026-12-13'], clienteId: null, fecha: '2026-12-13', canal: 'email', partes: ['informe_prestamista'], mes: null };
@@ -41,4 +41,11 @@ test('pedidoDeMensaje: un mensaje del día unificado es un pedido válido', () =
   assert.deepEqual(leerPedidos([pedido]), [pedido]);
   assert.deepEqual(pedido.partes, ['informe_mensual', 'firme']);
   assert.equal(pedido.canal, 'whatsapp');
+});
+
+test('leerCanales: solo comercios con un canal válido; lo demás se ignora y nunca lanza', () => {
+  assert.deepEqual(leerCanales({ 'c-a': 'email', 'c-b': 'whatsapp', 'c-c': 'sms', 'c-d': 3 }), { 'c-a': 'email', 'c-b': 'whatsapp' });
+  for (const malo of [null, undefined, 'x', 3, []]) assert.deepEqual(leerCanales(malo), {});
+  const muchos = Object.fromEntries(Array.from({ length: MAX_PEDIDOS + 50 }, (_, i) => [`c-${i}`, 'email']));
+  assert.equal(Object.keys(leerCanales(muchos)).length, MAX_PEDIDOS);
 });
