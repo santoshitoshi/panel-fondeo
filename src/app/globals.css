@@ -636,3 +636,30 @@ li.medio-item { display: flex; flex-direction: column; gap: 6px; padding: 10px 1
 .medios-dona .dona-leyenda { flex: 1 1 240px; width: auto; }
 @media (max-width: 900px) { .ventas-cuerpo { grid-template-columns: 1fr; } .canal-dona { flex-direction: row; flex-wrap: wrap; justify-content: center; } .canal-dona h3 { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .dona-seg { transition: none; } .dona-aviso.grafico-tarjeta { animation: none; } }
+
+/* Editor de diseño del detalle del comercio (D59). Fuera del modo editor nada se mueve ni se anima. */
+.barra-diseno { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; }
+.barra-diseno:empty { display: none; }
+.barra-diseno .boton { cursor: pointer; font: inherit; }
+.barra-diseno-ayuda { margin: 0; flex: 1 1 320px; color: var(--texto-suave); font-size: 13px; }
+.pila > .grilla-item { margin-bottom: 20px; }
+.grilla-item .seccion, .grilla-item .kpis, .grilla-item .dos-columnas { margin-bottom: 0; }
+.react-grid-item.grilla-item { overflow: auto; box-sizing: border-box; border-radius: var(--radio); }
+.react-grid-item > .seccion { min-height: 100%; box-sizing: border-box; }
+.grilla-editando .grilla-item { outline: 2px dashed var(--indigo); outline-offset: 2px; }
+.grilla-editando .grilla-item > :not(.asa):not(.react-resizable-handle) { pointer-events: none; user-select: none; }
+.grilla-editando .react-grid-item.react-draggable-dragging, .grilla-editando .react-grid-item.resizing { z-index: 3; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
+.react-grid-item.react-grid-placeholder { background: var(--indigo); opacity: 0.15; border-radius: var(--radio); z-index: 2; }
+.asa {
+  position: absolute; top: 6px; left: 6px; z-index: 4; width: 32px; height: 32px; display: grid; place-items: center;
+  border: 1px solid var(--borde); border-radius: 6px; background: var(--superficie); color: var(--texto); font: inherit; font-size: 18px; line-height: 1; cursor: grab; touch-action: none;
+}
+.asa:active { cursor: grabbing; }
+.asa:focus-visible, .barra-diseno .boton:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+.grilla-editando .react-resizable-handle {
+  position: absolute; right: 0; bottom: 0; z-index: 4; width: 24px; height: 24px; cursor: se-resize; touch-action: none;
+  background: linear-gradient(135deg, transparent 50%, var(--indigo) 50%); border-bottom-right-radius: var(--radio);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .grilla-editando .react-grid-item:not(.react-draggable-dragging):not(.resizing) { transition: transform 150ms var(--ease-out), width 150ms var(--ease-out), height 150ms var(--ease-out); }
+}

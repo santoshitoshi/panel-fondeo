@@ -7,6 +7,7 @@ import { Renovacion } from '../../../../ui/componentes/Renovacion.tsx';
 import { Alertas } from '../../../../ui/componentes/Alertas.tsx';
 import { Conciliacion } from '../../../../ui/componentes/Conciliacion.tsx';
 import { Ventas } from '../../../../ui/componentes/Ventas.tsx';
+import { DisenioDetalle } from '../../../../ui/componentes/DisenioDetalle.tsx';
 import { KpisVentas } from '../../../../ui/componentes/KpisVentas.tsx';
 import { MediosYProducto } from '../../../../ui/componentes/MediosYProducto.tsx';
 import { SelectorPeriodo } from '../../../../ui/componentes/SelectorPeriodo.tsx';
@@ -43,24 +44,35 @@ export default async function Detalle({ params, searchParams }: Props) {
         </div>
       </header>
 
-      <KpisVentas c={c} />
-
-      <div className="dos-columnas dos-columnas-ancha">
-        <Alertas alertas={c.alertas} />
-        <Renovacion renovacion={c.renovacion} />
-      </div>
-      <SelectorPeriodo clave="periodo" periodos={periodos} tipos={tipos} etiqueta="Período del gráfico" />
-      <Ventas vista={vistaDelPeriodo(c, periodos.periodo)} periodos={periodos} tipos={tipos} />
-      <MediosYProducto medios={vistaDelPeriodo(c, periodos.medios)} producto={vistaDelPeriodo(c, periodos.producto)} periodos={periodos} tipos={tipos} />
-      <Prestamo c={c} />
-
-      <section className="seccion">
-        <h2>Pagos <small>{c.pagos.length}</small></h2>
-        {c.pagos.length === 0 ? <p className="vacio">Todavía no hay pagos.</p> : <ListaPagos pagos={c.pagos} />}
-      </section>
-
-      <Estimaciones proyeccion={c.proyeccion} />
-      <Conciliacion conciliacion={c.conciliacion} />
+      <DisenioDetalle
+        tarjetas={[
+          { id: 'kpis', titulo: 'Indicadores', contenido: <KpisVentas c={c} /> },
+          { id: 'alertas', titulo: 'Alertas', contenido: <Alertas alertas={c.alertas} /> },
+          { id: 'renovacion', titulo: 'Renovación', contenido: <Renovacion renovacion={c.renovacion} /> },
+          {
+            id: 'ventas', titulo: 'Ventas diarias',
+            contenido: (
+              <>
+                <SelectorPeriodo clave="periodo" periodos={periodos} tipos={tipos} etiqueta="Período del gráfico" />
+                <Ventas vista={vistaDelPeriodo(c, periodos.periodo)} periodos={periodos} tipos={tipos} />
+              </>
+            ),
+          },
+          { id: 'medios', titulo: 'Medios de pago y producto', contenido: <MediosYProducto medios={vistaDelPeriodo(c, periodos.medios)} producto={vistaDelPeriodo(c, periodos.producto)} periodos={periodos} tipos={tipos} /> },
+          { id: 'prestamo', titulo: 'Préstamo', contenido: <Prestamo c={c} /> },
+          {
+            id: 'pagos', titulo: 'Pagos',
+            contenido: (
+              <section className="seccion">
+                <h2>Pagos <small>{c.pagos.length}</small></h2>
+                {c.pagos.length === 0 ? <p className="vacio">Todavía no hay pagos.</p> : <ListaPagos pagos={c.pagos} />}
+              </section>
+            ),
+          },
+          { id: 'estimaciones', titulo: 'Estimaciones', contenido: <Estimaciones proyeccion={c.proyeccion} /> },
+          { id: 'conciliacion', titulo: 'Conciliación', contenido: <Conciliacion conciliacion={c.conciliacion} /> },
+        ]}
+      />
     </main>
   );
 }

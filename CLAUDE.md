@@ -10,7 +10,7 @@ Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D56): `docs/DECIS
 - `src/providers/index.ts` — único lugar que elige mock o real (variable `PROVIDERS`).
 - `src/core/` — lógica de negocio pura, sin I/O: métricas, alertas, conciliación, préstamo, renovación, proyección, rubros y sectores (`sectores.ts`), período, gráfico, menú, formato es-PR, informe y sesión de demo (`sesion.ts`).
 - `src/ui/datos/cargarCartera.ts` — único lugar de la UI que llama a `crearProviders()`. Corre en el servidor (D24). `carteraDeLaPeticion.ts` la cachea por petición.
-- `src/ui/componentes/` — componentes React. Solo `ListaPagos`, `TotalesInicio`, `MenuPerfil`, `FormularioLogin`, `SelectorPeriodo` y el gráfico necesitan cliente; reciben datos planos.
+- `src/ui/componentes/` — componentes React. Solo `ListaPagos`, `TotalesInicio`, `MenuPerfil`, `FormularioLogin`, `SelectorPeriodo`, `DisenioDetalle` (editor de diseño del detalle, D59; lógica pura en `core/disenio.ts`) y el gráfico necesitan cliente; reciben datos planos.
 - `src/ui/pdf/informePdf.ts` — PDF del informe con `pdfkit`, armado en el servidor (D41). `next.config.mjs` lo marca como paquete externo.
 - `src/app/` — Next.js 16 App Router. Páginas como componentes de servidor; formato solo vía `core/formato.ts`.
   - Rutas: `/login`, y en el grupo `(panel)`: `/` (Inicio con totales y sectores), `/sector/[sector]`, `/comercio/[id]`; `/rubro/[rubro]` redirige a su sector; `/informe/[id]/pdf` descarga el PDF.
@@ -32,5 +32,5 @@ En Windows/PowerShell usar `npm.cmd` (PowerShell puede bloquear `npm.ps1`); en b
 - Tests: `npm.cmd test` (Node >= 22.6; `node --test` con strip-types, sin dependencias de test)
 - Tipos: `npm.cmd run typecheck`
 - App: `npm.cmd run dev` (desarrollo), `npm.cmd run build` y `npm.cmd start`. Next.js + React (D24, D26).
-- Dependencias: `next`, `react`, `react-dom`, `pdfkit` (D41); dev: `typescript`, `@types/*` (D16).
+- Dependencias: `next`, `react`, `react-dom`, `pdfkit` (D41), `react-grid-layout` (D59); dev: `typescript`, `@types/*` (D16).
 - Decisiones: `docs/DECISIONES.md`. Registrar ahí cada decisión nueva.
