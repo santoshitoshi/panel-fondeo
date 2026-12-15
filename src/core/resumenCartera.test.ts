@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cargarCartera } from '../ui/datos/cargarCartera.ts';
-import { ETIQUETA_DEMO, redactarResumenCarteraDemo, tonoDeCobranza } from './resumenCartera.ts';
+import { accionesDeHoy, ETIQUETA_DEMO, redactarResumenCarteraDemo, tonoDeCobranza } from './resumenCartera.ts';
 
 test('resumen de la cartera: está rotulado como análisis de demostración', async () => {
   const r = redactarResumenCarteraDemo(await cargarCartera());
@@ -106,4 +106,10 @@ test('resumen de la cartera: cada punto trae un valor clave que coincide con los
   assert.equal(cobranza.clave.tono, esperado);
   const saldo = r.puntos.find((p) => p.tema === 'saldo');
   if (saldo !== undefined) assert.match(saldo.clave.valor, /^[+-]?\d+%$/);
+});
+
+test('accionesDeHoy es la lista de "Acciones de hoy" del resumen: los agentes la reutilizan, no la recalculan', async () => {
+  const informe = await cargarCartera();
+  assert.deepEqual(accionesDeHoy(informe), redactarResumenCarteraDemo(informe).acciones);
+  assert.ok(accionesDeHoy(informe).length > 0);
 });

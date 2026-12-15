@@ -116,7 +116,8 @@ function textoAccionRiesgo(tipos: ReadonlySet<Alerta['tipo']>, cuotasAtrasadas: 
   }
 }
 
-function acciones(informe: InformeCartera): AccionHoy[] {
+/** "Acciones de hoy" (D68). La usan el Resumen de la cartera y el agente "Resumen diario del analista": una sola definición. */
+export function accionesDeHoy(informe: InformeCartera): AccionHoy[] {
   // La cartera ya viene con el peor primero (D12).
   const riesgo: AccionHoy[] = informe.cartera.filter((f) => f.estado === 'riesgo').slice(0, MAX_ACCIONES_RIESGO).map((f) => ({
     clienteId: f.clienteId, nombre: f.nombre, tipo: 'riesgo',
@@ -199,7 +200,7 @@ export function redactarResumenCarteraDemo(informe: InformeCartera): ResumenCart
     cobranza: { cobrado: mensual.cobradoMes, esperado: mensual.esperadoMes, porcentaje: mensual.porcentajeEsperado, porcentajeAnterior: mensual.porcentajeEsperadoAnterior },
     sectores, mejoro, empeoro,
     riesgos: riesgos(informe),
-    acciones: acciones(informe),
+    acciones: accionesDeHoy(informe),
     proyecciones: HORIZONTES_CARTERA.flatMap((dias) => proyectarCobranza(clientes, informe.cobranza.semanas, informe.fechaCorte, dias) ?? []),
     origen: { tipo: 'demo', etiqueta: ETIQUETA_DEMO },
   };
