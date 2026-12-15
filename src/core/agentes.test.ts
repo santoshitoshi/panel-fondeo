@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AGENTES, CATALOGO, CONFIGS_PREDETERMINADAS, esAgente, leerConfigs, proximaEjecucion, proximaEjecucionMensual } from './agentes.ts';
+import { AGENTES, CATALOGO, CONFIGS_PREDETERMINADAS, DIAS_AVISO_ANALISTA_PREDETERMINADO, DIAS_FIRME_PREDETERMINADO, esAgente, leerConfigs, proximaEjecucion, proximaEjecucionMensual } from './agentes.ts';
 
 test('catálogo: los cuatro agentes, cada uno con su destino y si pasa por la bandeja de aprobación', () => {
   assert.deepEqual([...AGENTES], ['informe_cliente', 'informe_prestamista', 'cobranza', 'resumen_diario']);
@@ -15,10 +15,12 @@ test('esAgente: solo los cuatro ids', () => {
   assert.ok(!esAgente('otro') && !esAgente(null) && !esAgente(3));
 });
 
-test('configuración por defecto: todo apagado; cobranza avisa 2 días antes y escala a 1, 8 y 15 días de atraso', () => {
+test('configuración por defecto: todo apagado; cobranza avisa 2 días antes y escala a 1, 8 y 10 días de atraso', () => {
+  assert.equal(DIAS_AVISO_ANALISTA_PREDETERMINADO, 10);
+  assert.equal(DIAS_FIRME_PREDETERMINADO, 8);
   assert.deepEqual(CONFIGS_PREDETERMINADAS, {
     prestamista: { activo: false, dia: 1 },
-    cobranza: { activo: false, diasAntes: 2, diasAmable: 1, diasFirme: 8, diasAnalista: 15 },
+    cobranza: { activo: false, diasAntes: 2, diasAmable: 1, diasFirme: 8, diasAnalista: 10 },
     resumenDiario: { activo: false, hora: 7 },
   });
 });
@@ -40,7 +42,7 @@ test('leerConfigs: acepta lo válido y corrige campo por campo', () => {
 
 test('leerConfigs: los escalones de cobranza tienen que ir en orden creciente; si no, vuelven a los de fábrica', () => {
   const desordenado = leerConfigs({ cobranza: { activo: true, diasAntes: 2, diasAmable: 9, diasFirme: 5, diasAnalista: 15 } });
-  assert.deepEqual(desordenado.cobranza, { activo: true, diasAntes: 2, diasAmable: 1, diasFirme: 8, diasAnalista: 15 });
+  assert.deepEqual(desordenado.cobranza, { activo: true, diasAntes: 2, diasAmable: 1, diasFirme: 8, diasAnalista: 10 });
   const decimal = leerConfigs({ cobranza: { activo: false, diasAntes: 1.5, diasAmable: 1, diasFirme: 8, diasAnalista: 15 } });
   assert.equal(decimal.cobranza.diasAntes, 2);
 });

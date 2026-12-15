@@ -64,9 +64,18 @@ export type ConfigCobranza = {
 export type ConfigResumenDiario = { activo: boolean; hora: number };
 export type ConfigsAgentes = { prestamista: ConfigPrestamista; cobranza: ConfigCobranza; resumenDiario: ConfigResumenDiario };
 
+/** Escalones de fábrica de la cobranza, en días. El aviso al analista arranca a los 10 días de atraso (D87). */
+export const DIAS_ANTES_PREDETERMINADO = 2;
+export const DIAS_AMABLE_PREDETERMINADO = 1;
+export const DIAS_FIRME_PREDETERMINADO = 8;
+export const DIAS_AVISO_ANALISTA_PREDETERMINADO = 10;
+
 export const CONFIGS_PREDETERMINADAS: ConfigsAgentes = {
   prestamista: { activo: false, dia: DIA_MINIMO },
-  cobranza: { activo: false, diasAntes: 2, diasAmable: 1, diasFirme: 8, diasAnalista: 15 },
+  cobranza: {
+    activo: false, diasAntes: DIAS_ANTES_PREDETERMINADO, diasAmable: DIAS_AMABLE_PREDETERMINADO,
+    diasFirme: DIAS_FIRME_PREDETERMINADO, diasAnalista: DIAS_AVISO_ANALISTA_PREDETERMINADO,
+  },
   resumenDiario: { activo: false, hora: 7 },
 };
 

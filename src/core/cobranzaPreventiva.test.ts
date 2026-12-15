@@ -2,17 +2,18 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cargarCartera } from '../ui/datos/cargarCartera.ts';
 import { CONFIGS_PREDETERMINADAS } from './agentes.ts';
+import { DIAS_AVISO_ANALISTA_PREDETERMINADO } from './agentes.ts';
 import { casosDeCobranza, textoTareaAnalista, type CasoCobranza } from './cobranzaPreventiva.ts';
 
 const config = { ...CONFIGS_PREDETERMINADAS.cobranza, activo: true };
 const por = (casos: readonly CasoCobranza[], paso: CasoCobranza['paso']) => casos.filter((c) => c.paso === paso).map((c) => c.clienteId).sort();
 
-test('mock al corte 2026-12-13, valores calculados a mano: lavadero-3 amable (6 días), autos, ferretería y lavadero-4 firmes (13 días), lavadero recordatorio', async () => {
+test('mock al corte 2026-12-13, valores calculados a mano: lavadero-3 amable (6 días), autos, ferretería y lavadero-4 al analista (13 días, desde los 10), lavadero recordatorio', async () => {
   const casos = casosDeCobranza(await cargarCartera(), config);
   assert.deepEqual(por(casos, 'recordatorio'), ['c-lavadero']);
   assert.deepEqual(por(casos, 'amable'), ['c-lavadero-3']);
-  assert.deepEqual(por(casos, 'firme'), ['c-autos', 'c-ferreteria', 'c-lavadero-4']);
-  assert.deepEqual(por(casos, 'aviso_analista'), []);
+  assert.deepEqual(por(casos, 'firme'), []);
+  assert.deepEqual(por(casos, 'aviso_analista'), ['c-autos', 'c-ferreteria', 'c-lavadero-4']);
   const l3 = casos.find((c) => c.clienteId === 'c-lavadero-3')!;
   assert.equal(l3.diasAtraso, 6);
   assert.equal(l3.cuota.fecha, '2026-12-07');
@@ -36,13 +37,15 @@ test('el monto atrasado es el mismo que muestra la alerta de pagos atrasados (no
 
 test('bordes de los escalones: el umbral es inclusivo (6 días es amable desde 6, y no hay aviso con 7)', async () => {
   const informe = await cargarCartera();
-  const paso = (cfg: Partial<typeof config>, id: string) => casosDeCobranza(informe, { ...config, ...cfg }).find((c) => c.clienteId === id)?.paso ?? null;
+  const paso = (cfg: Partial<typeof config>, id: string) => casosDeCobranza(informe, { ...config, diasAnalista: 15, ...cfg }).find((c) => c.clienteId === id)?.paso ?? null;
   assert.equal(paso({ diasAmable: 6, diasFirme: 8 }, 'c-lavadero-3'), 'amable');
   assert.equal(paso({ diasAmable: 7, diasFirme: 8 }, 'c-lavadero-3'), null);
   assert.equal(paso({ diasFirme: 13 }, 'c-lavadero-4'), 'firme');
   assert.equal(paso({ diasFirme: 14 }, 'c-lavadero-4'), 'amable');
   assert.equal(paso({ diasAnalista: 13 }, 'c-lavadero-4'), 'aviso_analista');
   assert.equal(paso({ diasAnalista: 14 }, 'c-lavadero-4'), 'firme');
+  assert.equal(paso({ diasAnalista: 10 }, 'c-lavadero-4'), 'aviso_analista');
+  assert.equal(paso({ diasAnalista: 13, diasFirme: 12 }, 'c-lavadero-4'), 'aviso_analista');
 });
 
 test('el recordatorio solo sale cuando faltan exactamente `diasAntes` días: otro día no hay aviso repetido', async () => {
@@ -69,10 +72,21 @@ test('orden: lo más grave primero, y a igual paso, más días de atraso primero
 });
 
 test('el aviso al analista es una tarea interna con lo que ya se hizo; no es un mensaje al cliente', async () => {
-  const casos = casosDeCobranza(await cargarCartera(), { ...config, diasAnalista: 10 });
+  const casos = casosDeCobranza(await cargarCartera(), config);
   const caso = casos.find((c) => c.clienteId === 'c-lavadero-4')!;
   assert.equal(caso.paso, 'aviso_analista');
   assert.ok(textoTareaAnalista(caso).includes(caso.nombre));
   assert.match(textoTareaAnalista(caso), /13 días/);
   assert.match(textoTareaAnalista(caso), /contacto directo/);
+});
+
+test('la escalera completa se ve según la fecha de los datos (D83): firme a los 8 días, aviso al analista desde los 10', async () => {
+  const al = async (fecha: string) => casosDeCobranza(await cargarCartera(fecha), config);
+  const dia8 = await al('2026-12-08');
+  assert.deepEqual(por(dia8, 'amable'), ['c-lavadero-3']); // venció el 12-07: 1 día
+  assert.deepEqual(por(dia8, 'firme'), ['c-autos', 'c-ferreteria', 'c-lavadero-4']); // vencieron el 11-30: 8 días
+  const dia10 = await al('2026-12-10');
+  assert.deepEqual(por(dia10, 'firme'), []);
+  assert.deepEqual(por(dia10, 'aviso_analista'), ['c-autos', 'c-ferreteria', 'c-lavadero-4']); // 10 días: el borde es inclusivo
+  assert.equal(DIAS_AVISO_ANALISTA_PREDETERMINADO, config.diasAnalista);
 });

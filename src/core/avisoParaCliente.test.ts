@@ -10,7 +10,8 @@ import { informeParaClienteDe, mesParaEnviar } from './informeParaCliente.ts';
 const PALABRAS_INTERNAS = /alerta|conciliaci|cobertura|renovaci|riesgo|atenci[óo]n|nota interna|estado|score|candidato/i;
 /** Un aviso firme es respetuoso: nada de amenazas ni presión. */
 const PALABRAS_DE_PRESION = /embarg|legal|demanda|judicial|multa|penaliz|cr[ée]dito|bur[óo]|consecuencia|amenaz|urgente|[úu]ltimo aviso|inmediat|obligad|exigimos|sanci/i;
-const config = { ...CONFIGS_PREDETERMINADAS.cobranza, activo: true, diasAntes: 2 };
+// Aviso al analista desde los 15 días: así los tres pasos que le llegan al cliente (recordatorio, amable y firme) aparecen a la vez.
+const config = { ...CONFIGS_PREDETERMINADAS.cobranza, activo: true, diasAntes: 2, diasAnalista: 15 };
 
 async function avisos() {
   const informe = await cargarCartera();
