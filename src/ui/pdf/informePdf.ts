@@ -14,19 +14,19 @@ import { posicionEnRango } from '../../core/proyeccion.ts';
 import { hayDiferencia, semanaMarcada } from '../../core/conciliacion.ts';
 import { etiquetaSector, sectorDeRubro } from '../../core/sectores.ts';
 
-type Doc = InstanceType<typeof PDFDocument>;
+export type Doc = InstanceType<typeof PDFDocument>;
 
 const VENTANA_PROMEDIO = 7;
 
-const MARGEN = 40;
-const ANCHO = 595.28 - 2 * MARGEN;
-const BASE = 841.89 - MARGEN;
+export const MARGEN = 40;
+export const ANCHO = 595.28 - 2 * MARGEN;
+export const BASE = 841.89 - MARGEN;
 // La misma paleta que la pantalla (D46): índigo para caja y tarjeta, cian para web y online, fucsia para efectivo.
-const COLOR = {
+export const COLOR = {
   texto: '#1c1c1a', suave: '#6b6b66', borde: '#e3e3de', caja: '#4338ca', web: '#0891b2', promedio: '#1e1b4b',
   medio: { efectivo: '#c026d3', tarjeta: '#4338ca', online: '#0891b2' },
 };
-const COLOR_ESTADO: Record<Estado, { fuerte: string; suave: string }> = {
+export const COLOR_ESTADO: Record<Estado, { fuerte: string; suave: string }> = {
   ok: { fuerte: '#1f7a4d', suave: '#e6f3ec' },
   atencion: { fuerte: '#9a6700', suave: '#fbf0d9' },
   riesgo: { fuerte: '#b42318', suave: '#fbe6e4' },
@@ -35,25 +35,25 @@ const COLOR_ESTADO: Record<Estado, { fuerte: string; suave: string }> = {
 export const nombreArchivoInforme = (clienteId: string, corte: string): string => `informe-${clienteId.replace(/[^A-Za-z0-9_-]/g, '_')}-${corte}.pdf`;
 
 /** Baja a una página nueva si lo que viene no entra. */
-function asegurar(doc: Doc, alto: number): void {
+export function asegurar(doc: Doc, alto: number): void {
   if (doc.y + alto > BASE) doc.addPage();
 }
 
-function titulo(doc: Doc, texto: string, aparte?: string): void {
+export function titulo(doc: Doc, texto: string, aparte?: string): void {
   asegurar(doc, 60);
   doc.moveDown(0.8).font('Helvetica-Bold').fontSize(12).fillColor(COLOR.texto).text(texto, MARGEN, doc.y, { continued: aparte !== undefined });
   if (aparte !== undefined) doc.font('Helvetica').fontSize(9).fillColor(COLOR.suave).text(`  ${aparte}`);
   doc.moveDown(0.3);
 }
 
-function parrafo(doc: Doc, texto: string, opciones: { suave?: boolean; negrita?: boolean; color?: string } = {}): void {
+export function parrafo(doc: Doc, texto: string, opciones: { suave?: boolean; negrita?: boolean; color?: string } = {}): void {
   asegurar(doc, 30);
   doc.font(opciones.negrita ? 'Helvetica-Bold' : 'Helvetica').fontSize(opciones.suave ? 8 : 10)
     .fillColor(opciones.color ?? (opciones.suave ? COLOR.suave : COLOR.texto)).text(texto, MARGEN, doc.y, { width: ANCHO });
 }
 
 /** Pares etiqueta / valor en columnas, con una nota opcional bajo el valor. */
-function grilla(doc: Doc, items: { etiqueta: string; valor: string; nota?: string; color?: string | undefined }[], columnas = 3): void {
+export function grilla(doc: Doc, items: { etiqueta: string; valor: string; nota?: string; color?: string | undefined }[], columnas = 3): void {
   const ancho = ANCHO / columnas;
   for (let i = 0; i < items.length; i += columnas) {
     asegurar(doc, 40);

@@ -4,7 +4,9 @@
 
 import type { RangoFechas } from '../../domain/types.ts';
 import { sumarDias } from '../../domain/fechas.ts';
-import { informeCartera, type InformeCartera } from '../../core/informe.ts';
+import type { Mes } from '../../core/analisis.ts';
+import type { AnalisisMensual } from '../../core/analisisDemo.ts';
+import { informeCartera, type InformeCartera, type InformeCliente } from '../../core/informe.ts';
 import type { DatosCliente } from '../../core/datos.ts';
 import { crearProviders } from '../../providers/index.ts';
 
@@ -28,4 +30,9 @@ export async function cargarCartera(): Promise<InformeCartera> {
     }),
   );
   return informeCartera(datos, hasta);
+}
+
+/** Análisis mensual de un comercio. Es el único paso que pasa por el `AnalisisProvider` (demo hoy, Claude en la fase 2); corre en el servidor. */
+export async function analizarMes(informe: InformeCliente, mes: Mes): Promise<AnalisisMensual> {
+  return crearProviders().analisis.analizarMes(informe, mes);
 }
