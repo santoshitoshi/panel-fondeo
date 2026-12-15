@@ -1,9 +1,9 @@
 import Link from 'next/link';
-import { carteraDeLaPeticion } from '../ui/datos/carteraDeLaPeticion.ts';
-import { IconoRubro } from '../ui/componentes/IconoRubro.tsx';
-import { IconoEstado } from '../ui/componentes/EstadoEtiqueta.tsx';
-import { etiquetaEstado, etiquetaRubro, formatearFechaLarga } from '../core/formato.ts';
-import { resumirRubros, totalesCartera } from '../core/rubros.ts';
+import { carteraDeLaPeticion } from '../../ui/datos/carteraDeLaPeticion.ts';
+import { IconoRubro } from '../../ui/componentes/IconoRubro.tsx';
+import { IconoEstado } from '../../ui/componentes/EstadoEtiqueta.tsx';
+import { etiquetaEstado, etiquetaRubro, formatearFechaLarga } from '../../core/formato.ts';
+import { resumirRubros, totalesCartera } from '../../core/rubros.ts';
 
 export const dynamic = 'force-dynamic';
 

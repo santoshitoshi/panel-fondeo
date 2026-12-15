@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { carteraDeLaPeticion } from '../../../ui/datos/carteraDeLaPeticion.ts';
+import { carteraDeLaPeticion } from '../../../../ui/datos/carteraDeLaPeticion.ts';
 import {
   etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, formatearCentavos, formatearCobertura, formatearFechaLarga, formatearVariacion,
-} from '../../../core/formato.ts';
-import { comerciosDeRubro, esRubro, etiquetaOrden, ordenDesdeTexto, siguienteOrden } from '../../../core/rubros.ts';
+} from '../../../../core/formato.ts';
+import { comerciosDeRubro, esRubro, etiquetaOrden, ordenDesdeTexto, siguienteOrden } from '../../../../core/rubros.ts';
 
 export const dynamic = 'force-dynamic';
 

@@ -1,19 +1,19 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { carteraDeLaPeticion } from '../../../ui/datos/carteraDeLaPeticion.ts';
-import { ListaPagos } from '../../../ui/componentes/ListaPagos.tsx';
-import { Estimaciones } from '../../../ui/componentes/Estimaciones.tsx';
-import { Renovacion } from '../../../ui/componentes/Renovacion.tsx';
-import { Alertas } from '../../../ui/componentes/Alertas.tsx';
-import { Conciliacion } from '../../../ui/componentes/Conciliacion.tsx';
-import { Ventas } from '../../../ui/componentes/Ventas.tsx';
-import { KpisVentas } from '../../../ui/componentes/KpisVentas.tsx';
-import { MediosYProducto } from '../../../ui/componentes/MediosYProducto.tsx';
-import { SelectorPeriodo } from '../../../ui/componentes/SelectorPeriodo.tsx';
-import { periodosDesdeConsulta, vistaDelPeriodo } from '../../../core/periodo.ts';
-import { Prestamo } from '../../../ui/componentes/Prestamo.tsx';
-import { EstadoEtiqueta } from '../../../ui/componentes/EstadoEtiqueta.tsx';
-import { etiquetaRubro, formatearFechaLarga, fraseEstado } from '../../../core/formato.ts';
+import { carteraDeLaPeticion } from '../../../../ui/datos/carteraDeLaPeticion.ts';
+import { ListaPagos } from '../../../../ui/componentes/ListaPagos.tsx';
+import { Estimaciones } from '../../../../ui/componentes/Estimaciones.tsx';
+import { Renovacion } from '../../../../ui/componentes/Renovacion.tsx';
+import { Alertas } from '../../../../ui/componentes/Alertas.tsx';
+import { Conciliacion } from '../../../../ui/componentes/Conciliacion.tsx';
+import { Ventas } from '../../../../ui/componentes/Ventas.tsx';
+import { KpisVentas } from '../../../../ui/componentes/KpisVentas.tsx';
+import { MediosYProducto } from '../../../../ui/componentes/MediosYProducto.tsx';
+import { SelectorPeriodo } from '../../../../ui/componentes/SelectorPeriodo.tsx';
+import { periodosDesdeConsulta, vistaDelPeriodo } from '../../../../core/periodo.ts';
+import { Prestamo } from '../../../../ui/componentes/Prestamo.tsx';
+import { EstadoEtiqueta } from '../../../../ui/componentes/EstadoEtiqueta.tsx';
+import { etiquetaRubro, formatearFechaLarga, fraseEstado } from '../../../../core/formato.ts';
 
 export const dynamic = 'force-dynamic';
 
