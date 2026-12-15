@@ -7,6 +7,7 @@ import type { ResumenPrestamo } from '../../core/prestamo.ts';
 import { analizarMesDelComercio } from '../analisis/acciones.ts';
 import { AnalisisMensualVista } from './AnalisisMensualVista.tsx';
 import { IconoDescarga, IconoDestello } from './Cabecera.tsx';
+import { sonar } from '../sonido/sonar.ts';
 import { PanelLateral } from './PanelLateral.tsx';
 import { ProyeccionVista } from './ProyeccionVista.tsx';
 
@@ -50,7 +51,10 @@ export function InformeIA({ clienteId, nombre, fechaCorte, meses, proyeccion, es
     analizarMesDelComercio(clienteId, m)
       .then((r): Carga => (r.ok ? { estado: 'listo', analisis: r.analisis } : { estado: 'error', mensaje: r.error }))
       .catch((): Carga => fallo)
-      .then((carga) => setCargas((previas) => ({ ...previas, [m]: carga })));
+      .then((carga) => {
+        if (carga.estado === 'listo') sonar('informe-listo');
+        setCargas((previas) => ({ ...previas, [m]: carga }));
+      });
   }, [clienteId]);
 
   useEffect(() => {
@@ -124,7 +128,7 @@ export function InformeIA({ clienteId, nombre, fechaCorte, meses, proyeccion, es
           )}
 
           <footer className="panel-ia-pie">
-            <a className="boton boton-primario" download href={`/informe/${encodeURIComponent(clienteId)}/analisis/pdf?mes=${encodeURIComponent(mes)}&dias=${dias}`}>
+            <a className="boton boton-primario" download onClick={() => sonar('pdf-descargado')} href={`/informe/${encodeURIComponent(clienteId)}/analisis/pdf?mes=${encodeURIComponent(mes)}&dias=${dias}`}>
               <IconoDescarga />Descargar análisis (PDF)
             </a>
             <small>Incluye el mes y el horizonte elegidos.</small>

@@ -2,9 +2,10 @@
 
 // Menú del usuario en la barra lateral (D56). Siempre montado: así el formulario de "Cerrar sesión" se envía aunque el menú se cierre al elegirlo.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { ETIQUETA_ROL, puede, type Rol } from '../../core/permisos.ts';
+import { ETIQUETA_ROL, type Rol } from '../../core/permisos.ts';
 import { indiceDeMenu, type TeclaDeMenu } from '../../core/menu.ts';
 import { salir } from '../sesion/acciones.ts';
+import { PanelPreferencias } from './PanelPreferencias.tsx';
 
 const trazo = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 const TECLAS: readonly string[] = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
@@ -15,6 +16,7 @@ export function MenuPerfil({ usuario, rol }: { usuario: string; rol: Rol }) {
   const raiz = useRef<HTMLDivElement>(null);
   const disparador = useRef<HTMLButtonElement>(null);
   const idMenu = useId();
+  const dialogoPreferencias = useRef<HTMLDialogElement>(null);
 
   const items = (): HTMLElement[] => Array.from(raiz.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
 
@@ -60,12 +62,10 @@ export function MenuPerfil({ usuario, rol }: { usuario: string; rol: Rol }) {
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" {...trazo}><circle cx="12" cy="8" r="3.5" /><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" /></svg>
           <span className="menu-texto">Mi perfil</span><span className="menu-pronto">Pronto</span>
         </button>
-        {puede(rol, 'configuracion') && (
-          <button type="button" role="menuitem" aria-disabled="true" className="menu-item" onClick={(e) => e.preventDefault()}>
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" {...trazo}><circle cx="12" cy="12" r="3" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></svg>
-            <span className="menu-texto">Configuración</span><span className="menu-pronto">Pronto</span>
-          </button>
-        )}
+        <button type="button" role="menuitem" className="menu-item" onClick={() => { setAbierto(false); dialogoPreferencias.current?.showModal(); }} aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" {...trazo}><circle cx="12" cy="12" r="3" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></svg>
+          <span className="menu-texto">Preferencias</span>
+        </button>
         <hr className="menu-separador" />
         <form action={salir}>
           <button type="submit" role="menuitem" className="menu-item menu-salir" onClick={() => setAbierto(false)}>
@@ -74,6 +74,7 @@ export function MenuPerfil({ usuario, rol }: { usuario: string; rol: Rol }) {
           </button>
         </form>
       </div>
+      <PanelPreferencias dialogoRef={dialogoPreferencias} />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import type { ResumenCartera, TemaResumen } from '../../core/resumenCartera.ts';
 import { resumirLaCartera } from '../analisis/acciones.ts';
 import { IconoDescarga, IconoDestello } from './Cabecera.tsx';
 import { IconoInfo } from './IconosEnvio.tsx';
+import { sonar } from '../sonido/sonar.ts';
 import { PanelLateral } from './PanelLateral.tsx';
 import { CifraTarjeta, ICONO_ACCIONES, ICONO_PROYECCION, ICONO_RIESGOS, PuntoClave, TarjetaPanel, TitularTarjeta } from './PiezasAnalisis.tsx';
 
@@ -100,7 +101,10 @@ export function ResumenCarteraPanel({ corte }: { corte: string }) {
     resumirLaCartera()
       .then((r): Carga => (r.ok ? { estado: 'listo', resumen: r.resumen } : { estado: 'error', mensaje: r.error }))
       .catch((): Carga => ({ estado: 'error', mensaje: 'No pudimos armar el resumen. Intenta de nuevo.' }))
-      .then(setCarga);
+      .then((c) => {
+        if (c.estado === 'listo') sonar('informe-listo');
+        setCarga(c);
+      });
   }, []);
 
   const abrir = () => {
@@ -144,7 +148,7 @@ export function ResumenCarteraPanel({ corte }: { corte: string }) {
         </div>
 
         <footer className="panel-ia-pie">
-          <a className="boton boton-primario" download href="/informe/cartera/resumen/pdf"><IconoDescarga />Descargar resumen (PDF)</a>
+          <a className="boton boton-primario" download onClick={() => sonar('pdf-descargado')} href="/informe/cartera/resumen/pdf"><IconoDescarga />Descargar resumen (PDF)</a>
           <small>Incluye las dos pestañas.</small>
         </footer>
       </PanelLateral>

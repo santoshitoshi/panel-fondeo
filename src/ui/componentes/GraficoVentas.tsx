@@ -8,18 +8,21 @@ import type { PuntoDiario } from '../../core/metricas.ts';
 import { formatearCentavos, formatearFechaLarga } from '../../core/formato.ts';
 import { maximoDelEje, picoDeVentas, rutaArea, rutaLinea, type Punto } from '../../core/grafico.ts';
 import type { TipoVentas } from '../../core/periodo.ts';
+import { useEscala } from '../preferencias/almacen.ts';
 
 const ANCHO_INICIAL = 720;
 const ANCHO_MINIMO = 200;
 const ALTO_MINIMO = 200;
 const ALTO_MAXIMO = 340;
-const MARGEN = { izq: 80, der: 10, arriba: 12, abajo: 28 };
+const MARGEN_BASE = { izq: 80, der: 10, arriba: 12, abajo: 28 };
 
 type Props = { serie: PuntoDiario[]; promedio: (number | null)[]; totales: { caja: number; web: number }; ventana: number; tipo: TipoVentas };
 
 const DESCRIPCION: Record<TipoVentas, string> = { barras: 'en barras apiladas', lineas: 'en líneas', area: 'en áreas apiladas' };
 
 export function GraficoVentas({ serie, promedio, totales, ventana, tipo }: Props) {
+  const esc = useEscala(); // con letra más grande, márgenes y alto crecen igual (el lienzo se dibuja en píxeles reales)
+  const MARGEN = { izq: MARGEN_BASE.izq * esc, der: MARGEN_BASE.der * esc, arriba: MARGEN_BASE.arriba * esc, abajo: MARGEN_BASE.abajo * esc };
   const [activo, setActivo] = useState<number | null>(null);
   // El lienzo se dibuja en píxeles reales del ancho de su tarjeta: el texto no se achica y la altura no baja del mínimo legible.
   const [ancho, setAncho] = useState(ANCHO_INICIAL);
@@ -34,7 +37,7 @@ export function GraficoVentas({ serie, promedio, totales, ventana, tipo }: Props
     return () => observador.disconnect();
   }, []);
   const ANCHO = ancho;
-  const ALTO = Math.round(Math.min(ALTO_MAXIMO, Math.max(ALTO_MINIMO, ancho * 0.3)));
+  const ALTO = Math.round(Math.min(ALTO_MAXIMO * esc, Math.max(ALTO_MINIMO * esc, ancho * 0.3)));
   const UTIL = { ancho: ANCHO - MARGEN.izq - MARGEN.der, alto: ALTO - MARGEN.arriba - MARGEN.abajo };
   const tope = maximoDelEje(picoDeVentas(serie, promedio, tipo !== 'lineas'));
   const paso = UTIL.ancho / serie.length;
@@ -71,7 +74,7 @@ export function GraficoVentas({ serie, promedio, totales, ventana, tipo }: Props
           {[0, tope / 2, tope].map((m) => (
             <g key={m}>
               <line x1={MARGEN.izq} x2={ANCHO - MARGEN.der} y1={y(m)} y2={y(m)} className={m === 0 ? 'grafico-base' : 'grafico-eje'} />
-              <text x={MARGEN.izq - 6} y={y(m) + 4.5} textAnchor="end" className="grafico-texto">{formatearCentavos(Math.round(m))}</text>
+              <text x={MARGEN.izq - 6 * esc} y={y(m) + 4.5 * esc} textAnchor="end" className="grafico-texto">{formatearCentavos(Math.round(m))}</text>
             </g>
           ))}
           {activo !== null && <rect x={MARGEN.izq + activo * paso} y={MARGEN.arriba} width={paso} height={UTIL.alto} className="grafico-banda" />}
@@ -109,7 +112,7 @@ export function GraficoVentas({ serie, promedio, totales, ventana, tipo }: Props
             </>
           )}
           {etiquetasX.map((i, k) => (
-            <text key={i} y={ALTO - 8} className="grafico-texto" textAnchor={k === 0 ? 'start' : k === 1 ? 'middle' : 'end'}
+            <text key={i} y={ALTO - 8 * esc} className="grafico-texto" textAnchor={k === 0 ? 'start' : k === 1 ? 'middle' : 'end'}
               x={MARGEN.izq + (k === 0 ? 0 : k === 1 ? (i + 0.5) * paso : serie.length * paso)}>
               {formatearFechaLarga(serie[i]!.fecha)}
             </text>

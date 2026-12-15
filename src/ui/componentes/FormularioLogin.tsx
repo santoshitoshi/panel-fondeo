@@ -1,6 +1,8 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
+import { CLAVE_INGRESO_PENDIENTE } from '../../core/sonido.ts';
+import { prepararAudio, sonar } from '../sonido/sonar.ts';
 import { ingresar, type EstadoLogin } from '../sesion/acciones.ts';
 
 const inicial: EstadoLogin = { error: null };
@@ -8,8 +10,20 @@ const inicial: EstadoLogin = { error: null };
 export function FormularioLogin() {
   const [estado, accion, pendiente] = useActionState(ingresar, inicial);
   const [visible, setVisible] = useState(false);
+
+  // Clave incorrecta, bloqueo: tono grave. Un ingreso correcto recarga la pantalla, así que suena en el panel (SonidoDeIngreso).
+  useEffect(() => {
+    if (estado.error === null) return;
+    try { window.sessionStorage.removeItem(CLAVE_INGRESO_PENDIENTE); } catch { /* sin almacenamiento */ }
+    sonar('error');
+  }, [estado]);
+
+  const alEnviar = () => {
+    prepararAudio(); // el gesto de enviar deja el audio listo para el sonido que llega después
+    try { window.sessionStorage.setItem(CLAVE_INGRESO_PENDIENTE, '1'); } catch { /* sin almacenamiento */ }
+  };
   return (
-    <form action={accion} className="login-form">
+    <form action={accion} onSubmit={alEnviar} className="login-form">
       {estado.error && <p className="login-error" role="alert">{estado.error}</p>}
       <label className="campo">
         <span>Usuario</span>

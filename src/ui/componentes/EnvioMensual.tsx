@@ -13,6 +13,7 @@ import { cambiarRequiereAprobacion, enviarInformeMensual } from '../envios/accio
 import { IconoAgentes, IconoCalendario, IconoDescarga } from './Cabecera.tsx';
 import { IconoBuzon, IconoCandado, IconoCanal, IconoInfo, IconoPower, IconoReloj } from './IconosEnvio.tsx';
 import { Interruptor } from './Interruptor.tsx';
+import { sonar } from '../sonido/sonar.ts';
 import { PanelLateral } from './PanelLateral.tsx';
 import { VistaPreviaCliente } from './VistaPreviaCliente.tsx';
 
@@ -72,9 +73,10 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
     try {
       const r = await cambiarRequiereAprobacion(requiere);
       if (r.ok) cambiar({ requiereAprobacion: requiere });
-      else setError(r.error);
+      else { setError(r.error); sonar('error'); }
     } catch {
       setError('No pudimos cambiar la opción. Intenta de nuevo.');
+      sonar('error');
     }
   };
 
@@ -96,11 +98,12 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
     setError(null);
     try {
       const r = await enviarInformeMensual(clienteId, mes, canal, aprobacion);
-      if (!r.ok) setError(r.error);
+      if (!r.ok) { setError(r.error); sonar('error'); }
       else if ('pendiente' in r) setGuardado((g) => (alPendiente ? alPendiente(g) : g)); // el servidor no lo envió: el rol no puede enviar sin aprobación
-      else setGuardado((g) => aplicar(g, r.fecha));
+      else { setGuardado((g) => aplicar(g, r.fecha)); sonar('envio-aprobado'); }
     } catch {
       setError('No pudimos enviar el informe. Intenta de nuevo.');
+      sonar('error');
     } finally {
       setEnviando(null);
     }
@@ -176,7 +179,7 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
             ) : (
               <>
                 <VistaPreviaCliente informe={informe} canal={config.canal} destino={destino} contacto={destinatario.contacto} />
-                <a className="boton" download href={`/informe/${encodeURIComponent(clienteId)}/cliente/pdf?mes=${encodeURIComponent(informe.mes)}`}>
+                <a className="boton" download onClick={() => sonar('pdf-descargado')} href={`/informe/${encodeURIComponent(clienteId)}/cliente/pdf?mes=${encodeURIComponent(informe.mes)}`}>
                   <IconoDescarga />Descargar el PDF del cliente
                 </a>
                 <p className="caja-info">

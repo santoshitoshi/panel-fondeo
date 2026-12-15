@@ -9,16 +9,20 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { porcentajeCobranza, type SemanaCobranza } from '../../core/cobranza.ts';
 import { formatearCentavos, formatearFechaLarga, formatearPorcentaje } from '../../core/formato.ts';
 import { maximoDelEje, rutaLineaConHuecos } from '../../core/grafico.ts';
+import { useEscala } from '../preferencias/almacen.ts';
 
 const ANCHO_INICIAL = 720;
 const ANCHO_MINIMO = 280;
-const ALTO = 240;
-const MARGEN = { izq: 80, der: 46, arriba: 12, abajo: 28 };
+const ALTO_BASE = 240;
+const MARGEN_BASE = { izq: 80, der: 46, arriba: 12, abajo: 28 };
 
 /** '2026-12-07' -> "7 dic". */
 const diaCorto = (fecha: string) => formatearFechaLarga(fecha).split(' ').slice(0, 2).join(' ');
 
 export function GraficoCobranza({ semanas }: { semanas: SemanaCobranza[] }) {
+  const esc = useEscala(); // con letra más grande, márgenes y alto crecen igual (el lienzo se dibuja en píxeles reales)
+  const ALTO = ALTO_BASE * esc;
+  const MARGEN = { izq: MARGEN_BASE.izq * esc, der: MARGEN_BASE.der * esc, arriba: MARGEN_BASE.arriba * esc, abajo: MARGEN_BASE.abajo * esc };
   const [activo, setActivo] = useState<number | null>(null);
   const [ancho, setAncho] = useState(ANCHO_INICIAL);
   const lienzo = useRef<HTMLDivElement>(null);
@@ -61,7 +65,7 @@ export function GraficoCobranza({ semanas }: { semanas: SemanaCobranza[] }) {
           {[0, tope / 2, tope].map((m) => (
             <g key={m}>
               <line x1={MARGEN.izq} x2={ancho - MARGEN.der} y1={y(m)} y2={y(m)} className={m === 0 ? 'grafico-base' : 'grafico-eje'} />
-              <text x={MARGEN.izq - 6} y={y(m) + 4.5} textAnchor="end" className="grafico-texto">{formatearCentavos(Math.round(m))}</text>
+              <text x={MARGEN.izq - 6 * esc} y={y(m) + 4.5 * esc} textAnchor="end" className="grafico-texto">{formatearCentavos(Math.round(m))}</text>
             </g>
           ))}
           {activo !== null && <rect x={MARGEN.izq + activo * paso} y={MARGEN.arriba} width={paso} height={util.alto} className="grafico-banda" />}
@@ -69,10 +73,10 @@ export function GraficoCobranza({ semanas }: { semanas: SemanaCobranza[] }) {
             <g key={s.inicio} className={`barra${i === activo ? ' activa' : ''}`}>
               <rect x={centro(i) - grosor - 1} width={grosor} y={y(s.esperado)} height={y(0) - y(s.esperado)} rx="2" className="barra-esperado" />
               <rect x={centro(i) + 1} width={grosor} y={y(s.cobrado)} height={y(0) - y(s.cobrado)} rx="2" className="barra-cobrado" />
-              {(semanas.length - 1 - i) % cadaCuantas === 0 && <text x={centro(i)} y={ALTO - 8} textAnchor="middle" className="grafico-texto">{diaCorto(s.inicio)}</text>}
+              {(semanas.length - 1 - i) % cadaCuantas === 0 && <text x={centro(i)} y={ALTO - 8 * esc} textAnchor="middle" className="grafico-texto">{diaCorto(s.inicio)}</text>}
             </g>
           ))}
-          {[0, 0.5, 1].map((f) => <text key={f} x={ancho - MARGEN.der + 6} y={yPct(f) + 4.5} className="grafico-texto">{Math.round(f * 100)}%</text>)}
+          {[0, 0.5, 1].map((f) => <text key={f} x={ancho - MARGEN.der + 6 * esc} y={yPct(f) + 4.5 * esc} className="grafico-texto">{Math.round(f * 100)}%</text>)}
           <path d={trazoPorcentaje} className="grafico-porcentaje" />
           {porcentajes.map((f, i) => f !== null && <circle key={semanas[i]!.inicio} cx={centro(i)} cy={yPct(f)} r={i === activo ? 4 : 3} className="grafico-porcentaje-punto" />)}
         </svg>

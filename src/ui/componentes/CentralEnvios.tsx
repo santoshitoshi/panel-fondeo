@@ -12,6 +12,7 @@ import { motivoSinPermiso } from '../../core/permisos.ts';
 import { enviarInformesDelMes } from '../envios/acciones.ts';
 import { IconoAgentes } from './Cabecera.tsx';
 import { IconoBuzon, IconoCheck, IconoInfo, IconoPower, IconoReloj } from './IconosEnvio.tsx';
+import { sonar } from '../sonido/sonar.ts';
 import { Interruptor } from './Interruptor.tsx';
 import { PanelLateral } from './PanelLateral.tsx';
 
@@ -104,6 +105,8 @@ export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar }
     setAviso(null);
     const { enviados, error } = await enviar(lista, true);
     setGuardados((g) => aprobarTodos(g, enviados, fechaCorte));
+    if (error !== null || enviados.length === 0) sonar('error');
+    else sonar(lista.length > 1 ? 'aprobar-todos' : 'envio-aprobado');
     setAviso(error !== null ? { texto: error, error: true } : { texto: `${enviados.length} ${enviados.length === 1 ? 'informe enviado' : 'informes enviados'} (simulado).`, error: false });
     setOcupado(false);
   };
@@ -124,6 +127,8 @@ export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar }
       error = respuesta.error;
       setGuardados((g) => registrarPendientes(registrarEnviados(g, respuesta.enviados, contactos), respuesta.pendientes, contactos, fechaCorte));
     }
+    if (error !== null && enviados === 0 && r.enviar.length > 0) sonar('error');
+    else if (enviados > 0) sonar('envio-aprobado');
     setAviso({ texto: error !== null && enviados === 0 && r.enviar.length > 0 ? error : textoResultadoSimulacion({ ...r.resultado, pendientes: r.resultado.pendientes + aPendiente, aEnviar: r.resultado.aEnviar - aPendiente }, enviados), error: error !== null && enviados === 0 && r.enviar.length > 0 });
     setOcupado(false);
   };
