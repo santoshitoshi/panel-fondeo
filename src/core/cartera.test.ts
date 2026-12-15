@@ -36,8 +36,13 @@ test('filaCartera: cliente sano con ventas 30 días, variación, cobertura y est
   assert.deepEqual(fila, {
     clienteId: 'x', nombre: 'Negocio X', rubro: 'salon',
     ventas30d: 12_000, variacion30d: 1, cobertura: 3, estado: 'ok', alertas: [],
-    montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null, cobradoMes: 0, cuotasAtrasadas: 0, montoProximoPago: 0, // este préstamo de prueba no tiene cuotas: total a pagar 0
+    montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null, cobradoMes: 0, cuotasAtrasadas: 0, montoProximoPago: 0, aceptaCripto: false, // este préstamo de prueba no tiene cuotas: total a pagar 0
   });
+});
+
+test('D86: aceptaCripto es cierto si el comercio tiene cobros en cripto, y falso si no', () => {
+  assert.equal(filaCartera(datos([v(hace(1), 12_000)], 1000)).aceptaCripto, false);
+  assert.equal(filaCartera(datos([v(hace(1), 12_000), v(hace(2), 500, 'cripto')], 1000)).aceptaCripto, true);
 });
 
 test('filaCartera: cobertura bajo 3x es Atención y bajo 1,5x es Riesgo', () => {
@@ -51,7 +56,7 @@ test('filaCartera: cobertura bajo 3x es Atención y bajo 1,5x es Riesgo', () => 
 });
 
 const fila = (clienteId: string, estado: Estado, cobertura: number): FilaCartera => ({
-  clienteId, nombre: clienteId, rubro: 'salon', ventas30d: 0, variacion30d: null, cobertura, estado, alertas: [], montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null, cobradoMes: 0, cuotasAtrasadas: 0, montoProximoPago: 0,
+  clienteId, nombre: clienteId, rubro: 'salon', ventas30d: 0, variacion30d: null, cobertura, estado, alertas: [], montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null, cobradoMes: 0, cuotasAtrasadas: 0, montoProximoPago: 0, aceptaCripto: false,
 });
 
 test('ordenarCartera: riesgo, atención, ok; dentro de cada grupo por cobertura ascendente, desempate por id', () => {

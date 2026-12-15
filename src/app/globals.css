@@ -435,7 +435,9 @@ li.medio-item { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6
 
 .encabezado-sectores { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5333rem 0.8rem; margin-bottom: 1.0667rem; }
 .encabezado-sectores .subtitulo { margin: 0; }
-.tarjetas-rubro { margin: 0; padding: 0; list-style: none; display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr)); } /* auto-fit: con 3 sectores las tarjetas ocupan todo el ancho */
+.tarjetas-rubro { margin: 0; padding: 0; list-style: none; display: grid; gap: 1.6rem; grid-template-columns: minmax(0, 1fr); } /* D86: 6 sectores en grilla de 3×2 (2×3 y 1×6 en pantallas angostas) */
+@media (min-width: 760px) { .tarjetas-rubro { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .tarjetas-rubro { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .tarjeta-rubro {
   display: flex; flex-direction: column; gap: 1.6rem; height: 100%; padding: 1.8667rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: 1.0667rem; box-shadow: var(--sombra);
   transition: border-color var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out);
@@ -1214,3 +1216,9 @@ button { font-size: 0.8667rem; }
   .fd-popover[data-estado='cerrando'] { transform: none; }
   .fd-chip:active, .fd-dia:active, .fd-mes-boton:active, .fd-banda-boton:active { transform: none; }
 }
+
+/* ---------- D86: chip "Acepta cripto" en la tarjeta de comercio (prefijo s6-). Azul pizarra de Cripto (--c-cripto): texto 6,4:1 sobre su fondo, ícono 4,6:1. ---------- */
+.s6-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.s6-acepta-cripto { display: inline-flex; align-items: center; gap: 0.3333rem; padding: 1px 0.5333rem; border-radius: 66.6rem; background: #e2e8f0; box-shadow: 0 0 0 1px #b9c6d6; color: #3d556f; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+.s6-acepta-cripto svg { color: var(--c-cripto); }
+.s6-vacio { margin: 1.3333rem 0; padding: 1.6rem; border: 1px dashed var(--borde); border-radius: 1.0667rem; background: var(--superficie); color: var(--texto-suave); text-align: center; }

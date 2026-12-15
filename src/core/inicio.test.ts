@@ -10,7 +10,7 @@ const alerta = (tipo: Alerta['tipo'], severidad: 'atencion' | 'riesgo'): Alerta 
 
 const fila = (id: string, extra: Partial<FilaCartera> = {}, rubro: Rubro = 'salon', estado: Estado = 'ok'): FilaCartera => ({
   clienteId: id, nombre: `Comercio ${id}`, rubro, ventas30d: 0, variacion30d: null, cobertura: 5, estado, alertas: [],
-  montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null, cobradoMes: 0, cuotasAtrasadas: 0, montoProximoPago: 0,
+  montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null, cobradoMes: 0, cuotasAtrasadas: 0, montoProximoPago: 0, aceptaCripto: false,
   ...extra,
 });
 

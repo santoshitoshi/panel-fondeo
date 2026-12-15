@@ -21,6 +21,18 @@ const Telefono = () => (
   </svg>
 );
 
+/** Chip chico para los comercios que cobran en cripto (D86): azul pizarra, el mismo color de Cripto en Medios de pago. */
+function ChipAceptaCripto() {
+  return (
+    <span className="s6-acepta-cripto">
+      <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="9" /><path d="M14.6 9.6c-.4-.9-1.4-1.4-2.6-1.4-1.4 0-2.5.7-2.5 1.9 0 2.7 5 1.2 5 3.9 0 1.2-1.1 1.9-2.5 1.9-1.2 0-2.2-.5-2.6-1.4M12 6.5v1.7M12 15.8v1.7" />
+      </svg>
+      Acepta cripto
+    </span>
+  );
+}
+
 function Dato({ icono, etiqueta, children }: { icono: keyof typeof ICONOS; etiqueta: string; children: ReactNode }) {
   return (
     <div className="dato-comercio">
@@ -55,7 +67,10 @@ export function TarjetaComercio({ fila: c }: { fila: FilaCartera }) {
         <Enlace href={`/comercio/${c.clienteId}`} className="tc-nombre enlace-tarjeta" data-tic="tarjeta-comercio">{c.nombre}</Enlace>
         <span className={`tc-estado severidad-${c.estado}`}><IconoEstado estado={c.estado} tamano={15} />{etiquetaEstado(c.estado)}</span>
       </div>
-      <span className="etiqueta-subrubro">{etiquetaRubro(c.rubro)}</span>
+      <div className="s6-chips">
+        <span className="etiqueta-subrubro">{etiquetaRubro(c.rubro)}</span>
+        {c.aceptaCripto && <ChipAceptaCripto />}
+      </div>
       </div>
       <dl className="datos-comercio">
         <Dato icono="ventas" etiqueta="Ventas 30 días"><span className="valor-dato">{formatearCentavos(c.ventas30d)}</span><Variacion variacion={c.variacion30d} /></Dato>

@@ -32,6 +32,8 @@ export type FilaCartera = {
   /** Lo cobrado en el mes del corte, hasta el corte. */
   cobradoMes: Centavos;
   cuotasAtrasadas: number;
+  /** El comercio cobra una parte de sus ventas en cripto (D84, D86): lo dice el chip "Acepta cripto" de la pantalla de sector. */
+  aceptaCripto: boolean;
 };
 
 const GRAVEDAD: Record<Estado, number> = { ok: 0, atencion: 1, riesgo: 2 };
@@ -62,6 +64,7 @@ export function filaCartera({ cliente, ventas, depositos, pagos, rango, transfer
     montoProximoPago: montoDeCuota(cliente.prestamo, cuotasVencidas(cliente.prestamo, rango.hasta) + 1),
     cobradoMes: cobradoEnMes(pagos, rango.hasta),
     cuotasAtrasadas: prestamo.cuotasAtrasadas,
+    aceptaCripto: ventas.some((v) => v.medio === 'cripto') || transferencias.length > 0,
   };
 }
 

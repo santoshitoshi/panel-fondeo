@@ -1,7 +1,7 @@
 # Panel de Fondeo (demo)
 
 Panel de salud financiera y conciliación para una empresa que financia pequeños negocios.
-Todos los datos son **simulados** (16 comercios ficticios en 3 sectores); no hay claves ni datos reales,
+Todos los datos son **simulados** (32 comercios ficticios en 6 sectores); no hay claves ni datos reales,
 y nada sale de la máquina: los envíos y el análisis son de demostración.
 
 ## Qué problema resuelve
@@ -29,7 +29,7 @@ Cada comercio recibe un estado: **Riesgo**, **Atención** o **Estable**, con la 
 - **Portada** con saludo según la hora de Puerto Rico, una frase resumen ("5 comercios requieren atención hoy · 3 candidatos a renovar"), la fecha de corte y los botones **Informe IA** y **Agentes** (ver más abajo).
 - **6 tarjetas de KPI**: Monto prestado, Saldo por cobrar, Cobrado este mes (con el % de lo esperado), Cuotas atrasadas, Candidatos a renovar y Estado de la cartera (barra Riesgo / Atención / Estable). Cada una cierra con una línea al pie; Saldo por cobrar y Cobrado este mes suman una mini línea de las últimas 8 semanas.
 - **Cobranza semanal**: cuotas esperadas contra cobradas por semana, con una línea del % de cobranza y selector de 4 / 8 / 12 / 16 semanas.
-- **Sectores**: una tarjeta por sector (Agropecuario, Gastronomía, Servicios) con monto prestado, saldo por cobrar, candidatos y el conteo por estado.
+- **Sectores**: una tarjeta por sector (Agropecuario, Comercio minorista, Gastronomía, Salud, Servicios, Turismo y hospedaje), en grilla de 3×2, con monto prestado, saldo por cobrar, candidatos y el conteo por estado.
 - **Listas de acción**: *Requieren atención* (comercios en Riesgo y sus motivos), *Candidatos a renovar* (con botón "Llamar" que en la demo solo muestra un teléfono ficticio) y *Próximos pagos (7 días)* (con "Ver todos" si hay más de 6).
 
 ### Sector (`/sector/[sector]`)
@@ -76,12 +76,15 @@ Todos se arman en el servidor con `pdfkit` y exigen sesión:
 | `/informe/cartera/resumen/pdf` | Resumen de la cartera de Inicio |
 
 ### Cobros en cripto
-La demo simula cobros y pagos de cuotas en USDC/USDT en cuatro comercios (los de sufijo `-5`). **Es simulado:** no hay billeteras, blockchain ni claves reales, y los hashes son inventados. Las ventas en cripto no se esperan en el banco: la conciliación las compara, aparte, con las transferencias recibidas en la billetera del comercio (`BilleteraProvider`). Para conectarlo en la fase 2 se implementa ese contrato solo del lado del servidor, leyendo una blockchain pública o un procesador de pagos cripto, sin guardar claves privadas.
+La demo simula cobros y pagos de cuotas en USDC/USDT en seis comercios (los de sufijo `-5`, más Moda Isleña y Tours Isla Bonita, D86). En la pantalla de Sector, esos comercios llevan el chip "Acepta cripto". **Es simulado:** no hay billeteras, blockchain ni claves reales, y los hashes son inventados. Las ventas en cripto no se esperan en el banco: la conciliación las compara, aparte, con las transferencias recibidas en la billetera del comercio (`BilleteraProvider`). Para conectarlo en la fase 2 se implementa ese contrato solo del lado del servidor, leyendo una blockchain pública o un procesador de pagos cripto, sin guardar claves privadas.
 
 Antes de usarlo con dinero real, la empresa debe revisar con legal/compliance la regulación aplicable, la conversión a dólares y la contabilidad.
 
 ### Datos simulados
-20 comercios con escenarios a propósito. Algunos para mirar: **Salón Bella Vista** (caída de ventas de ~40%), **Restaurante** (deposita ~25% menos del efectivo vendido), **Ganadería** (candidato a renovar), y otros con cuotas atrasadas, cobertura baja o préstamo saldado.
+32 comercios con escenarios a propósito. Los tres sectores nuevos (D86) traen 4 comercios cada uno: un Estable, uno en Atención, uno en Riesgo y un candidato a renovar. **Turismo y hospedaje** tiene temporada alta de diciembre a abril: sus ventas de diciembre doblan las de septiembre y octubre, y se nota en los gráficos y en la proyección (que, como todas, no modela estacionalidad). Algunos para mirar: **Salón Bella Vista** (caída de ventas de ~40%), **Restaurante** (deposita ~25% menos del efectivo vendido), **Ganadería** (candidato a renovar), y otros con cuotas atrasadas, cobertura baja o préstamo saldado.
+
+### Salud: solo ventas y pagos del comercio
+En el sector **Salud** (farmacia, clínica, consultorio, laboratorio, óptica) la app maneja únicamente las **ventas y los pagos del comercio**: cuánto vendió, por qué medio y cómo paga su préstamo. **Nunca** guarda ni muestra datos de pacientes (nombres, diagnósticos, recetas, historiales). Los productos de la demo son líneas de venta del negocio ("Consultas", "Medicamentos sin receta", "Exámenes de la vista"), no registros de personas. Si en la fase 2 se conecta un sistema real de una clínica o farmacia, el contrato de ventas debe seguir entregando solo montos, fechas, medio de pago y la línea de producto.
 
 ## Cómo correrla
 Requiere Node.js 22.6 o superior.

@@ -1,6 +1,6 @@
 # Panel de Fondeo — instrucciones para Claude Code
 
-Demo funcional de un panel de salud financiera y conciliación para una empresa de fondeo de pequeños negocios (20 comercios simulados, 3 sectores).
+Demo funcional de un panel de salud financiera y conciliación para una empresa de fondeo de pequeños negocios (32 comercios simulados, 6 sectores).
 Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D84): `docs/DECISIONES.md`. Leer ambas antes de un cambio grande.
 
 ## Arquitectura

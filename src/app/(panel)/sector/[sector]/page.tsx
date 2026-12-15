@@ -50,6 +50,9 @@ export default async function PaginaSector({ params, searchParams }: Props) {
           </div>
         </div>
       </div>
+      {comercios.length === 0 && subrubro !== null && (
+        <p className="s6-vacio">Todavía no hay comercios de {etiquetaRubro(subrubro).toLowerCase()} en la cartera.</p>
+      )}
       <ul className="tarjetas-comercio">
         {comercios.map((c) => <TarjetaComercio key={c.clienteId} fila={c} />)}
       </ul>
