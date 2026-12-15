@@ -10,10 +10,12 @@ const ICONOS = {
   prestado: <Trazos><rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></Trazos>,
   saldo: <Trazos><path d="M12 3v18M16 7.5c-.8-1-2.2-1.5-4-1.5-2.2 0-3.8 1-3.8 2.7 0 4 8 1.8 8 5.6 0 1.7-1.7 2.7-4.2 2.7-1.8 0-3.3-.6-4.2-1.8" /></Trazos>,
   riesgo: <Trazos><circle cx="12" cy="12" r="9" /><path d="M9 9l6 6M15 9l-6 6" /></Trazos>,
+  cobrado: <Trazos><path d="M4 17l5-5 4 4 7-8" /><path d="M15 8h5v5" /></Trazos>,
+  atrasadas: <Trazos><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Trazos>,
   candidatos: <Trazos><path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z" /></Trazos>,
 } as const;
 
-function Kpi({ icono, tono, etiqueta, valor }: { icono: keyof typeof ICONOS; tono: string; etiqueta: string; valor: ReactNode }) {
+export function Kpi({ icono, tono, etiqueta, valor }: { icono: keyof typeof ICONOS; tono: string; etiqueta: string; valor: ReactNode }) {
   return (
     <div className="kpi-sector">
       <dt><span className={`kpi-sector-icono kpi-${tono}`}>{ICONOS[icono]}</span>{etiqueta}</dt>

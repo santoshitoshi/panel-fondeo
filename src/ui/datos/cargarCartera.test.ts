@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cargarCartera } from './cargarCartera.ts';
+import { cargarCartera, telefonosDe } from './cargarCartera.ts';
 
 const ORIGINALES = ['c-salon', 'c-restaurante', 'c-ganaderia', 'c-lavadero'];
 
@@ -57,4 +57,10 @@ test('D36: un comercio con el préstamo saldado y caída de ventas puede aplicar
   assert.equal(c.renovacion.yaElegible, true);
   assert.equal(c.renovacion.candidato, false);
   assert.deepEqual(c.renovacion.motivos, ['caida_ventas']);
+});
+
+test('telefonosDe: devuelve el teléfono ficticio (555-01xx) de cada comercio conocido y omite los desconocidos', async () => {
+  const t = await telefonosDe(['c-lavadero', 'c-no-existe']);
+  assert.deepEqual(Object.keys(t), ['c-lavadero']);
+  assert.match(t['c-lavadero']!, /^\+1 787-555-01\d\d$/);
 });

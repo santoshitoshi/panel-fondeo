@@ -38,6 +38,13 @@ export async function destinatarioDe(clienteId: string): Promise<Destinatario | 
   return crearProviders().envios.destinatario(clienteId);
 }
 
+/** Teléfonos ficticios de contacto (D63) por comercio, para el botón "Llamar" de Inicio. Los que no tienen contacto no aparecen. */
+export async function telefonosDe(clienteIds: readonly string[]): Promise<Record<string, string>> {
+  const envios = crearProviders().envios;
+  const pares = await Promise.all(clienteIds.map(async (id) => [id, (await envios.destinatario(id))?.whatsapp] as const));
+  return Object.fromEntries(pares.flatMap(([id, telefono]) => (telefono === undefined ? [] : [[id, telefono] as const])));
+}
+
 /** Entrega el informe del cliente al canal de envío (hoy simulado, D63). Solo recibe el `InformeParaCliente`: nada interno. */
 export async function enviarInforme(solicitud: SolicitudEnvio): Promise<ResultadoEnvio> {
   return crearProviders().envios.enviar(solicitud);
