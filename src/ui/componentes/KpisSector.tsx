@@ -1,8 +1,10 @@
+import { SelectorFecha } from './SelectorFecha.tsx';
+import type { FechasDeDatos } from '../../core/fechaDatos.ts';
 import type { ReactNode } from 'react';
 import type { Sector } from '../../domain/types.ts';
 import { formatearCentavos } from '../../core/formato.ts';
 import { etiquetaSector, type KpisSector as Kpis } from '../../core/sectores.ts';
-import { ChipCorte, ChipTexto, migaInicio, migaSector, Migas } from './Cabecera.tsx';
+import { ChipTexto, migaInicio, migaSector, Migas } from './Cabecera.tsx';
 import { Trazos } from './Casilla.tsx';
 import { Tendencia, VariacionMes } from './Tendencia.tsx';
 
@@ -29,7 +31,7 @@ export function Kpi({ icono, tono, etiqueta, valor, tendencia, variacion, sub }:
 }
 
 /** Encabezado de la pantalla de sector: ícono de color, nombre y la franja de KPI del sector entero. */
-export function EncabezadoSector({ sector, kpis, corte }: { sector: Sector; kpis: Kpis; corte: string }) {
+export function EncabezadoSector({ sector, kpis, fechas }: { sector: Sector; kpis: Kpis; fechas: FechasDeDatos }) {
   return (
     <header className={`cabecera-sector sector-${sector}`}>
       <div className="banda">
@@ -38,7 +40,7 @@ export function EncabezadoSector({ sector, kpis, corte }: { sector: Sector; kpis
           <h1>{etiquetaSector(sector)}</h1>
           <div className="chips-cabecera">
             <ChipTexto>{kpis.comercios} {kpis.comercios === 1 ? 'comercio' : 'comercios'}</ChipTexto>
-            <ChipCorte fecha={corte} />
+            <SelectorFecha fecha={fechas.fecha} desde={fechas.desde} hasta={fechas.hasta} />
           </div>
         </div>
       </div>

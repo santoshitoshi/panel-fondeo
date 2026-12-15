@@ -1,7 +1,7 @@
 'use client';
 
 // Lista de próximos pagos de Inicio: los primeros 6 y "Ver todos (N más)". Recibe datos planos.
-import Link from 'next/link';
+import { Enlace } from './Enlace.tsx';
 import { useId, useState } from 'react';
 import { estadoCuotas, formatearCentavos, formatearFechaLarga } from '../../core/formato.ts';
 import { dividirLista, type PagoProximo } from '../../core/inicio.ts';
@@ -15,7 +15,7 @@ function Fila({ p }: { p: PagoProximo }) {
   return (
     <li className="fila-lista">
       <span className="fila-principal">
-        <Link href={`/comercio/${p.clienteId}`} className="fila-nombre fila-nombre-enlace" data-tic="fila-comercio">{p.nombre}</Link>
+        <Enlace href={`/comercio/${p.clienteId}`} className="fila-nombre fila-nombre-enlace" data-tic="fila-comercio">{p.nombre}</Enlace>
         <span className="fila-dato">{formatearFechaLarga(p.fecha)}</span>
         {cuotas && <span className={`chip-severidad severidad-${cuotas.estado}`}>{cuotas.texto}</span>}
       </span>

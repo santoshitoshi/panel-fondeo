@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Enlace } from './Enlace.tsx';
 import type { ReactNode } from 'react';
 import type { Sector } from '../../domain/types.ts';
 import { etiquetaSector } from '../../core/sectores.ts';
@@ -29,7 +29,7 @@ export function Migas({ items }: { items: readonly Miga[] }) {
           const cuerpo = <>{m.icono !== undefined && <span className="migas-icono" aria-hidden="true">{m.icono}</span>}{m.texto}</>;
           return (
             <li key={m.texto} className={actual ? 'miga-actual' : undefined}>
-              {actual || m.href === undefined ? <span aria-current={actual ? 'page' : undefined}>{cuerpo}</span> : <Link href={m.href}>{cuerpo}</Link>}
+              {actual || m.href === undefined ? <span aria-current={actual ? 'page' : undefined}>{cuerpo}</span> : <Enlace href={m.href}>{cuerpo}</Enlace>}
             </li>
           );
         })}
@@ -47,10 +47,6 @@ export function migaSector(sector: Sector, href?: string): Miga {
 
 export function ChipSector({ sector }: { sector: Sector }) {
   return <span className="chip-dato chip-sector"><IconoSector sector={sector} tamano={14} />{etiquetaSector(sector)}</span>;
-}
-
-export function ChipCorte({ fecha }: { fecha: string }) {
-  return <span className="chip-dato"><IconoCalendario />Corte {fecha}</span>;
 }
 
 export function ChipTexto({ children }: { children: ReactNode }) {

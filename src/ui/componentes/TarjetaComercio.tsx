@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Enlace } from './Enlace.tsx';
 import type { ReactNode } from 'react';
 import type { FilaCartera } from '../../core/cartera.ts';
 import { estadoCobertura } from '../../core/alertas.ts';
@@ -51,7 +51,7 @@ export function TarjetaComercio({ fila: c }: { fila: FilaCartera }) {
   return (
     <li className={`tarjeta-comercio franja-${c.estado}`} data-id={c.clienteId}>
       <div className="tc-cabeza">
-        <Link href={`/comercio/${c.clienteId}`} className="tc-nombre enlace-tarjeta" data-tic="tarjeta-comercio">{c.nombre}</Link>
+        <Enlace href={`/comercio/${c.clienteId}`} className="tc-nombre enlace-tarjeta" data-tic="tarjeta-comercio">{c.nombre}</Enlace>
         <span className={`tc-estado severidad-${c.estado}`}><IconoEstado estado={c.estado} tamano={15} />{etiquetaEstado(c.estado)}</span>
       </div>
       <span className="etiqueta-subrubro">{etiquetaRubro(c.rubro)}</span>

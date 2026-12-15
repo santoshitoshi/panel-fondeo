@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Enlace } from './Enlace.tsx';
 import { IconoSector } from './IconoSector.tsx';
 import { IconoEstado } from './EstadoEtiqueta.tsx';
 import { etiquetaSector, type ResumenSector } from '../../core/sectores.ts';
@@ -14,7 +14,7 @@ const ESTADOS = [
 /** Tarjeta de sector: ícono, nombre, barra segmentada y un renglón por estado con su barra proporcional. */
 export function TarjetaSector({ resumen: r }: { resumen: ResumenSector }) {
   return (
-    <Link href={`/sector/${r.sector}`} className={`tarjeta-rubro sector-${r.sector}`} data-tic="tarjeta-sector">
+    <Enlace href={`/sector/${r.sector}`} className={`tarjeta-rubro sector-${r.sector}`} data-tic="tarjeta-sector">
       <span className="rubro-franja" aria-hidden="true" />
       <span className="rubro-cabeza">
         <span className={`rubro-icono sector-${r.sector}`}><IconoSector sector={r.sector} tamano={26} /></span>
@@ -40,6 +40,6 @@ export function TarjetaSector({ resumen: r }: { resumen: ResumenSector }) {
           </span>
         ))}
       </span>
-    </Link>
+    </Enlace>
   );
 }

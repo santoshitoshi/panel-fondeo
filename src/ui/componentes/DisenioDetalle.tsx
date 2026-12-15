@@ -10,6 +10,7 @@ import {
 } from '../../core/disenio.ts';
 import { guardarPreferencias, usePreferencias } from '../preferencias/almacen.ts';
 import { sonar } from '../sonido/sonar.ts';
+import { useConFecha } from './Enlace.tsx';
 
 const CLAVE = 'panel-fondeo:disenio-detalle:v2';
 /** Clave del formato anterior (filas de alto fijo): se borra al cargar. */
@@ -78,6 +79,7 @@ type Props = {
 };
 
 export function DisenioDetalle({ tarjetas, sector, identidad, estado, hrefPdf, accionesIA }: Props) {
+  const conFecha = useConFecha();
   const [disenio, setDisenio] = useState<Disenio>(DISENIO_PREDETERMINADO);
   const [alturas, setAlturas] = useState<Readonly<Record<string, number>>>({});
   const [editando, setEditando] = useState(false);
@@ -159,7 +161,7 @@ export function DisenioDetalle({ tarjetas, sector, identidad, estado, hrefPdf, a
           <div className="banda-acciones">
             {estado}
             {accionesIA}
-            <a href={hrefPdf} download className="boton boton-primario" onClick={() => sonar('pdf-descargado')}><IconoDescarga />Descargar PDF</a>
+            <a href={conFecha(hrefPdf)} download className="boton boton-primario" onClick={() => sonar('pdf-descargado')}><IconoDescarga />Descargar PDF</a>
           </div>
         </div>
       </header>

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Enlace } from './Enlace.tsx';
 import type { ReactNode } from 'react';
 import { etiquetaTipoAlerta, formatearPorcentaje } from '../../core/formato.ts';
 import type { Candidato, ComercioEnRiesgo } from '../../core/inicio.ts';
@@ -33,7 +33,7 @@ export function RequierenAtencion({ comercios }: { comercios: readonly ComercioE
       icono={<Trazos><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16v.1" /></Trazos>}>
       {comercios.map((c) => (
         <li key={c.clienteId}>
-          <Link href={`/comercio/${c.clienteId}`} className={`fila-lista fila-enlace sector-${c.sector}`} data-tic="fila-comercio">
+          <Enlace href={`/comercio/${c.clienteId}`} className={`fila-lista fila-enlace sector-${c.sector}`} data-tic="fila-comercio">
             <span className="fila-principal">
               <span className="fila-nombre">{c.nombre}</span>
               <span className="fila-sector"><IconoSector sector={c.sector} tamano={13} />{etiquetaSector(c.sector)}</span>
@@ -44,7 +44,7 @@ export function RequierenAtencion({ comercios }: { comercios: readonly ComercioE
               )}
             </span>
             <Flecha />
-          </Link>
+          </Enlace>
         </li>
       ))}
     </Lista>
@@ -58,7 +58,7 @@ export function CandidatosRenovar({ candidatos, telefonos }: { candidatos: reado
       {candidatos.map((c) => (
         <li key={c.clienteId} className="fila-lista">
           <span className="fila-principal">
-            <Link href={`/comercio/${c.clienteId}`} className="fila-nombre fila-nombre-enlace" data-tic="fila-comercio">{c.nombre}</Link>
+            <Enlace href={`/comercio/${c.clienteId}`} className="fila-nombre fila-nombre-enlace" data-tic="fila-comercio">{c.nombre}</Enlace>
             <span className="fila-dato"><strong>{formatearPorcentaje(c.fraccionPagada)}</strong> pagado</span>
           </span>
           <BotonLlamar nombre={c.nombre} telefono={telefonos[c.clienteId] ?? null} />

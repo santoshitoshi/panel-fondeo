@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Enlace } from './Enlace.tsx';
 import {
   consultaTipos, etiquetaTipo, TIPOS_MEDIOS, TIPOS_VENTAS, type ClaveTipo, type PeriodosDetalle, type TipoMedios, type TiposGrafico, type TipoVentas,
 } from '../../core/periodo.ts';
@@ -14,12 +14,12 @@ export function SelectorTipo({ clave, periodos, tipos, etiqueta }: Props) {
       <span id={id} className="solo-lectores">{etiqueta}</span>
       <div className="segmentos segmentos-chico" role="group" aria-labelledby={id}>
         {opciones.map((o) => (
-          <Link
+          <Enlace
             key={o} replace scroll={false} className="segmento-boton" aria-current={o === tipos[clave] ? 'true' : undefined}
             href={clave === 'grafico' ? consultaTipos(periodos, tipos, 'grafico', o as TipoVentas) : consultaTipos(periodos, tipos, 'graficomedios', o as TipoMedios)}
           >
             {etiquetaTipo(o)}
-          </Link>
+          </Enlace>
         ))}
       </div>
     </div>

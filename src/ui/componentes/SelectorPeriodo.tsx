@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Enlace } from './Enlace.tsx';
 import { consultaPeriodos, PERIODOS, type ClavePeriodo, type PeriodosDetalle, type TiposGrafico } from '../../core/periodo.ts';
 
 /**
@@ -10,9 +10,9 @@ export function SelectorPeriodo({ clave, periodos, tipos, etiqueta, chico }: { c
   const grupo = (
     <div className={chico ? 'segmentos segmentos-chico' : 'segmentos'} role="group" aria-labelledby={id}>
       {PERIODOS.map((p) => (
-        <Link key={p} href={consultaPeriodos(periodos, clave, p, tipos)} replace scroll={false} className="segmento-boton" aria-current={p === periodos[clave] ? 'true' : undefined}>
+        <Enlace key={p} href={consultaPeriodos(periodos, clave, p, tipos)} replace scroll={false} className="segmento-boton" aria-current={p === periodos[clave] ? 'true' : undefined}>
           {chico ? p : `${p} días`}
-        </Link>
+        </Enlace>
       ))}
     </div>
   );

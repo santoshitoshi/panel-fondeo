@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { Enlace, useConFecha } from './Enlace.tsx';
 import { useCallback, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { formatearCentavos, formatearFechaLarga, formatearPorcentaje } from '../../core/formato.ts';
 import type { ProyeccionCobranza } from '../../core/proyeccionCartera.ts';
@@ -35,7 +35,7 @@ function Mensual({ resumen }: { resumen: ResumenCartera }) {
           <ul className="resumen-acciones">
             {resumen.acciones.map((a) => (
               <li key={`${a.tipo}-${a.clienteId}`}>
-                <Link href={`/comercio/${encodeURIComponent(a.clienteId)}`} data-tic="fila-comercio">{a.nombre}</Link>
+                <Enlace href={`/comercio/${encodeURIComponent(a.clienteId)}`} data-tic="fila-comercio">{a.nombre}</Enlace>
                 <span className={`chip-severidad ${a.tipo === 'riesgo' ? 'severidad-riesgo' : 'severidad-ok'}`}>{a.tipo === 'riesgo' ? 'Riesgo' : 'Renovación'}</span>
                 <small>{a.texto}</small>
               </li>
@@ -90,6 +90,7 @@ function Proyeccion({ resumen }: { resumen: ResumenCartera }) {
 
 /** Botón "Informe IA" de la portada de Inicio y su panel "Resumen de la cartera" (D68), con el mismo marco lateral del detalle. */
 export function ResumenCarteraPanel({ corte }: { corte: string }) {
+  const conFecha = useConFecha();
   const dialogo = useRef<HTMLDialogElement>(null);
   const idBase = useId();
   const [pestania, setPestania] = useState<Pestania>('mensual');
@@ -125,7 +126,7 @@ export function ResumenCarteraPanel({ corte }: { corte: string }) {
     <>
       <button type="button" className="portada-boton portada-boton-ia" onClick={abrir} aria-haspopup="dialog"><IconoDestello />Informe IA</button>
 
-      <PanelLateral dialogoRef={dialogo} titulo="Resumen de la cartera" subtitulo={`Corte al ${formatearFechaLarga(corte)}`}>
+      <PanelLateral dialogoRef={dialogo} titulo="Resumen de la cartera" subtitulo={`Datos al ${formatearFechaLarga(corte)}`}>
         <div className="panel-ia-pestanias" role="tablist" aria-label="Secciones del resumen">
           {PESTANIAS.map((p) => (
             <button
@@ -148,7 +149,7 @@ export function ResumenCarteraPanel({ corte }: { corte: string }) {
         </div>
 
         <footer className="panel-ia-pie">
-          <a className="boton boton-primario" download onClick={() => sonar('pdf-descargado')} href="/informe/cartera/resumen/pdf"><IconoDescarga />Descargar resumen (PDF)</a>
+          <a className="boton boton-primario" download onClick={() => sonar('pdf-descargado')} href={conFecha('/informe/cartera/resumen/pdf')}><IconoDescarga />Descargar resumen (PDF)</a>
           <small>Incluye las dos pestañas.</small>
         </footer>
       </PanelLateral>

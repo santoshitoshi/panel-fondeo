@@ -1,9 +1,9 @@
-import Link from 'next/link';
+import { Enlace } from '../../../../ui/componentes/Enlace.tsx';
 import { notFound } from 'next/navigation';
 import { carteraDeLaPeticion } from '../../../../ui/datos/carteraDeLaPeticion.ts';
 import { EncabezadoSector } from '../../../../ui/componentes/KpisSector.tsx';
 import { TarjetaComercio } from '../../../../ui/componentes/TarjetaComercio.tsx';
-import { etiquetaRubro, formatearFechaLarga } from '../../../../core/formato.ts';
+import { etiquetaRubro } from '../../../../core/formato.ts';
 import { etiquetaOrden, ordenDesdeTexto, ORDENES } from '../../../../core/rubros.ts';
 import { comerciosDeSector, esSector, kpisDeSector, subrubroDesdeTexto, subrubrosDeSector } from '../../../../core/sectores.ts';
 
@@ -29,23 +29,23 @@ export default async function PaginaSector({ params, searchParams }: Props) {
   const consulta = await searchParams;
   const orden = ordenDesdeTexto(texto(consulta.orden));
   const subrubro = subrubroDesdeTexto(texto(consulta.subrubro), sector);
-  const { cartera, fechaCorte } = await carteraDeLaPeticion();
+  const { cartera, fechaCorte, fechasHabilitadas } = await carteraDeLaPeticion();
   const comercios = comerciosDeSector(cartera, sector, subrubro, orden);
   return (
     <main className="pagina pagina-sector">
-      <EncabezadoSector sector={sector} kpis={kpisDeSector(cartera, sector)} corte={formatearFechaLarga(fechaCorte)} />
+      <EncabezadoSector sector={sector} kpis={kpisDeSector(cartera, sector)} fechas={{ fecha: fechaCorte, ...fechasHabilitadas }} />
       <div className="filtros-sector">
         <nav className="chips-filtro" aria-label="Filtrar por subrubro">
-          <Link href={enlace(null, orden)} replace scroll={false} className="chip-filtro" aria-current={subrubro === null ? 'true' : undefined}>Todos</Link>
+          <Enlace href={enlace(null, orden)} replace scroll={false} className="chip-filtro" aria-current={subrubro === null ? 'true' : undefined}>Todos</Enlace>
           {subrubrosDeSector(sector).map((r) => (
-            <Link key={r} href={enlace(subrubro === r ? null : r, orden)} replace scroll={false} className="chip-filtro" aria-current={subrubro === r ? 'true' : undefined}>{etiquetaRubro(r)}</Link>
+            <Enlace key={r} href={enlace(subrubro === r ? null : r, orden)} replace scroll={false} className="chip-filtro" aria-current={subrubro === r ? 'true' : undefined}>{etiquetaRubro(r)}</Enlace>
           ))}
         </nav>
         <div className="barra-periodo">
           <span id="etiqueta-orden">Ordenar</span>
           <div className="segmentos" role="group" aria-labelledby="etiqueta-orden">
             {ORDENES.map((o) => (
-              <Link key={o} href={enlace(subrubro, o)} replace scroll={false} className="segmento-boton" aria-current={o === orden ? 'true' : undefined}>{etiquetaOrden(o)}</Link>
+              <Enlace key={o} href={enlace(subrubro, o)} replace scroll={false} className="segmento-boton" aria-current={o === orden ? 'true' : undefined}>{etiquetaOrden(o)}</Enlace>
             ))}
           </div>
         </div>

@@ -9,7 +9,8 @@ import { Ventas } from '../../../../ui/componentes/Ventas.tsx';
 import { DisenioDetalle } from '../../../../ui/componentes/DisenioDetalle.tsx';
 import { KpisVentas } from '../../../../ui/componentes/KpisVentas.tsx';
 import { MediosDePago, ProductoTop } from '../../../../ui/componentes/MediosYProducto.tsx';
-import { ChipCorte, ChipSector, ChipTexto, migaInicio, migaSector, Migas } from '../../../../ui/componentes/Cabecera.tsx';
+import { SelectorFecha } from '../../../../ui/componentes/SelectorFecha.tsx';
+import { ChipSector, ChipTexto, migaInicio, migaSector, Migas } from '../../../../ui/componentes/Cabecera.tsx';
 import { periodosDesdeConsulta, tiposDesdeConsulta, vistaDelPeriodo } from '../../../../core/periodo.ts';
 import { Prestamo } from '../../../../ui/componentes/Prestamo.tsx';
 import { EstadoEtiqueta } from '../../../../ui/componentes/EstadoEtiqueta.tsx';
@@ -20,7 +21,7 @@ import { destinatarioDe } from '../../../../ui/datos/cargarCartera.ts';
 import { puede } from '../../../../core/permisos.ts';
 import { sesionActual } from '../../../../ui/sesion/sesionActual.ts';
 import { informeParaClienteDe, mesParaEnviar } from '../../../../core/informeParaCliente.ts';
-import { etiquetaRubro, formatearFechaLarga, fraseEstado, nombreMes } from '../../../../core/formato.ts';
+import { etiquetaRubro, fraseEstado, nombreMes } from '../../../../core/formato.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +33,7 @@ export default async function Detalle({ params, searchParams }: Props) {
   const consulta = await searchParams;
   const periodos = periodosDesdeConsulta(consulta);
   const tipos = tiposDesdeConsulta(consulta);
-  const { clientes } = await carteraDeLaPeticion();
+  const { clientes, fechasHabilitadas } = await carteraDeLaPeticion();
   const c = clientes.find((x) => x.clienteId === id);
   if (!c) notFound();
   const sector = sectorDeRubro(c.rubro);
@@ -65,14 +66,14 @@ export default async function Detalle({ params, searchParams }: Props) {
               <div className="chips-cabecera">
                 <ChipSector sector={sector} />
                 <ChipTexto>{etiquetaRubro(c.rubro)}</ChipTexto>
-                <ChipCorte fecha={formatearFechaLarga(c.fechaCorte)} />
+                <SelectorFecha fecha={c.fechaCorte} desde={fechasHabilitadas.desde} hasta={fechasHabilitadas.hasta} />
               </div>
             </div>
           </>
         )}
         tarjetas={[
           { id: 'kpis', titulo: 'Indicadores', contenido: <KpisVentas c={c} /> },
-          { id: 'alertas', titulo: 'Alertas', contenido: <Alertas alertas={c.alertas} /> },
+          { id: 'alertas', titulo: 'Alertas', contenido: <Alertas alertas={c.alertas} diasDeHistoria={c.diasDeHistoria} historiaParaCaida={c.historiaParaCaida} /> },
           { id: 'renovacion', titulo: 'Renovación', contenido: <Renovacion renovacion={c.renovacion} /> },
           { id: 'ventas', titulo: 'Ventas diarias', contenido: <Ventas vista={vistaDelPeriodo(c, periodos.periodo)} periodos={periodos} tipos={tipos} /> },
           { id: 'medios', titulo: 'Medios de pago', contenido: <MediosDePago medios={vistaDelPeriodo(c, periodos.medios)} periodos={periodos} tipos={tipos} /> },

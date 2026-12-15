@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Alerta } from '../../core/alertas.ts';
+import { DIAS_PARA_CAIDA } from '../../core/alertas.ts';
 import { etiquetaEstado, explicarAlerta, filasConciliacion } from '../../core/formato.ts';
 
 const Trazos = ({ children }: { children: ReactNode }) => (
@@ -35,11 +36,14 @@ function TablaConciliacion({ alerta }: { alerta: Extract<Alerta, { tipo: 'concil
   );
 }
 
-export function Alertas({ alertas }: { alertas: Alerta[] }) {
+export function Alertas({ alertas, diasDeHistoria, historiaParaCaida }: { alertas: Alerta[]; diasDeHistoria: number; historiaParaCaida: boolean }) {
   const peor = alertas.some((a) => a.severidad === 'riesgo') ? 'riesgo' : alertas.length > 0 ? 'atencion' : 'ok';
   return (
     <section className={`seccion tarjeta-estado fondo-${peor}`}>
       <h2>Alertas <small>{alertas.length}</small></h2>
+      {!historiaParaCaida && (
+        <p className="alerta-detalle">Sin historia suficiente para la caída de ventas: hay {diasDeHistoria} de {DIAS_PARA_CAIDA} días con datos.</p>
+      )}
       {alertas.length === 0 ? (
         <p className="estado-vacio"><span className="icono-estado estado-ok"><IconoOk /></span>Sin alertas activas.</p>
       ) : (

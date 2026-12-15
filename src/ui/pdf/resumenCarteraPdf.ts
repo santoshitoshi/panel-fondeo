@@ -15,7 +15,7 @@ const TONO = { neutro: COLOR.texto, atencion: '#855a00', riesgo: '#b42318' } as 
 function cabecera(doc: Doc, r: ResumenCartera): void {
   doc.font('Helvetica').fontSize(8).fillColor(COLOR.suave).text('RESUMEN DE LA CARTERA', MARGEN, MARGEN, { characterSpacing: 0.6 });
   doc.font('Helvetica-Bold').fontSize(20).fillColor(COLOR.texto).text(`Cartera · ${r.etiquetaMes}`, MARGEN, doc.y + 2);
-  doc.font('Helvetica').fontSize(10).fillColor(COLOR.suave).text(`Corte al ${formatearFechaLarga(r.corte)}${r.parcial ? ' · mes en curso' : ''}`);
+  doc.font('Helvetica').fontSize(10).fillColor(COLOR.suave).text(`Datos al ${formatearFechaLarga(r.corte)}${r.parcial ? ' · mes en curso' : ''}`);
   doc.font('Helvetica-Bold').fontSize(9).fillColor(COLOR.caja).text(r.origen.etiqueta, MARGEN, doc.y + 4);
 }
 
@@ -89,7 +89,7 @@ export function generarResumenCarteraPdf(r: ResumenCartera, { comprimir = true }
   return new Promise((resolver, rechazar) => {
     const doc = new PDFDocument({
       size: 'A4', margin: MARGEN, compress: comprimir, bufferPages: true,
-      info: { Title: `Resumen de la cartera ${r.etiquetaMes}`, Subject: `Corte al ${r.corte}` },
+      info: { Title: `Resumen de la cartera ${r.etiquetaMes}`, Subject: `Datos al ${r.corte}` },
     });
     const partes: Buffer[] = [];
     doc.on('data', (parte: Buffer) => partes.push(parte));
@@ -102,7 +102,7 @@ export function generarResumenCarteraPdf(r: ResumenCartera, { comprimir = true }
     acciones(doc, r);
     proyeccion(doc, r);
     doc.moveDown(0.8);
-    parrafo(doc, `Resumen al corte del ${formatearFechaLarga(r.corte)}. ${r.origen.etiqueta}. Las proyecciones son estimaciones, no una garantía: no consideran tendencia, estacionalidad ni feriados. Datos de demostración.`, { suave: true });
+    parrafo(doc, `Resumen con datos al ${formatearFechaLarga(r.corte)}. ${r.origen.etiqueta}. Las proyecciones son estimaciones, no una garantía: no consideran tendencia, estacionalidad ni feriados. Datos de demostración.`, { suave: true });
 
     const total = doc.bufferedPageRange().count;
     for (let i = 0; i < total; i++) {

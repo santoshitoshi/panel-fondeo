@@ -72,7 +72,7 @@ function cabecera(doc: Doc, c: InformeCliente): void {
   const { fuerte, suave } = COLOR_ESTADO[c.estado];
   doc.font('Helvetica').fontSize(8).fillColor(COLOR.suave).text('INFORME PARA EL PRESTAMISTA', MARGEN, MARGEN, { characterSpacing: 0.6 });
   doc.font('Helvetica-Bold').fontSize(20).fillColor(COLOR.texto).text(c.nombre, MARGEN, doc.y + 2);
-  doc.font('Helvetica').fontSize(10).fillColor(COLOR.suave).text(`${etiquetaSector(sectorDeRubro(c.rubro))} · ${etiquetaRubro(c.rubro)} · Corte al ${formatearFechaLarga(c.fechaCorte)}`);
+  doc.font('Helvetica').fontSize(10).fillColor(COLOR.suave).text(`${etiquetaSector(sectorDeRubro(c.rubro))} · ${etiquetaRubro(c.rubro)} · Datos al ${formatearFechaLarga(c.fechaCorte)}`);
   const y = doc.y + 10;
   doc.rect(MARGEN, y, ANCHO, 40).fill(suave);
   doc.rect(MARGEN, y, 5, 40).fill(fuerte);
@@ -428,7 +428,7 @@ export function generarInformePdf(c: InformeCliente, { comprimir = true }: { com
   return new Promise((resolver, rechazar) => {
     const doc = new PDFDocument({
       size: 'A4', margin: MARGEN, compress: comprimir, bufferPages: true,
-      info: { Title: `Informe ${c.nombre}`, Subject: `Corte al ${c.fechaCorte}` },
+      info: { Title: `Informe ${c.nombre}`, Subject: `Datos al ${c.fechaCorte}` },
     });
     const partes: Buffer[] = [];
     doc.on('data', (parte: Buffer) => partes.push(parte));
@@ -444,7 +444,7 @@ export function generarInformePdf(c: InformeCliente, { comprimir = true }: { com
     estimaciones(doc, c.proyeccion);
     conciliacion(doc, c.conciliacion);
     doc.moveDown(0.8);
-    parrafo(doc, `Informe al corte del ${formatearFechaLarga(c.fechaCorte)}. Los montos están en dólares. Las estimaciones no son una garantía. Datos de demostración.`, { suave: true });
+    parrafo(doc, `Informe con datos al ${formatearFechaLarga(c.fechaCorte)}. Los montos están en dólares. Las estimaciones no son una garantía. Datos de demostración.`, { suave: true });
 
     const total = doc.bufferedPageRange().count;
     for (let i = 0; i < total; i++) {

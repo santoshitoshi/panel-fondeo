@@ -17,7 +17,7 @@ function cabecera(doc: Doc, c: InformeCliente, origen: string): void {
   doc.font('Helvetica').fontSize(8).fillColor(COLOR.suave).text('ANÁLISIS DEL COMERCIO', MARGEN, MARGEN, { characterSpacing: 0.6 });
   doc.font('Helvetica-Bold').fontSize(20).fillColor(COLOR.texto).text(c.nombre, MARGEN, doc.y + 2);
   doc.font('Helvetica').fontSize(10).fillColor(COLOR.suave)
-    .text(`${etiquetaSector(sectorDeRubro(c.rubro))} · ${etiquetaRubro(c.rubro)} · Corte al ${formatearFechaLarga(c.fechaCorte)}`);
+    .text(`${etiquetaSector(sectorDeRubro(c.rubro))} · ${etiquetaRubro(c.rubro)} · Datos al ${formatearFechaLarga(c.fechaCorte)}`);
   doc.font('Helvetica-Bold').fontSize(9).fillColor(COLOR.caja).text(origen, MARGEN, doc.y + 4);
 }
 
@@ -103,7 +103,7 @@ export function generarAnalisisPdf(
   return new Promise((resolver, rechazar) => {
     const doc = new PDFDocument({
       size: 'A4', margin: MARGEN, compress: comprimir, bufferPages: true,
-      info: { Title: `Análisis ${c.nombre}`, Subject: `${analisis.etiquetaMes}, corte al ${c.fechaCorte}` },
+      info: { Title: `Análisis ${c.nombre}`, Subject: `${analisis.etiquetaMes}, datos al ${c.fechaCorte}` },
     });
     const partes: Buffer[] = [];
     doc.on('data', (parte: Buffer) => partes.push(parte));
@@ -114,7 +114,7 @@ export function generarAnalisisPdf(
     mensual(doc, analisis);
     proyeccion(doc, horizonte);
     doc.moveDown(0.8);
-    parrafo(doc, `Análisis al corte del ${formatearFechaLarga(c.fechaCorte)}. ${analisis.origen.etiqueta}. Las proyecciones son estimaciones, no una garantía: no consideran tendencia, estacionalidad ni feriados. Datos de demostración.`, { suave: true });
+    parrafo(doc, `Análisis con datos al ${formatearFechaLarga(c.fechaCorte)}. ${analisis.origen.etiqueta}. Las proyecciones son estimaciones, no una garantía: no consideran tendencia, estacionalidad ni feriados. Datos de demostración.`, { suave: true });
 
     const total = doc.bufferedPageRange().count;
     for (let i = 0; i < total; i++) {

@@ -8,6 +8,7 @@ import { analizarMesDelComercio } from '../analisis/acciones.ts';
 import { AnalisisMensualVista } from './AnalisisMensualVista.tsx';
 import { IconoDescarga, IconoDestello } from './Cabecera.tsx';
 import { sonar } from '../sonido/sonar.ts';
+import { useConFecha } from './Enlace.tsx';
 import { PanelLateral } from './PanelLateral.tsx';
 import { ProyeccionVista } from './ProyeccionVista.tsx';
 
@@ -29,6 +30,7 @@ const PESTANIAS: { id: Pestania; titulo: string }[] = [{ id: 'mensual', titulo: 
 
 /** Botón "Informe IA" del encabezado del detalle y el panel lateral que abre (D62). */
 export function InformeIA({ clienteId, nombre, fechaCorte, meses, proyeccion, estadoPrestamo }: Props) {
+  const conFecha = useConFecha();
   const dialogo = useRef<HTMLDialogElement>(null);
   const [visitado, setVisitado] = useState(false); // el contenido se monta al abrir y se queda: así no desaparece durante la animación de salida
   const [pestania, setPestania] = useState<Pestania>('mensual');
@@ -128,7 +130,7 @@ export function InformeIA({ clienteId, nombre, fechaCorte, meses, proyeccion, es
           )}
 
           <footer className="panel-ia-pie">
-            <a className="boton boton-primario" download onClick={() => sonar('pdf-descargado')} href={`/informe/${encodeURIComponent(clienteId)}/analisis/pdf?mes=${encodeURIComponent(mes)}&dias=${dias}`}>
+            <a className="boton boton-primario" download onClick={() => sonar('pdf-descargado')} href={conFecha(`/informe/${encodeURIComponent(clienteId)}/analisis/pdf?mes=${encodeURIComponent(mes)}&dias=${dias}`)}>
               <IconoDescarga />Descargar análisis (PDF)
             </a>
             <small>Incluye el mes y el horizonte elegidos.</small>

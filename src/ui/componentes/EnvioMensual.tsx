@@ -14,6 +14,7 @@ import { IconoAgentes, IconoCalendario, IconoDescarga } from './Cabecera.tsx';
 import { IconoBuzon, IconoCandado, IconoCanal, IconoInfo, IconoPower, IconoReloj } from './IconosEnvio.tsx';
 import { Interruptor } from './Interruptor.tsx';
 import { sonar } from '../sonido/sonar.ts';
+import { useConFecha } from './Enlace.tsx';
 import { PanelLateral } from './PanelLateral.tsx';
 import { VistaPreviaCliente } from './VistaPreviaCliente.tsx';
 
@@ -34,6 +35,7 @@ const direccion = (d: Destinatario, canal: CanalEnvio): string => (canal === 'em
 
 /** Botón "Agentes" del encabezado del detalle y su panel: envío automático (simulado) del informe mensual al cliente (D63). */
 export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, informe, puedeAprobar }: Props) {
+  const conFecha = useConFecha();
   const dialogo = useRef<HTMLDialogElement>(null);
   const idBase = useId();
   const [guardado, setGuardado] = useState<Guardado>(() => leerGuardado(null));
@@ -185,7 +187,7 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
             ) : (
               <>
                 <VistaPreviaCliente informe={informe} canal={config.canal} destino={destino} contacto={destinatario.contacto} />
-                <a className="boton" download onClick={() => sonar('pdf-descargado')} href={`/informe/${encodeURIComponent(clienteId)}/cliente/pdf?mes=${encodeURIComponent(informe.mes)}`}>
+                <a className="boton" download onClick={() => sonar('pdf-descargado')} href={conFecha(`/informe/${encodeURIComponent(clienteId)}/cliente/pdf?mes=${encodeURIComponent(informe.mes)}`)}>
                   <IconoDescarga />Descargar el PDF del cliente
                 </a>
                 <p className="caja-info">

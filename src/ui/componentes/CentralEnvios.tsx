@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { Enlace } from './Enlace.tsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   aprobarTodos, filasCentral, ordenarFilasCentral, pendientesDeAprobacion, registrarEnviados, registrarPendientes, resumenCentral, simularEnvioDelMes, textoResultadoSimulacion,
@@ -138,7 +138,7 @@ export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar }
     <>
       <button type="button" className="portada-boton portada-boton-agentes" onClick={abrir} aria-haspopup="dialog"><IconoAgentes />Agentes</button>
 
-      <PanelLateral dialogoRef={dialogo} titulo="Central de envíos" subtitulo={`Informe mensual a los clientes · corte al ${formatearFechaLarga(fechaCorte)}`}>
+      <PanelLateral dialogoRef={dialogo} titulo="Central de envíos" subtitulo={`Informe mensual a los clientes · datos al ${formatearFechaLarga(fechaCorte)}`}>
         <div className="panel-ia-cuerpo">
           <dl className="central-resumen">
             <div><span className="casilla-icono"><IconoPower /></span><dt>Activos</dt><dd>{resumen.activos}<small> de {resumen.comercios}</small></dd></div>
@@ -163,7 +163,7 @@ export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar }
             {filas.map((f) => (
               <li key={f.clienteId} className="envio-entrada central-fila">
                 <div>
-                  <strong><Link href={`/comercio/${encodeURIComponent(f.clienteId)}`}>{f.nombre}</Link></strong>
+                  <strong><Enlace href={`/comercio/${encodeURIComponent(f.clienteId)}`}>{f.nombre}</Enlace></strong>
                   <small>{f.activo ? `${ETIQUETA_CANAL[f.canal]}${f.mes === null ? '' : ` · ${nombreMes(f.mes)}`}${f.requiereAprobacion ? ' · con aprobación' : ''}` : 'Sin envío automático'}</small>
                 </div>
                 <span className="envio-estado" data-estado={f.estado}>{ETIQUETA_ESTADO[f.estado]}</span>
