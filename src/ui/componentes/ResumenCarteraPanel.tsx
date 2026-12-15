@@ -21,7 +21,7 @@ function Mensual({ resumen }: { resumen: ResumenCartera }) {
   return (
     <article className="analisis">
       <TitularTarjeta etiquetaOrigen={resumen.origen.etiqueta} tono={resumen.tono}>{resumen.titular}</TitularTarjeta>
-      <ul className="puntos">
+      <ul className="hallazgos">
         {resumen.puntos.map((p) => <PuntoClave key={p.tema} tema={p.tema} etiqueta={TEMAS[p.tema]} clave={p.clave}>{p.texto}</PuntoClave>)}
       </ul>
       <TarjetaPanel titulo="Principales riesgos" icono={ICONO_RIESGOS}>

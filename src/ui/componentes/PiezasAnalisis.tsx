@@ -50,13 +50,13 @@ export function TitularTarjeta({ etiquetaOrigen, tono, children }: { etiquetaOri
 /** Casilla de un punto: ícono, tema, valor clave grande con color semántico y la frase explicativa debajo. */
 export function PuntoClave({ tema, etiqueta, clave, children }: { tema: TemaIcono; etiqueta: string; clave: ValorClave; children: ReactNode }) {
   return (
-    <li className="punto" data-tono={clave.tono}>
+    <li className="hallazgo" data-tono={clave.tono}>
       <span className="casilla-icono">{ICONOS[tema]}</span>
-      <div className="punto-cabeza">
-        <span className="punto-etiqueta">{etiqueta}</span>
-        <strong className="punto-valor">{clave.valor}</strong>
+      <div className="hallazgo-cabeza">
+        <span className="hallazgo-etiqueta">{etiqueta}</span>
+        <strong className="hallazgo-valor">{clave.valor}</strong>
       </div>
-      <p className="punto-texto">{children}</p>
+      <p className="hallazgo-texto">{children}</p>
     </li>
   );
 }
@@ -65,7 +65,7 @@ export function PuntoClave({ tema, etiqueta, clave, children }: { tema: TemaIcon
 export function TarjetaPanel({ titulo, icono, children }: { titulo?: string; icono?: ReactNode; children: ReactNode }) {
   return (
     <section className="tarjeta-panel">
-      {titulo !== undefined && <h4 className="tarjeta-titulo">{icono !== undefined && <span className="envio-titulo-icono">{icono}</span>}{titulo}</h4>}
+      {titulo !== undefined && <h4 className="panel-tarjeta-titulo">{icono !== undefined && <span className="envio-titulo-icono">{icono}</span>}{titulo}</h4>}
       {children}
     </section>
   );
