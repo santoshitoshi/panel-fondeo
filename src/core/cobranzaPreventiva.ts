@@ -10,6 +10,8 @@
 import type { Centavos, FechaISO } from '../domain/types.ts';
 import { diasEntre } from '../domain/fechas.ts';
 import type { ConfigCobranza } from './agentes.ts';
+import type { ItemBandeja } from './bandeja.ts';
+import type { CanalEnvio } from './envios.ts';
 import { formatearCentavos, formatearFechaLarga } from './formato.ts';
 import type { InformeCartera, InformeCliente } from './informe.ts';
 import { cuotasVencidas, montoDeCuota, vencimiento } from './prestamo.ts';
@@ -78,4 +80,18 @@ export function casosDeCobranza(informe: InformeCartera, config: ConfigCobranza)
 export function textoTareaAnalista(c: CasoCobranza): string {
   const cuotas = `${c.cuotasAtrasadas} ${c.cuotasAtrasadas === 1 ? 'cuota atrasada' : 'cuotas atrasadas'}`;
   return `${c.nombre}: ${cuotas} (${formatearCentavos(c.montoAtrasado)}), ${c.diasAtraso} días desde la cuota del ${formatearFechaLarga(c.cuota.fecha)}. Ya pasó por los avisos amable y firme: toca contacto directo para acordar un plan de pago.`;
+}
+
+const RESUMEN_ITEM: Record<TipoAviso, (c: CasoCobranza) => string> = {
+  recordatorio: (c) => `Recordatorio de cuota: ${formatearCentavos(c.cuota.monto)} el ${formatearFechaLarga(c.cuota.fecha)}`,
+  amable: (c) => `Recordatorio amable: ${c.cuotasAtrasadas === 1 ? '1 cuota atrasada' : `${c.cuotasAtrasadas} cuotas atrasadas`} (${formatearCentavos(c.montoAtrasado)})`,
+  firme: (c) => `Aviso firme: ${c.cuotasAtrasadas === 1 ? '1 cuota atrasada' : `${c.cuotasAtrasadas} cuotas atrasadas`} (${formatearCentavos(c.montoAtrasado)}), ${c.diasAtraso} días`,
+};
+
+/** Los casos que le llegan al cliente, como filas de la bandeja. `canales` es el canal elegido por cada comercio; sin él, email. */
+export function itemsDeCobranza(casos: readonly CasoCobranza[], canales: Readonly<Record<string, CanalEnvio>>): ItemBandeja[] {
+  return casos.filter(esAvisoAlCliente).map((c): ItemBandeja => ({
+    id: `cobranza:${c.clienteId}:${c.alCorte}`, agente: 'cobranza', clienteId: c.clienteId, fecha: c.alCorte, canal: canales[c.clienteId] ?? 'email',
+    partes: [c.paso], mes: null, titulo: c.nombre, resumen: RESUMEN_ITEM[c.paso](c), estado: 'pendiente',
+  }));
 }

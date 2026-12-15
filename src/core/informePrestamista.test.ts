@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cargarCartera } from '../ui/datos/cargarCartera.ts';
-import { textoParaPrestamista } from './informePrestamista.ts';
+import { itemPrestamista, textoParaPrestamista } from './informePrestamista.ts';
 import { redactarResumenCarteraDemo } from './resumenCartera.ts';
 
 test('el correo al prestamista sale del ResumenCartera tal cual: titular, puntos, riesgos y proyecciones, sin cálculos propios', async () => {
@@ -28,4 +28,12 @@ test('cambiar el resumen cambia el correo: no guarda una copia de los números',
   const otro = { ...resumen, titular: 'Titular inventado para el test.' };
   assert.ok(textoParaPrestamista(otro).cuerpo.includes('Titular inventado para el test.'));
   assert.ok(!textoParaPrestamista(otro).cuerpo.includes(resumen.titular));
+});
+
+test('itemPrestamista: una fila de la bandeja para el inversor, sin comercio, con el mes del resumen', async () => {
+  const resumen = redactarResumenCarteraDemo(await cargarCartera());
+  assert.deepEqual(itemPrestamista(resumen), {
+    id: 'informe_prestamista:2026-12-13', agente: 'informe_prestamista', clienteId: null, fecha: '2026-12-13', canal: 'email',
+    partes: ['informe_prestamista'], mes: null, titulo: 'Prestamista', resumen: 'Informe de la cartera · diciembre 2026', estado: 'pendiente',
+  });
 });

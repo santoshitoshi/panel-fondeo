@@ -2,6 +2,7 @@
 // (el mismo del botón "Resumen de la cartera" de Inicio) y el PDF adjunto es el de `/informe/cartera/resumen/pdf`.
 // No calcula ni guarda ningún número: todo sale del resumen que recibe.
 
+import type { ItemBandeja } from './bandeja.ts';
 import { formatearCentavos, formatearFechaLarga } from './formato.ts';
 import type { ResumenCartera } from './resumenCartera.ts';
 
@@ -25,4 +26,12 @@ export function textoParaPrestamista(r: ResumenCartera): { asunto: string; cuerp
     'Adjunto: el informe completo en PDF.',
   ];
   return { asunto: `Informe de la cartera · ${r.etiquetaMes}`, cuerpo: lineas.join('\n') };
+}
+
+/** La fila de la bandeja para el informe al prestamista (no es para un comercio). */
+export function itemPrestamista(r: ResumenCartera): ItemBandeja {
+  return {
+    id: `informe_prestamista:${r.corte}`, agente: 'informe_prestamista', clienteId: null, fecha: r.corte, canal: 'email',
+    partes: ['informe_prestamista'], mes: null, titulo: 'Prestamista', resumen: `Informe de la cartera · ${r.etiquetaMes}`, estado: 'pendiente',
+  };
 }

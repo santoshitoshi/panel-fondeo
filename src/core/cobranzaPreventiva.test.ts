@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cargarCartera } from '../ui/datos/cargarCartera.ts';
 import { CONFIGS_PREDETERMINADAS } from './agentes.ts';
 import { DIAS_AVISO_ANALISTA_PREDETERMINADO } from './agentes.ts';
-import { casosDeCobranza, textoTareaAnalista, type CasoCobranza } from './cobranzaPreventiva.ts';
+import { casosDeCobranza, itemsDeCobranza, textoTareaAnalista, type CasoCobranza } from './cobranzaPreventiva.ts';
 
 const config = { ...CONFIGS_PREDETERMINADAS.cobranza, activo: true };
 const por = (casos: readonly CasoCobranza[], paso: CasoCobranza['paso']) => casos.filter((c) => c.paso === paso).map((c) => c.clienteId).sort();
@@ -89,4 +89,18 @@ test('la escalera completa se ve según la fecha de los datos (D83): firme a los
   assert.deepEqual(por(dia10, 'firme'), []);
   assert.deepEqual(por(dia10, 'aviso_analista'), ['c-autos', 'c-ferreteria', 'c-lavadero-4']); // 10 días: el borde es inclusivo
   assert.equal(DIAS_AVISO_ANALISTA_PREDETERMINADO, config.diasAnalista);
+});
+
+test('itemsDeCobranza: un ítem por cliente para la bandeja, con su canal; el aviso al analista no es un ítem', async () => {
+  const casos = casosDeCobranza(await cargarCartera(), config);
+  const items = itemsDeCobranza(casos, { 'c-lavadero-3': 'whatsapp' });
+  assert.deepEqual(items.map((i) => i.clienteId).sort(), ['c-lavadero', 'c-lavadero-3']);
+  const amable = items.find((i) => i.clienteId === 'c-lavadero-3')!;
+  assert.deepEqual({ ...amable, titulo: '', resumen: '' }, {
+    id: 'cobranza:c-lavadero-3:2026-12-13', agente: 'cobranza', clienteId: 'c-lavadero-3', fecha: '2026-12-13', canal: 'whatsapp',
+    partes: ['amable'], mes: null, titulo: '', resumen: '', estado: 'pendiente',
+  });
+  assert.equal(items.find((i) => i.clienteId === 'c-lavadero')!.canal, 'email'); // sin canal elegido: email
+  assert.match(amable.resumen, /^Recordatorio amable: 1 cuota atrasada/);
+  assert.match(items.find((i) => i.clienteId === 'c-lavadero')!.resumen, /^Recordatorio de cuota/);
 });
