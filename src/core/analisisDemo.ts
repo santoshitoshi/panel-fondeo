@@ -81,9 +81,9 @@ function puntoPagos(m: ResumenMes): string {
 
 function puntoAlertas(m: ResumenMes): string {
   if (m.alertas === null) return 'Todavía no hay historia suficiente para evaluar las alertas de este mes.';
-  if (m.alertas.length === 0) return 'Sin alertas al cerrar el mes.';
+  if (m.alertas.length === 0) return `Sin alertas ${m.parcial ? 'hasta hoy' : 'al cerrar el mes'}.`;
   const nombres = m.alertas.map((a) => etiquetaTipoAlerta(a.tipo).toLowerCase());
-  return `Alertas al cerrar el mes: ${nombres.join(', ')}.`;
+  return `Alertas ${m.parcial ? 'hasta hoy' : 'al cerrar el mes'}: ${nombres.join(', ')}.`;
 }
 
 /** De la más urgente a la menos. */

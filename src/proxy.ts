@@ -1,5 +1,5 @@
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server.js';
+import type { NextRequest } from 'next/server.js';
 import { NOMBRE_COOKIE, configuracionDeAcceso, esRutaPublica, verificarToken } from './core/sesion.ts';
 
 // Sin sesión válida, todo redirige a /login (D52). Con sesión, /login lleva a Inicio.

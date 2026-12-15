@@ -100,3 +100,14 @@ test('sobrevive a JSON.stringify (cruza de servidor a navegador)', () => {
   const a = analizar();
   assert.deepEqual(JSON.parse(JSON.stringify(a)), a);
 });
+
+test('mes en curso: el punto de alertas dice "hasta hoy" y no "al cerrar el mes"', () => {
+  const enCurso = { mes: '2026-12', parcial: true, dias: 13, hasta: '2026-12-13' };
+  const t = (m: Partial<ResumenMes>) => analizar({ ...enCurso, ...m }).puntos.find((p) => p.tema === 'alertas')!.texto;
+  const alerta = { tipo: 'pagos_atrasados', severidad: 'riesgo', evidencia: { cuotasAtrasadas: 2, cuotaSemanal: 1, montoAtrasado: 2 } } as const;
+  assert.match(t({ alertas: [] }), /^Sin alertas hasta hoy\.$/);
+  assert.match(t({ alertas: [alerta], estado: 'riesgo' }), /^Alertas hasta hoy: pagos atrasados\.$/i);
+  assert.doesNotMatch(t({ alertas: [] }) + t({ alertas: [alerta], estado: 'riesgo' }), /cerrar/);
+  // un mes terminado sigue hablando de su cierre
+  assert.match(analizar({ alertas: [] }).puntos.find((p) => p.tema === 'alertas')!.texto, /al cerrar el mes/);
+});
