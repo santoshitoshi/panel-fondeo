@@ -3,12 +3,11 @@
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { autenticar } from '../../core/usuariosSemilla.ts';
+import { estadoConError, type EstadoLogin } from '../../core/login.ts';
 import { crearLimitador, textoBloqueo } from '../../core/intentos.ts';
 import { DURACION_SESION_MS, NOMBRE_COOKIE, configuracionDeAcceso, crearToken } from '../../core/sesion.ts';
 
-export interface EstadoLogin {
-  error: string | null;
-}
+export type { EstadoLogin };
 
 // En memoria (D70): no es confiable en serverless; en producción va en una base o servicio.
 const limitador = crearLimitador();
@@ -24,13 +23,13 @@ export async function ingresar(_previo: EstadoLogin, datos: FormData): Promise<E
   const cabeceras = await headers();
   const claves = [`usuario:${usuario.trim().toLowerCase().slice(0, 64)}`, `ip:${ipDe(cabeceras)}`];
   const bloqueo = limitador.bloqueoRestanteMs(claves, Date.now());
-  if (bloqueo > 0) return { error: textoBloqueo(bloqueo) };
+  if (bloqueo > 0) return estadoConError(usuario, textoBloqueo(bloqueo));
 
   const encontrado = autenticar(usuario, clave);
   if (encontrado === null) {
     limitador.registrarFallo(claves, Date.now());
     const ahora = limitador.bloqueoRestanteMs(claves, Date.now());
-    return { error: ahora > 0 ? textoBloqueo(ahora) : 'Usuario o contraseña incorrectos. Revisa los datos e intenta de nuevo.' };
+    return estadoConError(usuario, ahora > 0 ? textoBloqueo(ahora) : 'Usuario o contraseña incorrectos. Revisa los datos e intenta de nuevo.');
   }
   limitador.registrarExito(claves.slice(0, 1)); // solo el del usuario: entrar bien con una cuenta no borra los fallos de la IP
   const token = await crearToken({ usuario: encontrado.usuario, rol: encontrado.rol }, configuracionDeAcceso(process.env).secreto, Date.now());

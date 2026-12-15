@@ -3,12 +3,11 @@
 import { useActionState, useEffect, useState } from 'react';
 import { CLAVE_INGRESO_PENDIENTE } from '../../core/sonido.ts';
 import { prepararAudio, sonar } from '../sonido/sonar.ts';
-import { ingresar, type EstadoLogin } from '../sesion/acciones.ts';
-
-const inicial: EstadoLogin = { error: null };
+import { ESTADO_LOGIN_INICIAL } from '../../core/login.ts';
+import { ingresar } from '../sesion/acciones.ts';
 
 export function FormularioLogin() {
-  const [estado, accion, pendiente] = useActionState(ingresar, inicial);
+  const [estado, accion, pendiente] = useActionState(ingresar, ESTADO_LOGIN_INICIAL);
   const [visible, setVisible] = useState(false);
 
   // Clave incorrecta, bloqueo: tono grave. Un ingreso correcto recarga la pantalla, así que suena en el panel (SonidoDeIngreso).
@@ -27,7 +26,7 @@ export function FormularioLogin() {
       {estado.error && <p className="login-error" role="alert">{estado.error}</p>}
       <label className="campo">
         <span>Usuario</span>
-        <input name="usuario" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus />
+        <input name="usuario" type="text" defaultValue={estado.usuario} autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus />
       </label>
       <label className="campo">
         <span>Contraseña</span>

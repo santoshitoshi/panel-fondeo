@@ -76,6 +76,7 @@ export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar }
     setAviso(null);
     leerTodo();
     dialogo.current?.showModal();
+    sonar('informe-listo'); // la lista ya está leída y armada (D79)
   };
 
   const filas = ordenarFilasCentral(filasCentral(comercios, guardados));

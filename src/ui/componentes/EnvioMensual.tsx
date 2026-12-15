@@ -109,11 +109,17 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
     }
   };
 
+  // Suena el pop suave al abrir, cuando la vista previa y el historial ya están leídos (D79).
+  const abrir = () => {
+    dialogo.current?.showModal();
+    if (cargado) sonar('informe-listo');
+  };
+
   const sePuedeSimular = informe !== null && config.activo && puedeSimular(guardado, informe.mes, config.canal);
 
   return (
     <>
-      <button type="button" className="boton boton-agentes" onClick={() => dialogo.current?.showModal()} aria-haspopup="dialog"><IconoAgentes />Agentes</button>
+      <button type="button" className="boton boton-agentes" onClick={abrir} aria-haspopup="dialog"><IconoAgentes />Agentes</button>
 
       <PanelLateral dialogoRef={dialogo} titulo="Envío automático del informe mensual" subtitulo={nombre}>
         <div className="panel-ia-cuerpo">
