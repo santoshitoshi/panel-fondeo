@@ -99,7 +99,7 @@ export const CLAVE_INGRESO_PENDIENTE = 'panel-fondeo:ingreso-pendiente';
  * Elementos de navegación que hacen "tic" al tocarlos (D80): tarjetas de sector de Inicio, ítems de la barra lateral, tarjetas de comercio
  * de la pantalla de Sector y filas de las listas de Inicio que llevan a un comercio. Se marcan con `data-tic="<valor>"`; lo que no esté acá no suena.
  */
-export const ELEMENTOS_CON_TIC = ['tarjeta-sector', 'item-barra', 'tarjeta-comercio', 'fila-comercio', 'perfil-usuario', 'perfil-preferencias'] as const;
+export const ELEMENTOS_CON_TIC = ['tarjeta-sector', 'item-barra', 'tarjeta-comercio', 'fila-comercio', 'perfil-usuario', 'perfil-preferencias', 'tarjeta-agente'] as const;
 
 /** "Cerrar sesión" del menú de perfil (D82): el pop descendente de "Listo" del modo edición, antes de salir. "Mi perfil" (deshabilitado) no lleva marca. */
 export const ELEMENTO_DE_SALIDA = 'perfil-salir';

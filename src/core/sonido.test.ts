@@ -66,7 +66,7 @@ test('el volumen escala los tonos y nunca supera un tope seguro', () => {
 });
 
 test('D80: qué elementos de navegación hacen tic al tocarlos', () => {
-  assert.deepEqual([...ELEMENTOS_CON_TIC], ['tarjeta-sector', 'item-barra', 'tarjeta-comercio', 'fila-comercio', 'perfil-usuario', 'perfil-preferencias']);
+  assert.deepEqual([...ELEMENTOS_CON_TIC], ['tarjeta-sector', 'item-barra', 'tarjeta-comercio', 'fila-comercio', 'perfil-usuario', 'perfil-preferencias', 'tarjeta-agente']);
   for (const e of ELEMENTOS_CON_TIC) {
     assert.equal(eventoDeToque(e), 'tic-navegacion');
     assert.equal(sonidoDeEvento(eventoDeToque(e)!), 'tic'); // el mismo tic del selector de volumen

@@ -2,6 +2,7 @@ import { etiquetaSector, type ResumenSector } from '../../core/sectores.ts';
 import { IconoSector } from './IconoSector.tsx';
 import { ItemNav } from './ItemNav.tsx';
 import type { Sesion } from '../../core/sesion.ts';
+import { IconoAgentes } from './Cabecera.tsx';
 import { MenuPerfil } from './MenuPerfil.tsx';
 
 /** Navegación fija: Inicio y los sectores, cada uno con la cantidad de comercios en Riesgo (número y punto, no solo color). */
@@ -14,6 +15,10 @@ export function BarraLateral({ sectores, sesion }: { sectores: ResumenSector[]; 
           <path d="M4 10.5L12 4l8 6.5V20H4z" /><path d="M10 20v-5h4v5" />
         </svg></span>
         Inicio
+      </ItemNav>
+      <ItemNav href="/agentes">
+        <span className="icono-nav rubro-agentes"><IconoAgentes /></span>
+        Agentes
       </ItemNav>
       <p className="nav-titulo">Sectores</p>
       {sectores.map((r) => (

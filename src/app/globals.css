@@ -1221,3 +1221,40 @@ button { font-size: 0.8667rem; }
 .s6-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .s6-acepta-cripto { display: inline-flex; align-items: center; gap: 0.3333rem; padding: 1px 0.5333rem; border-radius: 66.6rem; background: #e2e8f0; box-shadow: 0 0 0 1px #b9c6d6; color: #3d556f; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
 .s6-acepta-cripto svg { color: var(--c-cripto); }
+
+/* ---------- Sección "Agentes" (D87). Prefijo ag-: ninguna clase repite una base (lección de D76). ---------- */
+.rubro-agentes { --tono: #155e75; --tono-suave: #cffafe; --tono-claro: #67e8f9; }
+.pagina-agentes { padding: 2.1333rem 2.1333rem 3.7333rem; }
+.ag-resumen { margin: 0 0 1.3333rem; display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(13.3333rem, 1fr)); }
+.ag-resumen > div { padding: 0.9333rem 1.2rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: 0.9333rem; box-shadow: var(--sombra); }
+.ag-resumen dt { color: var(--texto-suave); font-size: 0.9333rem; font-weight: 600; }
+.ag-resumen dd { margin: 0.2667rem 0 0; font-size: 1.8667rem; font-weight: 700; letter-spacing: -0.01em; }
+.ag-resumen dd small { color: var(--texto-suave); font-size: 0.9333rem; font-weight: 500; letter-spacing: 0; }
+.ag-tarjetas { display: grid; gap: 1.0667rem; grid-template-columns: repeat(auto-fit, minmax(23.3333rem, 1fr)); margin-bottom: 1.6rem; }
+.ag-tarjeta { --ag-tono: #334155; --ag-suave: #e2e8f0; display: flex; flex-direction: column; gap: 0.8rem; padding: 1.2rem 1.3333rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: 0.9333rem; box-shadow: var(--sombra); }
+.ag-tarjeta[data-agente='informe_cliente'] { --ag-tono: #155e75; --ag-suave: #cffafe; }
+.ag-tarjeta[data-agente='informe_prestamista'] { --ag-tono: #4338ca; --ag-suave: #eceafb; }
+.ag-tarjeta[data-agente='cobranza'] { --ag-tono: #86198f; --ag-suave: #fae8ff; }
+.ag-cabeza { display: flex; align-items: center; gap: 0.8rem; }
+.ag-icono { display: grid; place-items: center; flex: none; width: 2.5333rem; height: 2.5333rem; border-radius: 0.6667rem; background: var(--ag-suave); color: var(--ag-tono); }
+.ag-titulo { flex: 1 1 auto; min-width: 0; }
+.ag-titulo h3 { margin: 0; font-size: 1.1333rem; line-height: 1.25; }
+.ag-destino { display: inline-block; margin-top: 0.2rem; padding: 1px 0.5333rem; border-radius: 66.6rem; background: var(--ag-suave); color: var(--ag-tono); font-size: 0.8667rem; font-weight: 600; }
+.ag-descripcion { margin: 0; color: var(--texto-suave); font-size: 0.9333rem; line-height: 1.45; }
+.ag-contexto { margin: 0; font-size: 0.9333rem; font-weight: 600; }
+.ag-datos { margin: 0; display: grid; gap: 0.5333rem; padding: 0.8rem 0.9333rem; background: #f3f3ef; border-radius: 0.6667rem; }
+.ag-datos dt { color: var(--texto-suave); font-size: 0.8667rem; font-weight: 600; }
+.ag-datos dd { margin: 0.1333rem 0 0; font-size: 0.9333rem; font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2667rem 0.5333rem; }
+.ag-datos dd[data-apagado='true'] { color: var(--texto-suave); font-weight: 500; }
+.ag-datos dd small { flex-basis: 100%; color: var(--texto-suave); font-size: 0.8667rem; font-weight: 400; }
+.ag-sin { color: var(--texto-suave); font-weight: 500; }
+.ag-resultado { padding: 1px 0.5333rem; border-radius: 66.6rem; font-size: 0.8667rem; font-weight: 700; background: #eeeeea; color: var(--texto-suave); }
+.ag-resultado[data-tono='pendiente'] { background: #fdf0d5; color: #7a5200; }
+.ag-resultado[data-tono='ok'] { background: #e6f3ec; color: #17633c; }
+.ag-resultado[data-tono='error'] { background: #fbe6e4; color: #a11d12; }
+.ag-resultado-texto { font-weight: 500; }
+.ag-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5333rem 0.8rem; margin-top: auto; padding-top: 0.2667rem; }
+.ag-simular { font-weight: 600; }
+.ag-simular:disabled { opacity: 0.6; cursor: default; }
+@media (hover: hover) and (pointer: fine) { .ag-tarjeta:hover { border-color: #c5c5bd; } }
+@media (max-width: 820px) { .pagina-agentes { padding: 1.6rem 1.0667rem 2.6667rem; } }
