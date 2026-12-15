@@ -7,7 +7,7 @@ import { evaluarAlertas } from './alertas.ts';
 import type { Comparacion, SemanaConciliada } from './conciliacion.ts';
 import {
   etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, explicarAlerta, formatearFechaLarga, formatearCentavos, formatearCobertura,
-  estadoCuotas, filasConciliacion, textoCuotas, formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia,
+  estadoCuotas, filasConciliacion, textoCuotas, formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia, nombreMes,
 } from './formato.ts';
 
 test('formatearCentavos (es-PR): dólares con coma de miles, punto decimal y siempre dos decimales', () => {
@@ -196,4 +196,10 @@ test('estadoCuotas: Al día en verde sin atrasadas; 1 cuota en Atención; 2 o m�
 test('textoCuotas: "13 de 35 cuotas"', () => {
   assert.equal(textoCuotas(13, 35), '13 de 35 cuotas');
   assert.equal(textoCuotas(1, 1), '1 de 1 cuotas');
+});
+
+test('nombreMes: mes escrito en español y año', () => {
+  assert.equal(nombreMes('2026-11'), 'noviembre 2026');
+  assert.equal(nombreMes('2027-01'), 'enero 2027');
+  assert.throws(() => nombreMes('2026-13'), RangeError);
 });

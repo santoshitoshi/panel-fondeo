@@ -125,3 +125,84 @@ test('posicionEnRango: dónde cae la estimada entre la peor y la mejor semana, d
   assert.equal(posicionEnRango(100, 100, 100), 0.5); // sin rango: al medio
   assert.equal(posicionEnRango(100, 500, 200), 1); // nunca se sale de la barra
 });
+
+// --- Horizonte en días (D62) ---
+import { HORIZONTES, proyectarHorizonte } from './proyeccion.ts';
+import type { ResumenPrestamo } from './prestamo.ts';
+
+const prestamoResumen = (extra: Partial<ResumenPrestamo> = {}): ResumenPrestamo => ({
+  montoOtorgado: 0, totalAPagar: 0, cuotaSemanal: 100_000, fechaOtorgado: '2026-09-01', pagado: 0, saldo: 2_000_000, cuotasTotales: 20,
+  cuotasPagadas: 0, cuotasAtrasadas: 0, proximoPago: '2026-12-20', saldado: false, fechaSaldo: '2027-04-25', ...extra,
+});
+const base = () => proyectar(semanas(300_000, 300_000, 300_000, 300_000, 200_000, 400_000, 300_000, 300_000), 100_000, RANGO)!;
+
+test('horizontes: 60, 90 y 120 días', () => {
+  assert.deepEqual([...HORIZONTES], [60, 90, 120]);
+});
+
+test('horizonte: las ventas proyectadas son la semana estimada por los días / 7, en enteros', () => {
+  const h = proyectarHorizonte(base(), prestamoResumen(), CORTE, 90);
+  assert.equal(h.dias, 90);
+  assert.equal(h.hasta, sumarDias(CORTE, 90));
+  // 300.000 por semana: en 90 días 300.000 * 90 / 7 = 3.857.142,86 -> 3.857.143
+  assert.equal(h.ventas.central, 3_857_143);
+  assert.equal(h.ventas.bajo, Math.round((200_000 * 90) / 7));
+  assert.equal(h.ventas.alto, Math.round((400_000 * 90) / 7));
+  assert.ok(Number.isInteger(h.ventas.central));
+});
+
+test('horizonte: la banda se abre con los días (el ancho crece con el horizonte)', () => {
+  const ancho = (d: number) => { const h = proyectarHorizonte(base(), prestamoResumen(), CORTE, d); return h.ventas.alto - h.ventas.bajo; };
+  assert.ok(ancho(60) < ancho(90));
+  assert.ok(ancho(90) < ancho(120));
+  const h = proyectarHorizonte(base(), prestamoResumen(), CORTE, 120);
+  const anchos = h.puntos.map((p) => p.alto - p.bajo);
+  assert.deepEqual(anchos, [...anchos].sort((a, b) => a - b));
+  assert.equal(anchos[0], 0); // hoy no hay incertidumbre
+});
+
+test('horizonte: los puntos van de hoy al último día, cada 7 días, y el último cae justo en el horizonte', () => {
+  const h = proyectarHorizonte(base(), prestamoResumen(), CORTE, 60);
+  assert.deepEqual(h.puntos.map((p) => p.dia), [0, 7, 14, 21, 28, 35, 42, 49, 56, 60]);
+  assert.equal(h.puntos[0]!.fecha, CORTE);
+  assert.equal(h.puntos.at(-1)!.central, h.ventas.central);
+  assert.equal(h.puntos.at(-1)!.obligacion, h.obligacion);
+});
+
+test('horizonte: la cobertura es lo proyectado contra las cuotas que vencen en el horizonte', () => {
+  const h = proyectarHorizonte(base(), prestamoResumen(), CORTE, 70);
+  // 10 cuotas de 100.000 en 70 días; 3.000.000 de ventas -> 3,0x
+  assert.equal(h.obligacion, 1_000_000);
+  assert.equal(h.cobertura!.central, 3);
+  assert.equal(h.estadoCentral, 'ok');
+  assert.equal(h.estadoBajo, 'atencion'); // 2.000.000 / 1.000.000 = 2,0x
+});
+
+test('horizonte: las cuotas atrasadas suman a lo que hay que cubrir', () => {
+  const h = proyectarHorizonte(base(), prestamoResumen({ cuotasAtrasadas: 2 }), CORTE, 70);
+  assert.equal(h.obligacion, 1_200_000);
+});
+
+test('horizonte: lo que hay que cubrir nunca supera el saldo; el préstamo se salda dentro del horizonte', () => {
+  const h = proyectarHorizonte(base(), prestamoResumen({ saldo: 300_000, fechaSaldo: sumarDias(CORTE, 21) }), CORTE, 120);
+  assert.equal(h.obligacion, 300_000);
+  assert.equal(h.saldaEnHorizonte, true);
+  assert.equal(h.fechaSaldo, sumarDias(CORTE, 21));
+});
+
+test('horizonte: si el saldo es posterior al horizonte, no se salda dentro', () => {
+  const h = proyectarHorizonte(base(), prestamoResumen({ fechaSaldo: sumarDias(CORTE, 200) }), CORTE, 120);
+  assert.equal(h.saldaEnHorizonte, false);
+});
+
+test('horizonte: con el préstamo saldado no hay cuotas que cubrir ni cobertura', () => {
+  const h = proyectarHorizonte(base(), prestamoResumen({ saldado: true, saldo: 0, fechaSaldo: '2026-11-01' }), CORTE, 90);
+  assert.equal(h.obligacion, 0);
+  assert.equal(h.cobertura, null);
+  assert.equal(h.estadoCentral, null);
+  assert.equal(h.saldado, true);
+});
+
+test('horizonte: días inválidos', () => {
+  for (const d of [0, -5, 30.5, NaN]) assert.throws(() => proyectarHorizonte(base(), prestamoResumen(), CORTE, d), RangeError);
+});

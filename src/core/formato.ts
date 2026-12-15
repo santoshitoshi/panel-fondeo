@@ -151,3 +151,13 @@ export function estadoCuotas(atrasadas: number): { texto: string; estado: Estado
 }
 
 export const textoCuotas = (pagadas: number, total: number): string => `${pagadas} de ${total} cuotas`;
+
+const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+/** '2026-11' -> "noviembre 2026". */
+export function nombreMes(mes: string): string {
+  const [anio, numero] = mes.split('-');
+  const nombre = MESES_LARGOS[Number(numero) - 1];
+  if (nombre === undefined || !/^\d{4}$/.test(anio ?? '')) throw new RangeError(`mes inválido: ${mes}`);
+  return `${nombre} ${anio}`;
+}

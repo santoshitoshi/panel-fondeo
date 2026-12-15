@@ -15,6 +15,7 @@ import {
 import { pagosHastaCorte, resumirPrestamo, type ResumenPrestamo } from './prestamo.ts';
 import { proyectar, type Proyeccion } from './proyeccion.ts';
 import { PERIODOS, type DetallePeriodo, type Periodo } from './periodo.ts';
+import { resumenesMensuales, type ResumenMes } from './analisis.ts';
 import { evaluarRenovacion, type Renovacion } from './renovacion.ts';
 
 /** Ventana del gráfico y de las métricas de mezcla, ticket y día de la semana (D19). */
@@ -52,6 +53,8 @@ export type InformeCliente = {
   productoTop: ProductoTop | null;
   /** Medios de pago y producto más vendido en 30, 60 y 90 días, para el selector de período (D49). */
   porPeriodo: Record<Periodo, DetallePeriodo>;
+  /** Un resumen por mes con datos completos, del más viejo al más nuevo (D62). */
+  meses: ResumenMes[];
 };
 
 export type InformeCartera = {
@@ -61,7 +64,8 @@ export type InformeCartera = {
   clientes: InformeCliente[];
 };
 
-export function informeCliente({ cliente, ventas, depositos, pagos, rango }: DatosCliente): InformeCliente {
+export function informeCliente(datos: DatosCliente): InformeCliente {
+  const { cliente, ventas, depositos, pagos, rango } = datos;
   const corte = rango.hasta;
   const alertas = evaluarAlertas(cliente, ventas, depositos, rango, pagos);
   return {
@@ -91,6 +95,7 @@ export function informeCliente({ cliente, ventas, depositos, pagos, rango }: Dat
       montosMedios: montosPorMedio(ventas, corte, dias),
       productoTop: productoMasVendido(ventas, corte, dias),
     }])) as Record<Periodo, DetallePeriodo>,
+    meses: resumenesMensuales(datos),
   };
 }
 
