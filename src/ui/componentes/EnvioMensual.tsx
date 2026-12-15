@@ -110,7 +110,7 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
 
   return (
     <>
-      <button type="button" className="boton" onClick={() => dialogo.current?.showModal()} aria-haspopup="dialog"><IconoAgentes />Agentes</button>
+      <button type="button" className="boton boton-agentes" onClick={() => dialogo.current?.showModal()} aria-haspopup="dialog"><IconoAgentes />Agentes</button>
 
       <PanelLateral dialogoRef={dialogo} titulo="Envío automático del informe mensual" subtitulo={nombre}>
         <div className="panel-ia-cuerpo">

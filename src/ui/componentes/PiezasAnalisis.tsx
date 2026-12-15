@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { Matiz } from '../../core/matizPunto.ts';
 import type { TemaPunto, ValorClave } from '../../core/analisisDemo.ts';
 import type { Estado } from '../../core/alertas.ts';
 import type { TemaResumen } from '../../core/resumenCartera.ts';
@@ -48,9 +49,9 @@ export function TitularTarjeta({ etiquetaOrigen, tono, children }: { etiquetaOri
 }
 
 /** Casilla de un punto: ícono, tema, valor clave grande con color semántico y la frase explicativa debajo. */
-export function PuntoClave({ tema, etiqueta, clave, children }: { tema: TemaIcono; etiqueta: string; clave: ValorClave; children: ReactNode }) {
+export function PuntoClave({ tema, etiqueta, clave, matiz, children }: { tema: TemaIcono; etiqueta: string; clave: ValorClave; matiz?: Matiz; children: ReactNode }) {
   return (
-    <li className="hallazgo" data-tono={clave.tono}>
+    <li className="hallazgo" data-tono={clave.tono} data-matiz={matiz}>
       <span className="casilla-icono">{ICONOS[tema]}</span>
       <div className="hallazgo-cabeza">
         <span className="hallazgo-etiqueta">{etiqueta}</span>

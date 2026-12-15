@@ -75,7 +75,7 @@ export function InformeIA({ clienteId, nombre, fechaCorte, meses, proyeccion, es
 
   return (
     <>
-      <button type="button" className="boton" onClick={abrir} aria-haspopup="dialog"><IconoDestello />Informe IA</button>
+      <button type="button" className="boton boton-ia" onClick={abrir} aria-haspopup="dialog"><IconoDestello />Informe IA</button>
 
       <PanelLateral dialogoRef={dialogo} titulo="Informe IA" subtitulo={nombre}>
           <div className="panel-ia-pestanias" role="tablist" aria-label="Secciones del informe">

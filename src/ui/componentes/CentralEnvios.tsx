@@ -130,7 +130,7 @@ export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar }
 
   return (
     <>
-      <button type="button" className="portada-boton" onClick={abrir} aria-haspopup="dialog"><IconoAgentes />Agentes</button>
+      <button type="button" className="portada-boton portada-boton-agentes" onClick={abrir} aria-haspopup="dialog"><IconoAgentes />Agentes</button>
 
       <PanelLateral dialogoRef={dialogo} titulo="Central de envíos" subtitulo={`Informe mensual a los clientes · corte al ${formatearFechaLarga(fechaCorte)}`}>
         <div className="panel-ia-cuerpo">

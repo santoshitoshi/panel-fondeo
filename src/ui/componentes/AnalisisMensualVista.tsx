@@ -1,4 +1,5 @@
 import type { AnalisisMensual, TemaPunto } from '../../core/analisisDemo.ts';
+import { matizDelPunto } from '../../core/matizPunto.ts';
 import { PuntoClave, RecomendacionTarjeta, TitularTarjeta } from './PiezasAnalisis.tsx';
 
 export const TEMAS: Record<TemaPunto, string> = {
@@ -11,7 +12,7 @@ export function AnalisisMensualVista({ analisis }: { analisis: AnalisisMensual }
     <article className="analisis">
       <TitularTarjeta etiquetaOrigen={analisis.origen.etiqueta} tono="neutro">{analisis.titular}</TitularTarjeta>
       <ul className="hallazgos">
-        {analisis.puntos.map((p) => <PuntoClave key={p.tema} tema={p.tema} etiqueta={TEMAS[p.tema]} clave={p.clave}>{p.texto}</PuntoClave>)}
+        {analisis.puntos.map((p) => <PuntoClave key={p.tema} tema={p.tema} etiqueta={TEMAS[p.tema]} clave={p.clave} matiz={matizDelPunto(p.tema, p.clave.tono)}>{p.texto}</PuntoClave>)}
       </ul>
       <RecomendacionTarjeta estado={analisis.recomendacion.estado}>{analisis.recomendacion.texto}</RecomendacionTarjeta>
     </article>

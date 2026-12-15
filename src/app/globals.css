@@ -1066,3 +1066,34 @@ body:has(.panel-ia[open]) { overflow: hidden; }
 /* Central de envíos y panel de envío: filas y casillas blancas sobre el gris */
 .central-resumen > div, .central-fila { background: var(--superficie); box-shadow: var(--sombra); border-radius: 12px; }
 .panel-ia-cuerpo > .ia-error, .panel-ia-cuerpo > .vacio { margin-top: 0; }
+
+/* ---------- Color por punto del Análisis mensual y botones Informe IA / Agentes (D77) ---------- */
+/* Solo las casillas con data-matiz (pestaña "Análisis mensual" del comercio); las del Resumen de la cartera no lo llevan. Todos los textos pasan AA sobre su fondo. */
+.hallazgo[data-matiz] { --hz-fondo: #fff; --hz-borde: var(--borde); background: var(--hz-fondo); border-color: var(--hz-borde); }
+.hallazgo[data-matiz='indigo'] { --hz-fondo: #eef0ff; --hz-borde: #c7d2fe; --color: #4338ca; }
+.hallazgo[data-matiz='cian'] { --hz-fondo: #ecfeff; --hz-borde: #a5e4ee; --color: #0e5f73; }
+.hallazgo[data-matiz='violeta'] { --hz-fondo: #f5f0ff; --hz-borde: #d9c9fb; --color: #6d28d9; }
+.hallazgo[data-matiz='verde'] { --hz-fondo: #e6f3ec; --hz-borde: #b5dcc6; --color: #17633c; }
+.hallazgo[data-matiz='ambar'] { --hz-fondo: #fbf0d9; --hz-borde: #ecd29a; --color: #7a5200; }
+.hallazgo[data-matiz='rojo'] { --hz-fondo: #fbe6e4; --hz-borde: #f0b8b2; --color: #a11d12; }
+.hallazgo[data-matiz='gris'] { --hz-fondo: #f3f3ef; --hz-borde: var(--borde); --color: #4d4d49; }
+.hallazgo[data-matiz] .casilla-icono { background: color-mix(in srgb, var(--color) 14%, #fff); box-shadow: inset 0 0 0 1px var(--hz-borde); }
+.hallazgo[data-matiz] .hallazgo-texto { border-top-color: var(--hz-borde); }
+
+@property --boton-relleno { syntax: '<color>'; inherits: false; initial-value: #ffffff; }
+.boton.boton-ia, .boton.boton-agentes { transition: transform var(--dur-press) var(--ease-out), --boton-relleno var(--dur-press) var(--ease-out), border-color var(--dur-press) var(--ease-out); }
+.boton.boton-ia { --boton-relleno: #f5f0ff; border-color: transparent; color: #5b21b6; background: linear-gradient(var(--boton-relleno), var(--boton-relleno)) padding-box, linear-gradient(135deg, #818cf8, #a78bfa) border-box; }
+.boton.boton-agentes { --boton-relleno: #ecfeff; border-color: #3bb4cc; color: #0e5f73; background: var(--boton-relleno); }
+.boton.boton-ia:active, .boton.boton-agentes:active { transform: scale(0.98); }
+@media (hover: hover) and (pointer: fine) {
+  .boton.boton-ia:hover:not(:disabled) { --boton-relleno: #ebe1ff; border-color: transparent; }
+  .boton.boton-agentes:hover:not(:disabled) { --boton-relleno: #d4f4fa; border-color: #1b94ad; }
+}
+@media (prefers-reduced-motion: reduce) { .boton.boton-ia:active, .boton.boton-agentes:active { transform: none; } }
+/* En la portada (fondo con degradado) siguen blancos: solo cambian ícono y texto. */
+.portada-boton.portada-boton-ia { color: #5b21b6; }
+.portada-boton.portada-boton-agentes { color: #0e5f73; }
+@media (hover: hover) and (pointer: fine) {
+  .portada-boton.portada-boton-ia:hover { background: #f5f0ff; }
+  .portada-boton.portada-boton-agentes:hover { background: #ecfeff; }
+}
