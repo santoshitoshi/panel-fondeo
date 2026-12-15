@@ -1,0 +1,81 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import type { FilaCartera } from '../../core/cartera.ts';
+import { estadoCobertura } from '../../core/alertas.ts';
+import {
+  etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, formatearCentavos, formatearCobertura, formatearFechaLarga, formatearPorcentaje, formatearVariacion,
+} from '../../core/formato.ts';
+import { IconoEstado } from './EstadoEtiqueta.tsx';
+import { Trazos } from './Casilla.tsx';
+
+const ICONOS = {
+  ventas: <Trazos><path d="M5 20V11M12 20V5M19 20v-6" /></Trazos>,
+  cobertura: <Trazos><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z" /></Trazos>,
+  prestamo: <Trazos><rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></Trazos>,
+  pago: <Trazos><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></Trazos>,
+} as const;
+
+const Telefono = () => (
+  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z" />
+  </svg>
+);
+
+function Dato({ icono, etiqueta, children }: { icono: keyof typeof ICONOS; etiqueta: string; children: ReactNode }) {
+  return (
+    <div className="dato-comercio">
+      <span className="dato-icono">{ICONOS[icono]}</span>
+      <dt>{etiqueta}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+// La variación se dice con flecha, signo y color: el color solo no alcanza.
+function Variacion({ variacion }: { variacion: number | null }) {
+  if (variacion === null) return <small>sin base</small>;
+  const clase = variacion > 0 ? 'estado-ok' : variacion < 0 ? 'estado-riesgo' : '';
+  const flecha = variacion > 0 ? 'M7 14l5-5 5 5' : variacion < 0 ? 'M7 10l5 5 5-5' : 'M6 12h12';
+  return (
+    <small className={`delta ${clase}`}>
+      <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d={flecha} /></svg>
+      {formatearVariacion(variacion)}
+    </small>
+  );
+}
+
+/** Tarjeta de comercio de la pantalla de sector: franja y chip de estado, datos en casillas, progreso, alertas y renovación. */
+export function TarjetaComercio({ fila: c }: { fila: FilaCartera }) {
+  const estadoCob = estadoCobertura(c.cobertura);
+  const pagado = formatearPorcentaje(c.fraccionPagada);
+  return (
+    <li className={`tarjeta-comercio franja-${c.estado}`} data-id={c.clienteId}>
+      <div className="tc-cabeza">
+        <Link href={`/comercio/${c.clienteId}`} className="tc-nombre enlace-tarjeta">{c.nombre}</Link>
+        <span className={`tc-estado severidad-${c.estado}`}><IconoEstado estado={c.estado} tamano={15} />{etiquetaEstado(c.estado)}</span>
+      </div>
+      <span className="etiqueta-subrubro">{etiquetaRubro(c.rubro)}</span>
+      <dl className="datos-comercio">
+        <Dato icono="ventas" etiqueta="Ventas 30 días"><span className="valor-dato">{formatearCentavos(c.ventas30d)}</span><Variacion variacion={c.variacion30d} /></Dato>
+        <Dato icono="cobertura" etiqueta="Cobertura">
+          <span className="valor-dato">{formatearCobertura(c.cobertura)}</span>
+          <small><span className={`chip-severidad severidad-${estadoCob}`}>{etiquetaEstado(estadoCob)}</span></small>
+        </Dato>
+        <Dato icono="prestamo" etiqueta="Préstamo"><span className="valor-dato">{formatearCentavos(c.montoPrestamo)}</span></Dato>
+        <Dato icono="pago" etiqueta="Próximo pago"><span className="valor-dato">{c.proximoPago ? formatearFechaLarga(c.proximoPago) : 'Saldado'}</span></Dato>
+      </dl>
+      <div className="tc-progreso" role="img" aria-label={`Préstamo pagado: ${pagado}`}>
+        <div className="progreso-barra"><i style={{ width: `${c.fraccionPagada * 100}%` }} /></div>
+        <span className="tc-progreso-texto"><strong>{pagado}</strong> pagado</span>
+      </div>
+      {c.alertas.length > 0 && (
+        <span className="alertas">
+          {c.alertas.map((a) => (
+            <span key={a.tipo} className={`chip-severidad severidad-${a.severidad}`}>{etiquetaTipoAlerta(a.tipo)}</span>
+          ))}
+        </span>
+      )}
+      {c.candidatoRenovar && <span className="etiqueta-candidato"><Telefono />Candidato a renovar</span>}
+    </li>
+  );
+}

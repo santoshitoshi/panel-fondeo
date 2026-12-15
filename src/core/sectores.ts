@@ -1,6 +1,6 @@
 // Sectores (D54): agrupan los subrubros. Funciones puras; el sector sale del subrubro, no se guarda en el cliente.
 
-import type { Rubro, Sector } from '../domain/types.ts';
+import type { Centavos, Rubro, Sector } from '../domain/types.ts';
 import { ordenarCartera, type FilaCartera } from './cartera.ts';
 import { RUBROS, type OrdenComercios } from './rubros.ts';
 
@@ -54,4 +54,20 @@ export function comerciosDeSector(filas: readonly FilaCartera[], sector: Sector,
     case 'alfabetico':
       return del.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.clienteId.localeCompare(b.clienteId));
   }
+}
+
+export type KpisSector = { comercios: number; montoPrestado: Centavos; saldoPorCobrar: Centavos; enRiesgo: number; candidatos: number };
+
+/** Franja de KPI de la pantalla de sector (D57): siempre del sector entero, el filtro de subrubro no la cambia. */
+export function kpisDeSector(filas: readonly FilaCartera[], sector: Sector): KpisSector {
+  const kpis: KpisSector = { comercios: 0, montoPrestado: 0, saldoPorCobrar: 0, enRiesgo: 0, candidatos: 0 };
+  for (const f of filas) {
+    if (sectorDeRubro(f.rubro) !== sector) continue;
+    kpis.comercios++;
+    kpis.montoPrestado += f.montoPrestamo;
+    kpis.saldoPorCobrar += f.saldo;
+    if (f.estado === 'riesgo') kpis.enRiesgo++;
+    if (f.candidatoRenovar) kpis.candidatos++;
+  }
+  return kpis;
 }

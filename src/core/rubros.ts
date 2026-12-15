@@ -12,19 +12,16 @@ export function esRubro(texto: string | null | undefined): texto is Rubro {
 
 export type OrdenComercios = 'alfabetico' | 'mejor' | 'peor';
 
-const CICLO: readonly OrdenComercios[] = ['alfabetico', 'mejor', 'peor'];
+/** Los órdenes, en el orden en que se muestran en el control segmentado. */
+export const ORDENES: readonly OrdenComercios[] = ['alfabetico', 'mejor', 'peor'];
 const ETIQUETAS_ORDEN: Record<OrdenComercios, string> = { alfabetico: 'Alfabético', mejor: 'Mejor a peor', peor: 'Peor a mejor' };
 
 export const etiquetaOrden = (orden: OrdenComercios): string => ETIQUETAS_ORDEN[orden];
 
-/** El botón de orden recorre alfabético, mejor a peor, peor a mejor y vuelve. */
-export function siguienteOrden(orden: OrdenComercios): OrdenComercios {
-  return CICLO[(CICLO.indexOf(orden) + 1) % CICLO.length]!;
-}
 
 /** El orden vive en la URL: cualquier valor desconocido cae en alfabético. */
 export function ordenDesdeTexto(texto: string | null | undefined): OrdenComercios {
-  return CICLO.find((o) => o === texto) ?? 'alfabetico';
+  return ORDENES.find((o) => o === texto) ?? 'alfabetico';
 }
 
 export type TotalesCartera = { comercios: number; riesgo: number; atencion: number; ok: number };

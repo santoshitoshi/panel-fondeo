@@ -5,11 +5,11 @@ import type { Estado } from './alertas.ts';
 import type { FilaCartera } from './cartera.ts';
 import { RUBROS } from './rubros.ts';
 import {
-  comerciosDeSector, esSector, etiquetaSector, resumirSectores, sectorDeRubro, SECTORES, subrubrosDeSector, subrubroDesdeTexto,
+  comerciosDeSector, esSector, etiquetaSector, kpisDeSector, resumirSectores, sectorDeRubro, SECTORES, subrubrosDeSector, subrubroDesdeTexto,
 } from './sectores.ts';
 
 const fila = (clienteId: string, nombre: string, rubro: Rubro, estado: Estado, cobertura: number): FilaCartera => ({
-  clienteId, nombre, rubro, ventas30d: 0, variacion30d: null, cobertura, estado, alertas: [], montoPrestamo: 0, proximoPago: null,
+  clienteId, nombre, rubro, ventas30d: 0, variacion30d: null, cobertura, estado, alertas: [], montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null,
 });
 
 test('mapa subrubro → sector: ganadería agropecuario, restaurante gastronomía, lavadero y salón servicios', () => {
@@ -61,4 +61,16 @@ test('comerciosDeSector: todos los del sector o solo el subrubro; el orden se ma
   assert.deepEqual(comerciosDeSector(filas, 'servicios', 'salon', 'alfabetico').map((f) => f.clienteId), ['2', '1']);
   assert.deepEqual(comerciosDeSector(filas, 'servicios', null, 'peor').map((f) => f.clienteId)[0], '3');
   assert.deepEqual(comerciosDeSector(filas, 'gastronomia', 'salon', 'peor'), []);
+});
+
+test('kpisDeSector: comercios, prestado, saldo, riesgo y candidatos a renovar del sector entero (D57)', () => {
+  const con = (f: FilaCartera, extra: Partial<FilaCartera>): FilaCartera => ({ ...f, ...extra });
+  const filas = [
+    con(fila('1', 'Salón', 'salon', 'riesgo', 1), { montoPrestamo: 1_000_00, saldo: 400_00 }),
+    con(fila('2', 'Lavadero', 'lavadero', 'ok', 5), { montoPrestamo: 2_000_00, saldo: 500_00, candidatoRenovar: true }),
+    con(fila('3', 'Otro lavadero', 'lavadero', 'atencion', 2), { montoPrestamo: 500_00, saldo: 0 }),
+    con(fila('4', 'Fonda', 'restaurante', 'riesgo', 1), { montoPrestamo: 9_999_00, saldo: 9_999_00, candidatoRenovar: true }), // otro sector: no cuenta
+  ];
+  assert.deepEqual(kpisDeSector(filas, 'servicios'), { comercios: 3, montoPrestado: 3_500_00, saldoPorCobrar: 900_00, enRiesgo: 1, candidatos: 1 });
+  assert.deepEqual(kpisDeSector(filas, 'agropecuario'), { comercios: 0, montoPrestado: 0, saldoPorCobrar: 0, enRiesgo: 0, candidatos: 0 });
 });

@@ -1,0 +1,45 @@
+import type { ReactNode } from 'react';
+import type { Sector } from '../../domain/types.ts';
+import { formatearCentavos } from '../../core/formato.ts';
+import { etiquetaSector, type KpisSector as Kpis } from '../../core/sectores.ts';
+import { IconoSector } from './IconoSector.tsx';
+import { Trazos } from './Casilla.tsx';
+
+const ICONOS = {
+  comercios: <Trazos><path d="M4 9l1.5-5h13L20 9" /><path d="M5 9v11h14V9" /><path d="M9 20v-6h6v6" /></Trazos>,
+  prestado: <Trazos><rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></Trazos>,
+  saldo: <Trazos><path d="M12 3v18M16 7.5c-.8-1-2.2-1.5-4-1.5-2.2 0-3.8 1-3.8 2.7 0 4 8 1.8 8 5.6 0 1.7-1.7 2.7-4.2 2.7-1.8 0-3.3-.6-4.2-1.8" /></Trazos>,
+  riesgo: <Trazos><circle cx="12" cy="12" r="9" /><path d="M9 9l6 6M15 9l-6 6" /></Trazos>,
+  candidatos: <Trazos><path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z" /></Trazos>,
+} as const;
+
+function Kpi({ icono, tono, etiqueta, valor }: { icono: keyof typeof ICONOS; tono: string; etiqueta: string; valor: ReactNode }) {
+  return (
+    <div className="kpi-sector">
+      <dt><span className={`kpi-sector-icono kpi-${tono}`}>{ICONOS[icono]}</span>{etiqueta}</dt>
+      <dd>{valor}</dd>
+    </div>
+  );
+}
+
+/** Encabezado de la pantalla de sector: ícono de color, nombre y la franja de KPI del sector entero. */
+export function EncabezadoSector({ sector, kpis, corte }: { sector: Sector; kpis: Kpis; corte: string }) {
+  return (
+    <header className={`cabecera-sector sector-${sector}`}>
+      <div className="cabecera-sector-titulo">
+        <span className="rubro-icono"><IconoSector sector={sector} tamano={26} /></span>
+        <div>
+          <h1>{etiquetaSector(sector)}</h1>
+          <p className="corte">Corte al {corte}</p>
+        </div>
+      </div>
+      <dl className="kpis-sector">
+        <Kpi icono="comercios" tono="indigo" etiqueta="Comercios" valor={kpis.comercios} />
+        <Kpi icono="prestado" tono="celeste" etiqueta="Monto prestado" valor={formatearCentavos(kpis.montoPrestado)} />
+        <Kpi icono="saldo" tono="violeta" etiqueta="Saldo por cobrar" valor={formatearCentavos(kpis.saldoPorCobrar)} />
+        <Kpi icono="riesgo" tono="riesgo" etiqueta="En Riesgo" valor={kpis.enRiesgo} />
+        <Kpi icono="candidatos" tono="ok" etiqueta="Candidatos a renovar" valor={kpis.candidatos} />
+      </dl>
+    </header>
+  );
+}

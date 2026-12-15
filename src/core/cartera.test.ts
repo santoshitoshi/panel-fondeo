@@ -36,7 +36,7 @@ test('filaCartera: cliente sano con ventas 30 días, variación, cobertura y est
   assert.deepEqual(fila, {
     clienteId: 'x', nombre: 'Negocio X', rubro: 'salon',
     ventas30d: 12_000, variacion30d: 1, cobertura: 3, estado: 'ok', alertas: [],
-    montoPrestamo: 0, proximoPago: null, // este préstamo de prueba no tiene cuotas: total a pagar 0
+    montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null, // este préstamo de prueba no tiene cuotas: total a pagar 0
   });
 });
 
@@ -51,7 +51,7 @@ test('filaCartera: cobertura bajo 3x es Atención y bajo 1,5x es Riesgo', () => 
 });
 
 const fila = (clienteId: string, estado: Estado, cobertura: number): FilaCartera => ({
-  clienteId, nombre: clienteId, rubro: 'salon', ventas30d: 0, variacion30d: null, cobertura, estado, alertas: [], montoPrestamo: 0, proximoPago: null,
+  clienteId, nombre: clienteId, rubro: 'salon', ventas30d: 0, variacion30d: null, cobertura, estado, alertas: [], montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null,
 });
 
 test('ordenarCartera: riesgo, atención, ok; dentro de cada grupo por cobertura ascendente, desempate por id', () => {
@@ -89,4 +89,20 @@ test('mock: la cartera sale ordenada salón, restaurante (Riesgo), ganadería, l
   // Dentro de Riesgo gana la cobertura menor (9,2x salón contra 12,0x restaurante); en Estable, 4,7x ganadería contra 10,7x lavadero.
   assert.deepEqual(cartera.map((f) => f.cobertura.toFixed(1)), ['9.2', '12.0', '4.7', '10.7']);
   assert.ok(cartera[0]!.variacion30d !== null && cartera[0]!.variacion30d < -0.1); // la caída del salón se ve en la fila
+});
+
+test('filaCartera: saldo, % pagado y candidato a renovar salen del préstamo y los pagos (D57)', () => {
+  const base = datos([v(hace(1), 12_000)], 1000); // cobertura 3x: sin alertas
+  const prestamo = { ...base.cliente.prestamo, totalAPagar: 20_000, fechaInicio: '2026-12-10' };
+  const conPagos = (monto: number): DatosCliente => ({
+    ...base, cliente: { ...base.cliente, prestamo }, pagos: [{ id: 'p1', clienteId: 'x', fecha: '2026-12-11', monto }],
+  });
+  const al70 = filaCartera(conPagos(14_000)); // justo el 70%: ya puede aplicar y no tiene alertas
+  assert.equal(al70.saldo, 6_000);
+  assert.equal(al70.fraccionPagada, 0.7);
+  assert.equal(al70.candidatoRenovar, true);
+  const poco = filaCartera(conPagos(5_000)); // 25%: todavía no puede volver a aplicar
+  assert.equal(poco.saldo, 15_000);
+  assert.equal(poco.fraccionPagada, 0.25);
+  assert.equal(poco.candidatoRenovar, false);
 });

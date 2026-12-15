@@ -6,12 +6,12 @@ import type { Rubro } from '../domain/types.ts';
 import type { Estado } from './alertas.ts';
 import { construirCartera, ordenarCartera, type FilaCartera } from './cartera.ts';
 import {
-  esRubro, etiquetaOrden, ordenDesdeTexto, proporcion, RUBROS, siguienteOrden, totalesCartera,
+  esRubro, etiquetaOrden, ordenDesdeTexto, proporcion, RUBROS, totalesCartera,
 } from './rubros.ts';
 import { comerciosDeSector, resumirSectores } from './sectores.ts';
 
 const fila = (clienteId: string, nombre: string, rubro: Rubro, estado: Estado, cobertura: number): FilaCartera => ({
-  clienteId, nombre, rubro, ventas30d: 0, variacion30d: null, cobertura, estado, alertas: [], montoPrestamo: 0, proximoPago: null,
+  clienteId, nombre, rubro, ventas30d: 0, variacion30d: null, cobertura, estado, alertas: [], montoPrestamo: 0, saldo: 0, fraccionPagada: 0, candidatoRenovar: false, proximoPago: null,
 });
 
 test('RUBROS y esRubro: validan el rubro que llega por la URL', () => {
@@ -21,10 +21,7 @@ test('RUBROS y esRubro: validan el rubro que llega por la URL', () => {
   assert.equal(esRubro(undefined), false);
 });
 
-test('el orden del botón: alfabético, mejor a peor, peor a mejor, y vuelta; un valor raro cae en alfabético', () => {
-  assert.equal(siguienteOrden('alfabetico'), 'mejor');
-  assert.equal(siguienteOrden('mejor'), 'peor');
-  assert.equal(siguienteOrden('peor'), 'alfabetico');
+test('el orden: alfabético, mejor a peor, peor a mejor; un valor raro cae en alfabético', () => {
   assert.equal(ordenDesdeTexto('peor'), 'peor');
   assert.equal(ordenDesdeTexto('mejor'), 'mejor');
   assert.equal(ordenDesdeTexto('cualquier cosa'), 'alfabetico');

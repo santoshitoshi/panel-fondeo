@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { carteraDeLaPeticion } from '../../../../ui/datos/carteraDeLaPeticion.ts';
-import {
-  etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, formatearCentavos, formatearCobertura, formatearFechaLarga, formatearVariacion,
-} from '../../../../core/formato.ts';
-import { etiquetaOrden, ordenDesdeTexto, siguienteOrden } from '../../../../core/rubros.ts';
-import { comerciosDeSector, esSector, etiquetaSector, subrubroDesdeTexto, subrubrosDeSector } from '../../../../core/sectores.ts';
+import { EncabezadoSector } from '../../../../ui/componentes/KpisSector.tsx';
+import { TarjetaComercio } from '../../../../ui/componentes/TarjetaComercio.tsx';
+import { etiquetaRubro, formatearFechaLarga } from '../../../../core/formato.ts';
+import { etiquetaOrden, ordenDesdeTexto, ORDENES } from '../../../../core/rubros.ts';
+import { comerciosDeSector, esSector, kpisDeSector, subrubroDesdeTexto, subrubrosDeSector } from '../../../../core/sectores.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,45 +32,27 @@ export default async function PaginaSector({ params, searchParams }: Props) {
   const { cartera, fechaCorte } = await carteraDeLaPeticion();
   const comercios = comerciosDeSector(cartera, sector, subrubro, orden);
   return (
-    <main className="pagina">
+    <main className="pagina pagina-sector">
       <Link href="/" className="volver">← Inicio</Link>
-      <h1>{etiquetaSector(sector)}</h1>
-      <p className="corte">Corte al {formatearFechaLarga(fechaCorte)} · {comercios.length} comercios</p>
-      <nav className="chips-filtro" aria-label="Filtrar por subrubro">
-        <Link href={enlace(null, orden)} replace className="chip-filtro" aria-current={subrubro === null ? 'true' : undefined}>Todos</Link>
-        {subrubrosDeSector(sector).map((r) => (
-          <Link key={r} href={enlace(r, orden)} replace className="chip-filtro" aria-current={subrubro === r ? 'true' : undefined}>{etiquetaRubro(r)}</Link>
-        ))}
-      </nav>
-      <div className="barra">
-        <span className="orden-actual">Orden: {etiquetaOrden(orden)}</span>
-        <Link href={enlace(subrubro, siguienteOrden(orden))} className="boton" replace>
-          Cambiar a {etiquetaOrden(siguienteOrden(orden))}
-        </Link>
+      <EncabezadoSector sector={sector} kpis={kpisDeSector(cartera, sector)} corte={formatearFechaLarga(fechaCorte)} />
+      <div className="filtros-sector">
+        <nav className="chips-filtro" aria-label="Filtrar por subrubro">
+          <Link href={enlace(null, orden)} replace scroll={false} className="chip-filtro" aria-current={subrubro === null ? 'true' : undefined}>Todos</Link>
+          {subrubrosDeSector(sector).map((r) => (
+            <Link key={r} href={enlace(subrubro === r ? null : r, orden)} replace scroll={false} className="chip-filtro" aria-current={subrubro === r ? 'true' : undefined}>{etiquetaRubro(r)}</Link>
+          ))}
+        </nav>
+        <div className="barra-periodo">
+          <span id="etiqueta-orden">Ordenar</span>
+          <div className="segmentos" role="group" aria-labelledby="etiqueta-orden">
+            {ORDENES.map((o) => (
+              <Link key={o} href={enlace(subrubro, o)} replace scroll={false} className="segmento-boton" aria-current={o === orden ? 'true' : undefined}>{etiquetaOrden(o)}</Link>
+            ))}
+          </div>
+        </div>
       </div>
-      <ul className="tarjetas">
-        {comercios.map((c) => (
-          <li key={c.clienteId} className="tarjeta" data-id={c.clienteId}>
-            <span className="tarjeta-cabeza">
-              <Link href={`/comercio/${c.clienteId}`} className="tarjeta-titulo enlace-tarjeta">{c.nombre}</Link>
-              <span className={`estado estado-${c.estado}`}>{etiquetaEstado(c.estado)}</span>
-            </span>
-            <span className="etiqueta-subrubro">{etiquetaRubro(c.rubro)}</span>
-            <dl className="datos">
-              <div><dt>Ventas 30 días</dt><dd>{formatearCentavos(c.ventas30d)} <small>{formatearVariacion(c.variacion30d)}</small></dd></div>
-              <div><dt>Cobertura</dt><dd>{formatearCobertura(c.cobertura)}</dd></div>
-              <div><dt>Préstamo</dt><dd>{formatearCentavos(c.montoPrestamo)}</dd></div>
-              <div><dt>Próximo pago</dt><dd>{c.proximoPago ? formatearFechaLarga(c.proximoPago) : 'Saldado'}</dd></div>
-            </dl>
-            {c.alertas.length > 0 && (
-              <span className="alertas">
-                {c.alertas.map((a) => (
-                  <span key={a.tipo} className={`chip estado-${a.severidad}`}>{etiquetaTipoAlerta(a.tipo)}</span>
-                ))}
-              </span>
-            )}
-          </li>
-        ))}
+      <ul className="tarjetas-comercio">
+        {comercios.map((c) => <TarjetaComercio key={c.clienteId} fila={c} />)}
       </ul>
     </main>
   );

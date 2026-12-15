@@ -4,7 +4,8 @@ import type { Centavos, FechaISO, Rubro } from '../domain/types.ts';
 import { evaluarAlertas, type Alerta, type Estado } from './alertas.ts';
 import type { DatosCliente } from './datos.ts';
 import { coberturaCuota, variacionVentas, ventasPorPeriodo } from './metricas.ts';
-import { proximoPago } from './prestamo.ts';
+import { proximoPago, resumirPrestamo } from './prestamo.ts';
+import { evaluarRenovacion } from './renovacion.ts';
 
 export type FilaCartera = {
   clienteId: string;
@@ -18,6 +19,12 @@ export type FilaCartera = {
   alertas: Alerta[];
   /** Capital del préstamo otorgado. */
   montoPrestamo: Centavos;
+  /** Lo que falta cobrar del total a pagar (capital más cargo). */
+  saldo: Centavos;
+  /** Pagado / total a pagar, de 0 a 1. */
+  fraccionPagada: number;
+  /** Ya pagó el umbral de renovación y no tiene alertas: llamar para ofrecerle otro préstamo (D31). */
+  candidatoRenovar: boolean;
   /** Primer vencimiento posterior al corte; null si ya no quedan cuotas (D29). */
   proximoPago: FechaISO | null;
 };
@@ -31,6 +38,8 @@ export function estadoDe(alertas: readonly Alerta[]): Estado {
 
 export function filaCartera({ cliente, ventas, depositos, pagos, rango }: DatosCliente): FilaCartera {
   const alertas = evaluarAlertas(cliente, ventas, depositos, rango, pagos);
+  const prestamo = resumirPrestamo(cliente.prestamo, pagos, rango.hasta);
+  const renovacion = evaluarRenovacion(cliente.prestamo, pagos, alertas, rango.hasta);
   return {
     clienteId: cliente.id,
     nombre: cliente.nombre,
@@ -41,6 +50,9 @@ export function filaCartera({ cliente, ventas, depositos, pagos, rango }: DatosC
     estado: estadoDe(alertas),
     alertas,
     montoPrestamo: cliente.prestamo.montoOtorgado,
+    saldo: prestamo.saldo,
+    fraccionPagada: renovacion.fraccionPagada,
+    candidatoRenovar: renovacion.candidato,
     proximoPago: proximoPago(cliente.prestamo, rango.hasta),
   };
 }
