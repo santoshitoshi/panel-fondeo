@@ -2,7 +2,8 @@ import type { RangoFechas } from '../../domain/types.ts';
 import { redactarAnalisisDemo } from '../../core/analisisDemo.ts';
 import { redactarResumenCarteraDemo } from '../../core/resumenCartera.ts';
 import type { AnalisisProvider, BancoProvider, ClientesProvider, PagosProvider, Providers, VentasProvider } from '../interfaces.ts';
-import { CLIENTES, DATOS, FECHA_FIN, PAGOS } from './datos.ts';
+import { sumarDias } from '../../domain/fechas.ts';
+import { CLIENTES, DATOS, DIAS, FECHA_FIN, PAGOS } from './datos.ts';
 import { enviosSimulados } from './envios.ts';
 
 const enRango = (fecha: string, r: RangoFechas) => fecha >= r.desde && fecha <= r.hasta;
@@ -41,4 +42,5 @@ export const providersMock: Providers = {
   analisis: analisisDemo,
   envios: enviosSimulados,
   fechaCorte: () => FECHA_FIN,
+  primerDia: () => sumarDias(FECHA_FIN, -(DIAS - 1)),
 };

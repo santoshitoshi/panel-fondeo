@@ -2,9 +2,10 @@
 // ni texto formateado ni diseño. La UI y el PDF lo muestran con core/formato.ts.
 // Es también el modelo de la pantalla de detalle de cliente (PLAN sección 2).
 
+import { diasEntre } from '../domain/fechas.ts';
 import type { Centavos, FechaISO, MedioPago, Pago, Prestamo, Rubro } from '../domain/types.ts';
 import type { Alerta, Estado } from './alertas.ts';
-import { evaluarAlertas } from './alertas.ts';
+import { DIAS_PARA_CAIDA, evaluarAlertas } from './alertas.ts';
 import { construirCartera, estadoDe, type FilaCartera } from './cartera.ts';
 import { cobranzaSemanal, comparacionMensual, SEMANAS_COBRANZA, type ComparacionMensual, type SemanaCobranza } from './cobranza.ts';
 import { conciliar, type Conciliacion } from './conciliacion.ts';
@@ -41,6 +42,9 @@ export type InformeCliente = {
   /** Ventas diarias por canal de los últimos 90 días, del más viejo al corte. */
   serie: PuntoDiario[];
   alertas: Alerta[];
+  /** Días con datos hasta la fecha elegida (D83) y si alcanzan para evaluar la caída de ventas; si no, la pantalla lo avisa en vez de mostrar "sin alertas". */
+  diasDeHistoria: number;
+  historiaParaCaida: boolean;
   conciliacion: Conciliacion;
   /** Cuotas, saldo, próximo pago y fecha de saldo (D29). `prestamo` es el contrato; esto es cómo va. */
   estadoPrestamo: ResumenPrestamo;
@@ -78,6 +82,8 @@ export function informeCliente(datos: DatosCliente): InformeCliente {
     prestamo: cliente.prestamo,
     fechaCorte: corte,
     estado: estadoDe(alertas),
+    diasDeHistoria: diasEntre(rango.desde, corte) + 1,
+    historiaParaCaida: diasEntre(rango.desde, corte) + 1 >= DIAS_PARA_CAIDA,
     ventas: ventasPorPeriodo(ventas, corte),
     variacion30d: variacionVentas(ventas, corte),
     cobertura: coberturaCuota(ventas, cliente.prestamo.cuotaSemanal, corte),

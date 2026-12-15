@@ -48,6 +48,8 @@ export type Alerta = AlertaCaidaVentas | AlertaCoberturaBaja | AlertaConciliacio
 
 const DIAS_RECIENTES = 14;
 const DIAS_PREVIOS = 56;
+/** Días de historia que pide la caída de ventas: los 14 recientes y los 56 previos. */
+export const DIAS_PARA_CAIDA = DIAS_RECIENTES + DIAS_PREVIOS;
 const UMBRAL_CAIDA_PCT = 75; // ultimos14d < 75% del promedio previo
 const COBERTURA_ATENCION = 3;
 const COBERTURA_RIESGO = 1.5;

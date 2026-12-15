@@ -64,3 +64,36 @@ test('telefonosDe: devuelve el teléfono ficticio (555-01xx) de cada comercio co
   assert.deepEqual(Object.keys(t), ['c-lavadero']);
   assert.match(t['c-lavadero']!, /^\+1 787-555-01\d\d$/);
 });
+
+test('cargarCartera: sin fecha usa el último día cargado y expone qué fechas se pueden elegir (D83)', async () => {
+  const informe = await cargarCartera();
+  assert.deepEqual(informe.fechasHabilitadas, { desde: '2026-09-12', hasta: '2026-12-13' });
+});
+
+test('cargarCartera: con una fecha toda la cartera se recalcula a ese día', async () => {
+  const informe = await cargarCartera('2026-11-30');
+  assert.equal(informe.fechaCorte, '2026-11-30');
+  assert.ok(informe.clientes.every((c) => c.fechaCorte === '2026-11-30'));
+  assert.deepEqual(informe.fechasHabilitadas, { desde: '2026-09-12', hasta: '2026-12-13' });
+  assert.equal((await cargarCartera('2026-12-13')).fechaCorte, '2026-12-13');
+});
+
+test('cargarCartera: una fecha inválida o futura cae en el último día', async () => {
+  for (const raro of ['hoy', '2027-05-01', undefined, null, ['2026-11-30', '2026-11-29']]) assert.equal((await cargarCartera(raro)).fechaCorte, '2026-12-13');
+});
+
+test('cargarCartera: un comercio con préstamo posterior a la fecha todavía no está en la cartera', async () => {
+  const hoy = await cargarCartera();
+  const antes = await cargarCartera('2026-10-15'); // c-ganaderia-2 empezó el 2 nov
+  assert.ok(hoy.clientes.some((c) => c.clienteId === 'c-ganaderia-2'));
+  assert.ok(!antes.clientes.some((c) => c.clienteId === 'c-ganaderia-2'));
+  assert.ok(antes.clientes.length < hoy.clientes.length);
+  assert.equal(antes.cartera.length, antes.clientes.length);
+});
+
+test('cargarCartera: sin 70 días de historia la caída de ventas no se evalúa (no alerta con datos a medias)', async () => {
+  const temprano = await cargarCartera('2026-10-01'); // el primer dato es del 16 ago: 46 días
+  assert.ok(temprano.clientes.every((c) => !c.alertas.some((a) => a.tipo === 'caida_ventas')));
+  const tipos = (await cargarCartera('2026-12-13')).clientes.find((c) => c.clienteId === 'c-salon')?.alertas.map((a) => a.tipo);
+  assert.deepEqual(tipos, ['caida_ventas']);
+});

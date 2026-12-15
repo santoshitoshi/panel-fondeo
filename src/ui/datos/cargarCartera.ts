@@ -4,6 +4,7 @@
 
 import type { RangoFechas } from '../../domain/types.ts';
 import { sumarDias } from '../../domain/fechas.ts';
+import { fechaDesdeConsulta, fechasHabilitadas, type RangoDatos } from '../../core/fechaDatos.ts';
 import type { Mes } from '../../core/analisis.ts';
 import type { AnalisisMensual } from '../../core/analisisDemo.ts';
 import { informeCartera, type InformeCartera, type InformeCliente } from '../../core/informe.ts';
@@ -15,11 +16,22 @@ import type { Destinatario, ResultadoEnvio, SolicitudEnvio } from '../../provide
 /** Historia que se carga por cliente: 119 días hacia atrás desde el corte; alcanza para los 70 de la caída de ventas (D21). */
 const DIAS_HISTORIA = 119;
 
-export async function cargarCartera(): Promise<InformeCartera> {
+/** La cartera a una fecha, más las fechas que se pueden elegir (D83). */
+export type CarteraCargada = InformeCartera & { fechasHabilitadas: RangoDatos };
+
+/**
+ * Carga la cartera a `fecha` (el valor crudo de ?fecha=, D83); sin fecha o con una inválida, al último día cargado. La fecha elegida
+ * es el corte de todo el núcleo. Un comercio con préstamo posterior a esa fecha todavía no estaba en la cartera.
+ */
+export async function cargarCartera(fecha?: string | readonly string[] | null): Promise<CarteraCargada> {
   const providers = crearProviders();
-  const hasta = providers.fechaCorte();
-  const rango: RangoFechas = { desde: sumarDias(hasta, -DIAS_HISTORIA), hasta };
-  const clientes = await providers.clientes.listar();
+  const primerDia = providers.primerDia();
+  const habilitadas = fechasHabilitadas(primerDia, providers.fechaCorte());
+  const hasta = fechaDesdeConsulta(fecha, habilitadas);
+  // La ventana nunca empieza antes del primer dato: así "sin historia suficiente" (D21) se detecta con `rango.desde`.
+  const desdeVentana = sumarDias(hasta, -DIAS_HISTORIA);
+  const rango: RangoFechas = { desde: desdeVentana < primerDia ? primerDia : desdeVentana, hasta };
+  const clientes = (await providers.clientes.listar()).filter((c) => c.prestamo.fechaInicio <= hasta);
   const datos: DatosCliente[] = await Promise.all(
     clientes.map(async (cliente) => {
       const [ventas, depositos, pagos] = await Promise.all([
@@ -31,7 +43,7 @@ export async function cargarCartera(): Promise<InformeCartera> {
       return { cliente, ventas, depositos, pagos, rango };
     }),
   );
-  return informeCartera(datos, hasta);
+  return { ...informeCartera(datos, hasta), fechasHabilitadas: habilitadas };
 }
 
 /** Contacto ficticio del comercio para el envío mensual (D63). */

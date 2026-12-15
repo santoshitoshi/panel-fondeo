@@ -1,4 +1,5 @@
-import { analizarMes, cargarCartera } from '../../../../../ui/datos/cargarCartera.ts';
+import { analizarMes } from '../../../../../ui/datos/cargarCartera.ts';
+import { carteraDeLaPeticion } from '../../../../../ui/datos/carteraDeLaPeticion.ts';
 import { generarAnalisisPdf, nombreArchivoAnalisis } from '../../../../../ui/pdf/analisisPdf.ts';
 import { HORIZONTES, proyectarHorizonte } from '../../../../../core/proyeccion.ts';
 
@@ -8,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(pedido: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> {
   const { id } = await params;
   const consulta = new URL(pedido.url).searchParams;
-  const { clientes } = await cargarCartera();
+  const { clientes } = await carteraDeLaPeticion();
   const informe = clientes.find((c) => c.clienteId === id);
   if (!informe) return new Response('Comercio no encontrado', { status: 404 });
 

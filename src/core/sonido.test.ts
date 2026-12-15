@@ -85,3 +85,7 @@ test('D82: menú de perfil: tic al abrir y en Preferencias; "Cerrar sesión" con
   assert.equal(sonidoDeEvento('cerrar-sesion'), 'bajada');
   assert.equal(eventoDeToque('perfil-mi-perfil'), null);
 });
+
+test('elegir una fecha de los datos hace el tic suave (D83), igual que los switches', () => {
+  assert.equal(sonidoDeEvento('fecha-elegida'), 'tic');
+});

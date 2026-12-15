@@ -63,4 +63,6 @@ export type Providers = {
   // Último día con datos completos. La lógica de negocio la recibe por parámetro y
   // nunca usa Date.now() (D2). El mock devuelve una fecha fija; el real devolverá "ayer".
   fechaCorte(): FechaISO;
+  // Primer día con datos cargados (D83). Con el último, define qué fechas se pueden elegir en el selector "Datos al".
+  primerDia(): FechaISO;
 };

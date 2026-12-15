@@ -1,4 +1,4 @@
-import { cargarCartera } from '../../../../../ui/datos/cargarCartera.ts';
+import { carteraDeLaPeticion } from '../../../../../ui/datos/carteraDeLaPeticion.ts';
 import { informeParaClienteDe, mesParaEnviar } from '../../../../../core/informeParaCliente.ts';
 import { generarInformeClientePdf, nombreArchivoInformeCliente } from '../../../../../ui/pdf/informeClientePdf.ts';
 
@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 /** Descarga del resumen que recibe el cliente (lista blanca de campos, D63). Sin `mes` se usa el que se enviaría. */
 export async function GET(pedido: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> {
   const { id } = await params;
-  const { clientes } = await cargarCartera();
+  const { clientes } = await carteraDeLaPeticion();
   const informe = clientes.find((c) => c.clienteId === id);
   if (!informe) return new Response('Comercio no encontrado', { status: 404 });
 

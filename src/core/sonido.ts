@@ -69,13 +69,14 @@ const SONIDO_DE_EVENTO: Readonly<Record<string, SonidoId>> = {
   'informe-listo': 'bajada',
   switch: 'tic',
   'tic-navegacion': 'tic',
+  'fecha-elegida': 'tic',
   'cerrar-sesion': 'bajada',
   'edicion-entrar': 'subida',
   'edicion-soltar': 'corto',
   'edicion-salir': 'bajada',
 };
 
-export type EventoSonido = 'ingreso' | 'error' | 'envio-aprobado' | 'aprobar-todos' | 'pdf-descargado' | 'informe-listo' | 'switch' | 'tic-navegacion' | 'cerrar-sesion' | 'edicion-entrar' | 'edicion-soltar' | 'edicion-salir';
+export type EventoSonido = 'ingreso' | 'error' | 'envio-aprobado' | 'aprobar-todos' | 'pdf-descargado' | 'informe-listo' | 'switch' | 'tic-navegacion' | 'fecha-elegida' | 'cerrar-sesion' | 'edicion-entrar' | 'edicion-soltar' | 'edicion-salir';
 
 export function sonidoDeEvento(evento: string): SonidoId | null {
   return Object.hasOwn(SONIDO_DE_EVENTO, evento) ? SONIDO_DE_EVENTO[evento]! : null;

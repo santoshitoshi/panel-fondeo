@@ -181,3 +181,15 @@ test('D46: el informe trae los montos por medio de pago, que suman las ventas de
     }
   }
 });
+
+test('informeCliente: dice cuántos días de historia hay y si alcanzan para la caída de ventas (D83)', () => {
+  const base = { cliente, ventas: [], depositos: [], pagos: [] };
+  const completo = informeCliente({ ...base, rango: { desde: '2026-08-16', hasta: CORTE } });
+  assert.equal(completo.diasDeHistoria, 120);
+  assert.equal(completo.historiaParaCaida, true);
+  const corto = informeCliente({ ...base, rango: { desde: '2026-10-05', hasta: '2026-10-15' } });
+  assert.equal(corto.diasDeHistoria, 11);
+  assert.equal(corto.historiaParaCaida, false);
+  const justo = informeCliente({ ...base, rango: { desde: sumarDias(CORTE, -69), hasta: CORTE } });
+  assert.equal(justo.historiaParaCaida, true);
+});

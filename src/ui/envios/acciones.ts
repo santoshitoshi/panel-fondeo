@@ -5,7 +5,8 @@ import { decidirEnvio, motivoSinPermiso, puede } from '../../core/permisos.ts';
 import { informeParaClienteDe } from '../../core/informeParaCliente.ts';
 import { armarSolicitudesDeEnvio, type PedidoEnvio } from '../../core/centralEnvios.ts';
 import { sesionActual } from '../sesion/sesionActual.ts';
-import { cargarCartera, destinatarioDe, destinatariosDe, enviarInforme } from '../datos/cargarCartera.ts';
+import { carteraDeLaPeticion } from '../datos/carteraDeLaPeticion.ts';
+import { destinatarioDe, destinatariosDe, enviarInforme } from '../datos/cargarCartera.ts';
 
 /**
  * Aprobar es cosa de Supervisor o Administrador, y quien no puede aprobar nunca envía (D70, D71). Se decide acá, con la sesión de la cookie
@@ -33,7 +34,7 @@ export async function enviarInformeMensual(clienteId: string, mes: string, canal
   const decision = await decisionDeEnvio(aprobacion);
   if (decision === 'rechazar') return { ok: false, error: motivoSinPermiso('aprobar_envios') };
   if (typeof clienteId !== 'string' || typeof mes !== 'string' || !CANALES.includes(canal as CanalEnvio)) return { ok: false, error: 'Pedido inválido.' };
-  const { clientes } = await cargarCartera();
+  const { clientes } = await carteraDeLaPeticion();
   const c = clientes.find((x) => x.clienteId === clienteId);
   if (!c) return { ok: false, error: 'No encontramos ese comercio.' };
   if (!c.meses.some((m) => m.mes === mes)) return { ok: false, error: 'No hay datos completos de ese mes.' };
@@ -64,7 +65,7 @@ export async function enviarInformesDelMes(pedidos: PedidoEnvio[], aprobacion: b
   const decision = await decisionDeEnvio(aprobacion);
   if (decision === 'rechazar') return { ok: false, error: motivoSinPermiso('aprobar_envios') };
   if (!Array.isArray(pedidos) || pedidos.length > MAX_PEDIDOS) return { ok: false, error: 'Pedido inválido.' };
-  const { clientes } = await cargarCartera();
+  const { clientes } = await carteraDeLaPeticion();
   const contactos = await destinatariosDe(pedidos.map((p) => (typeof p?.clienteId === 'string' ? p.clienteId : '')));
   const resultado: ResultadoEnvioMasivo = { ok: true, pendientes: [], enviados: [], fallidos: [] };
   for (const armado of armarSolicitudesDeEnvio(clientes, pedidos.map(({ clienteId, mes, canal }) => ({ clienteId, mes, canal })), contactos)) {
