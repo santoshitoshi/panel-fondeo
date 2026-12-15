@@ -7,7 +7,8 @@ import { Kpi } from '../../ui/componentes/KpisSector.tsx';
 import { KpiEstadoCartera } from '../../ui/componentes/KpiEstadoCartera.tsx';
 import { CandidatosRenovar, RequierenAtencion } from '../../ui/componentes/ListasInicio.tsx';
 import { ProximosPagos } from '../../ui/componentes/ProximosPagos.tsx';
-import { fraseResumen, saludoPorHora } from '../../core/cobranza.ts';
+import { SelectorSemanas } from '../../ui/componentes/SelectorSemanas.tsx';
+import { fraseResumen, leerSemanas, saludoPorHora, tendenciasDeKpi, textoCumplimiento } from '../../core/cobranza.ts';
 import { formatearCentavos, formatearFechaLarga } from '../../core/formato.ts';
 import { candidatosRenovar, detalleKpis, kpisDeCartera, proximosPagos, requierenAtencion, textoCandidatosPorSector, textoComerciosAtrasados, textoPrestamos } from '../../core/inicio.ts';
 import { totalesCartera } from '../../core/rubros.ts';
@@ -21,10 +22,12 @@ const NOMBRE_USUARIO = 'Analista';
 /** Hora de Puerto Rico (0 a 23): el servidor puede estar en otra zona. */
 const horaLocal = () => Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Puerto_Rico' }).format(new Date()));
 
-export default async function Inicio() {
+export default async function Inicio({ searchParams }: { searchParams: Promise<{ semanas?: string | string[] }> }) {
+  const semanasElegidas = leerSemanas((await searchParams).semanas);
   const { cartera, fechaCorte, cobranza } = await carteraDeLaPeticion();
   const sectores = resumirSectores(cartera);
   const kpis = kpisDeCartera(cartera);
+  const tendencias = tendenciasDeKpi(cobranza.semanas, cobranza.mensual);
   const candidatos = candidatosRenovar(cartera);
   const detalle = detalleKpis(cartera);
   const enRiesgo = requierenAtencion(cartera);
@@ -35,16 +38,19 @@ export default async function Inicio() {
 
       <dl className="kpis-sector kpis-cartera">
         <Kpi icono="prestado" tono="celeste" etiqueta="Monto prestado" valor={formatearCentavos(kpis.montoPrestado)} sub={textoPrestamos(detalle.prestamos)} />
-        <Kpi icono="saldo" tono="violeta" etiqueta="Saldo por cobrar" valor={formatearCentavos(kpis.saldoPorCobrar)} tendencia={cobranza.semanas.map((w) => w.saldoAlCierre)} variacion={cobranza.mensual.variacionSaldo} />
-        <Kpi icono="cobrado" tono="azul" etiqueta="Cobrado este mes" valor={formatearCentavos(kpis.cobradoMes)} tendencia={cobranza.semanas.map((w) => w.cobrado)} variacion={cobranza.mensual.variacionCobrado} />
+        <Kpi icono="saldo" tono="violeta" etiqueta="Saldo por cobrar" valor={formatearCentavos(kpis.saldoPorCobrar)} tendencia={tendencias.saldo.tendencia} variacion={tendencias.saldo.variacion} />
+        <Kpi icono="cobrado" tono="azul" etiqueta="Cobrado este mes" valor={formatearCentavos(kpis.cobradoMes)} tendencia={tendencias.cobrado.tendencia} sub={textoCumplimiento(tendencias.cobrado.porcentajeEsperado)} />
         <Kpi icono="atrasadas" tono="riesgo" etiqueta="Cuotas atrasadas" valor={kpis.cuotasAtrasadas} sub={textoComerciosAtrasados(detalle.comerciosAtrasados)} />
         <Kpi icono="candidatos" tono="indigo" etiqueta="Candidatos a renovar" valor={kpis.candidatos} sub={textoCandidatosPorSector(detalle.candidatosPorSector)} />
         <KpiEstadoCartera totales={totalesCartera(cartera)} />
       </dl>
 
       <section className="seccion seccion-cobranza">
-        <div className="encabezado-tarjeta"><h2>Cobranza semanal <small>últimas {cobranza.semanas.length} semanas</small></h2></div>
-        <GraficoCobranza semanas={cobranza.semanas} />
+        <div className="encabezado-tarjeta">
+          <h2>Cobranza semanal <small>últimas {semanasElegidas} semanas</small></h2>
+          <SelectorSemanas semanas={semanasElegidas} />
+        </div>
+        <GraficoCobranza semanas={cobranza.semanas.slice(-semanasElegidas)} />
       </section>
 
       <div className="encabezado-sectores">

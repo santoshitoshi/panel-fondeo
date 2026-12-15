@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { maximoDelEje, promedioMovil, puntosTendencia, totalesPorCanal } from './grafico.ts';
+import { maximoDelEje, promedioMovil, puntosTendencia, rutaLineaConHuecos, totalesPorCanal } from './grafico.ts';
 
 test('maximoDelEje: el tope es un valor lindo que no queda por debajo del máximo', () => {
   assert.equal(maximoDelEje(0), 100);
@@ -86,4 +86,12 @@ test('puntosTendencia: reparte los valores a lo ancho y escala la altura entre s
   assert.deepEqual(puntosTendencia([5, 5, 5], 100, 20), [{ x: 0, y: 10 }, { x: 50, y: 10 }, { x: 100, y: 10 }]); // sin variación, línea al medio
   assert.deepEqual(puntosTendencia([7], 100, 20), [{ x: 50, y: 10 }]);
   assert.deepEqual(puntosTendencia([], 100, 20), []);
+});
+
+test('rutaLineaConHuecos: un null corta la línea en dos trazos; sin huecos es una línea normal; todo null, vacío', () => {
+  const p = (x: number, y: number) => ({ x, y });
+  assert.equal(rutaLineaConHuecos([p(0, 1), p(10, 2), null, p(30, 3), p(40, 4)]), 'M0,1L10,2M30,3L40,4');
+  assert.equal(rutaLineaConHuecos([p(0, 1), p(10, 2)]), rutaLinea([p(0, 1), p(10, 2)]));
+  assert.equal(rutaLineaConHuecos([null, p(5, 5), null]), 'M5,5');
+  assert.equal(rutaLineaConHuecos([null, null]), '');
 });

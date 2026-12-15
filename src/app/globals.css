@@ -889,3 +889,8 @@ body:has(.panel-ia[open]) { overflow: hidden; }
   .portada { padding: 24px 20px; }
   .portada h1 { font-size: 24px; }
 }
+
+/* ---------- Cobranza semanal: selector de semanas y línea de % (D68) ---------- */
+.grafico-porcentaje { fill: none; stroke: #1e1b4b; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; opacity: 0.85; pointer-events: none; }
+.grafico-porcentaje-punto { fill: #fff; stroke: #1e1b4b; stroke-width: 1.5; pointer-events: none; }
+.trazo-porcentaje { display: inline-block; width: 14px; height: 0; border-top: 2px solid #1e1b4b; vertical-align: middle; margin-right: 2px; }

@@ -96,3 +96,17 @@ export function puntosTendencia(valores: readonly number[], ancho: number, alto:
     y: rango === 0 ? alto / 2 : alto * (1 - (v - minimo) / rango),
   }));
 }
+
+/** Trazo de una línea con huecos: cada tramo de puntos seguidos es un trazo; un `null` corta la línea. */
+export function rutaLineaConHuecos(puntos: readonly (Punto | null)[]): string {
+  const tramos: Punto[][] = [];
+  let actual: Punto[] = [];
+  for (const p of puntos) {
+    if (p === null) {
+      if (actual.length > 0) tramos.push(actual);
+      actual = [];
+    } else actual.push(p);
+  }
+  if (actual.length > 0) tramos.push(actual);
+  return tramos.map(rutaLinea).join('');
+}
