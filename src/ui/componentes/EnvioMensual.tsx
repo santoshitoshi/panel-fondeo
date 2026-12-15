@@ -6,12 +6,15 @@ import {
   type CanalEnvio, type ConfigEnvio, type Guardado,
 } from '../../core/envios.ts';
 import { formatearFechaLarga, nombreMes } from '../../core/formato.ts';
-import { textoParaCliente, type InformeParaCliente } from '../../core/informeParaCliente.ts';
+import type { InformeParaCliente } from '../../core/informeParaCliente.ts';
 import { motivoSinPermiso } from '../../core/permisos.ts';
 import type { Destinatario } from '../../providers/interfaces.ts';
 import { cambiarRequiereAprobacion, enviarInformeMensual } from '../envios/acciones.ts';
-import { IconoAgentes, IconoDescarga } from './Cabecera.tsx';
+import { IconoAgentes, IconoCalendario, IconoDescarga } from './Cabecera.tsx';
+import { IconoBuzon, IconoCandado, IconoCanal, IconoInfo, IconoPower, IconoReloj } from './IconosEnvio.tsx';
+import { Interruptor } from './Interruptor.tsx';
 import { PanelLateral } from './PanelLateral.tsx';
+import { VistaPreviaCliente } from './VistaPreviaCliente.tsx';
 
 type Props = {
   clienteId: string;
@@ -60,7 +63,6 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
   const { config, historial } = guardado;
   const puedeDesactivarAprobacion = puedeAprobar; // mismos roles que aprobar (permisos.ts: aprobar_envios y desactivar_aprobacion)
   const cambiar = (parcial: Partial<ConfigEnvio>) => setGuardado((g) => ({ ...g, config: { ...g.config, ...parcial } }));
-  const texto = informe === null ? null : textoParaCliente(informe);
   const destino = direccion(destinatario, config.canal);
   const idEntrada = (mes: string, canal: CanalEnvio) => `${mes}-${canal}`;
 
@@ -112,61 +114,81 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
 
       <PanelLateral dialogoRef={dialogo} titulo="Envío automático del informe mensual" subtitulo={nombre}>
         <div className="panel-ia-cuerpo">
-          <section className="envio-seccion" aria-labelledby={`${idBase}-config`}>
-            <h3 id={`${idBase}-config`}>Configuración</h3>
-            <label className="interruptor">
-              <input type="checkbox" role="switch" checked={config.activo} onChange={(e) => cambiar({ activo: e.target.checked })} />
-              <span>Activar envío mensual</span>
-            </label>
-            <div className="envio-campos">
-              <div className="panel-ia-control">
-                <label htmlFor={`${idBase}-dia`}>Día de envío</label>
-                <select id={`${idBase}-dia`} value={config.dia} onChange={(e) => cambiar({ dia: Number(e.target.value) })}>
-                  {DIAS.map((d) => <option key={d} value={d}>{d}</option>)}
-                </select>
-                <small>de cada mes</small>
+          <section className="envio-tarjeta" aria-labelledby={`${idBase}-config`}>
+            <h3 id={`${idBase}-config`} className="envio-titulo"><span className="envio-titulo-icono"><IconoPower /></span>Configuración</h3>
+            <div className="envio-fila">
+              <div className="envio-fila-texto">
+                <span id={`${idBase}-activo`} className="envio-fila-titulo">Activar envío mensual</span>
+                <small id={`${idBase}-activo-d`}>Cada mes se arma el informe y se envía al cliente el día elegido.</small>
               </div>
-              <div className="panel-ia-control">
-                <span id={`${idBase}-canal`}>Canal</span>
-                <div className="segmentos segmentos-chico" role="group" aria-labelledby={`${idBase}-canal`}>
-                  {CANALES.map((c) => (
-                    <button key={c} type="button" className="segmento-boton" aria-pressed={c === config.canal} onClick={() => cambiar({ canal: c })}>{ETIQUETA_CANAL[c]}</button>
-                  ))}
+              <Interruptor checked={config.activo} onChange={(activo) => cambiar({ activo })} aria-labelledby={`${idBase}-activo`} aria-describedby={`${idBase}-activo-d`} />
+            </div>
+            <div className="envio-casillas">
+              <div className="envio-casilla">
+                <span className="casilla-icono"><IconoCalendario /></span>
+                <label htmlFor={`${idBase}-dia`}>Día de envío</label>
+                <div className="envio-casilla-valor">
+                  <select id={`${idBase}-dia`} value={config.dia} onChange={(e) => cambiar({ dia: Number(e.target.value) })}>
+                    {DIAS.map((d) => <option key={d} value={d}>{d}</option>)}
+                  </select>
+                  <small>de cada mes</small>
                 </div>
               </div>
-              <dl className="envio-destinatario">
-                <dt>Destinatario</dt>
-                <dd>{destinatario.contacto}<br />{destino} <small>(dato ficticio de la demostración)</small></dd>
-              </dl>
+              <div className="envio-casilla">
+                <span className="casilla-icono"><IconoCanal canal={config.canal} /></span>
+                <span id={`${idBase}-canal`}>Canal</span>
+                <div className="envio-casilla-valor">
+                  <div className="segmentos segmentos-chico" role="group" aria-labelledby={`${idBase}-canal`}>
+                    {CANALES.map((c) => (
+                      <button key={c} type="button" className="segmento-boton" aria-pressed={c === config.canal} onClick={() => cambiar({ canal: c })}>{ETIQUETA_CANAL[c]}</button>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
-            <label className="interruptor">
-              <input type="checkbox" checked={config.requiereAprobacion || !puedeDesactivarAprobacion} disabled={!puedeDesactivarAprobacion} aria-describedby={puedeDesactivarAprobacion ? undefined : `${idBase}-sin-permiso`} onChange={(e) => cambiarAprobacion(e.target.checked)} />
-              <span>Requiere aprobación antes de enviar</span>
-            </label>
-            {!puedeDesactivarAprobacion && <p id={`${idBase}-sin-permiso`} className="envio-nota">{motivoSinPermiso('desactivar_aprobacion')}</p>}
+            <div className="contacto">
+              <span className="contacto-icono" data-canal={config.canal}><IconoCanal canal={config.canal} /></span>
+              <div className="contacto-datos">
+                <small>Destinatario · {ETIQUETA_CANAL[config.canal]}</small>
+                <strong>{destinatario.contacto}</strong>
+                <span>{destino}</span>
+              </div>
+              <span className="chip-ficticio">Dato ficticio</span>
+            </div>
+            <div className="envio-fila envio-fila-aprobacion">
+              <span className="envio-fila-icono"><IconoCandado /></span>
+              <div className="envio-fila-texto">
+                <span id={`${idBase}-aprob`} className="envio-fila-titulo">
+                  Requiere aprobación
+                  {!puedeDesactivarAprobacion && <span className="chip-requiere">Requiere Supervisor</span>}
+                </span>
+                <small id={`${idBase}-aprob-d`}>{puedeDesactivarAprobacion ? 'Un Supervisor aprueba cada envío antes de que salga.' : motivoSinPermiso('desactivar_aprobacion')}</small>
+              </div>
+              <Interruptor checked={config.requiereAprobacion || !puedeDesactivarAprobacion} disabled={!puedeDesactivarAprobacion} onChange={cambiarAprobacion} aria-labelledby={`${idBase}-aprob`} aria-describedby={`${idBase}-aprob-d`} />
+            </div>
             {sinAlmacenamiento && <p className="vacio" role="status">Este navegador no deja guardar la configuración: los cambios valen hasta que cierres la página.</p>}
           </section>
 
-          <section className="envio-seccion" aria-labelledby={`${idBase}-vista`}>
-            <h3 id={`${idBase}-vista`}>Vista previa de lo que recibe el cliente</h3>
-            {texto === null || informe === null ? (
+          <section className="envio-tarjeta" aria-labelledby={`${idBase}-vista`}>
+            <h3 id={`${idBase}-vista`} className="envio-titulo"><span className="envio-titulo-icono"><IconoCanal canal={config.canal} /></span>Vista previa de lo que recibe el cliente</h3>
+            {informe === null ? (
               <p className="vacio">Todavía no hay un mes con datos para armar el informe.</p>
             ) : (
               <>
-                <article className="envio-mensaje" aria-label={`Mensaje de ${informe.etiquetaMes}`}>
-                  <p className="envio-asunto">{texto.asunto}</p>
-                  <p className="envio-cuerpo">{texto.cuerpo}</p>
-                </article>
+                <VistaPreviaCliente informe={informe} canal={config.canal} destino={destino} contacto={destinatario.contacto} />
                 <a className="boton" download href={`/informe/${encodeURIComponent(clienteId)}/cliente/pdf?mes=${encodeURIComponent(informe.mes)}`}>
                   <IconoDescarga />Descargar el PDF del cliente
                 </a>
-                <p className="envio-nota">El cliente ve solo sus ventas, medios de pago, producto más vendido, pagos, saldo, próxima cuota y fecha estimada de saldo.</p>
+                <p className="caja-info">
+                  <span className="caja-info-icono"><IconoInfo /></span>
+                  <span>El cliente ve solo sus ventas, medios de pago, producto más vendido, pagos, saldo, próxima cuota y fecha estimada de saldo.</span>
+                </p>
               </>
             )}
           </section>
 
-          <section className="envio-seccion" aria-labelledby={`${idBase}-historial`}>
-            <h3 id={`${idBase}-historial`}>Historial de envíos</h3>
+          <section className="envio-tarjeta" aria-labelledby={`${idBase}-historial`}>
+            <h3 id={`${idBase}-historial`} className="envio-titulo"><span className="envio-titulo-icono"><IconoReloj /></span>Historial de envíos</h3>
             <div className="envio-simular">
               <button type="button" className="boton" onClick={simular} disabled={!sePuedeSimular || enviando !== null}>Simular el día de envío</button>
               <small>
@@ -176,29 +198,37 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
             <div aria-live="polite">
               {!puedeAprobar && historial.some((e) => e.estado === 'pendiente_aprobacion') && <p className="envio-nota">{motivoSinPermiso('aprobar_envios')}</p>}
               {error !== null && <p className="ia-error" role="alert">{error}</p>}
-              {historial.length === 0 ? <p className="vacio">Todavía no hay envíos.</p> : (
-                <ul className="envio-lista">
+              {historial.length === 0 ? (
+                <div className="envio-vacio"><span className="envio-vacio-icono"><IconoBuzon /></span><strong>Todavía no hay envíos</strong><small>Cuando se envíe el primer informe, aparece aquí.</small></div>
+              ) : (
+                <ol className="linea-tiempo">
                   {historial.map((e) => (
-                    <li key={e.id} className="envio-entrada">
-                      <div>
-                        <strong>{ETIQUETA_CANAL[e.canal]} · {nombreMes(e.mes)}</strong>
-                        <small>{e.destinatario} · {formatearFechaLarga(e.fecha)}</small>
+                    <li key={e.id} className="linea-item" data-estado={e.estado}>
+                      <span className="linea-punto"><IconoCanal canal={e.canal} /></span>
+                      <div className="linea-contenido">
+                        <div className="linea-cabeza">
+                          <strong>{nombreMes(e.mes)}</strong>
+                          <span className="envio-estado" data-estado={e.estado}>{ETIQUETA_ESTADO_ENVIO[e.estado]}</span>
+                        </div>
+                        <small>{formatearFechaLarga(e.fecha)} · {ETIQUETA_CANAL[e.canal]} · {e.destinatario}</small>
+                        {e.estado === 'pendiente_aprobacion' && (
+                          <button type="button" className="boton boton-primario" disabled={enviando !== null || !puedeAprobar} title={puedeAprobar ? undefined : motivoSinPermiso('aprobar_envios')} onClick={() => enviar(e.id, e.mes, e.canal, true, (g, fecha) => aprobar(g, e.id, fecha))}>
+                            Aprobar y enviar
+                          </button>
+                        )}
                       </div>
-                      <span className="envio-estado" data-estado={e.estado}>{ETIQUETA_ESTADO_ENVIO[e.estado]}</span>
-                      {e.estado === 'pendiente_aprobacion' && (
-                        <button type="button" className="boton boton-primario" disabled={enviando !== null || !puedeAprobar} title={puedeAprobar ? undefined : motivoSinPermiso('aprobar_envios')} onClick={() => enviar(e.id, e.mes, e.canal, true, (g, fecha) => aprobar(g, e.id, fecha))}>
-                          Aprobar y enviar
-                        </button>
-                      )}
                     </li>
                   ))}
-                </ul>
+                </ol>
               )}
             </div>
           </section>
         </div>
         <footer className="panel-ia-pie">
-          <small>Demostración: no se envía nada real. Los envíos son simulados y solo quedan en este navegador.</small>
+          <p className="caja-info">
+            <span className="caja-info-icono"><IconoInfo /></span>
+            <span><strong>Demostración.</strong> No se envía nada real: los envíos son simulados y solo quedan en este navegador.</span>
+          </p>
         </footer>
       </PanelLateral>
     </>

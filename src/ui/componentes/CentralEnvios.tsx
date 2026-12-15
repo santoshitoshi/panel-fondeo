@@ -11,6 +11,8 @@ import { formatearFechaLarga, nombreMes } from '../../core/formato.ts';
 import { motivoSinPermiso } from '../../core/permisos.ts';
 import { enviarInformesDelMes } from '../envios/acciones.ts';
 import { IconoAgentes } from './Cabecera.tsx';
+import { IconoBuzon, IconoCheck, IconoInfo, IconoPower, IconoReloj } from './IconosEnvio.tsx';
+import { Interruptor } from './Interruptor.tsx';
 import { PanelLateral } from './PanelLateral.tsx';
 
 type Props = {
@@ -133,10 +135,10 @@ export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar }
       <PanelLateral dialogoRef={dialogo} titulo="Central de envíos" subtitulo={`Informe mensual a los clientes · corte al ${formatearFechaLarga(fechaCorte)}`}>
         <div className="panel-ia-cuerpo">
           <dl className="central-resumen">
-            <div><dt>Activos</dt><dd>{resumen.activos}<small> de {resumen.comercios}</small></dd></div>
-            <div><dt>Sin enviar</dt><dd>{resumen.sinEnviar}</dd></div>
-            <div><dt>Pendientes</dt><dd>{resumen.pendientes}</dd></div>
-            <div><dt>Enviados</dt><dd>{resumen.enviados}</dd></div>
+            <div><span className="casilla-icono"><IconoPower /></span><dt>Activos</dt><dd>{resumen.activos}<small> de {resumen.comercios}</small></dd></div>
+            <div><span className="casilla-icono"><IconoBuzon /></span><dt>Sin enviar</dt><dd>{resumen.sinEnviar}</dd></div>
+            <div><span className="casilla-icono"><IconoReloj /></span><dt>Pendientes</dt><dd>{resumen.pendientes}</dd></div>
+            <div><span className="casilla-icono"><IconoCheck /></span><dt>Enviados</dt><dd>{resumen.enviados}</dd></div>
           </dl>
 
           <div className="central-acciones">
@@ -150,7 +152,7 @@ export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar }
             {sinAlmacenamiento && <p className="vacio" role="status">Este navegador no deja guardar la configuración: los cambios valen hasta que cierres la página.</p>}
           </div>
 
-          <h3 className="central-titulo">Comercios</h3>
+          <h3 className="envio-titulo central-titulo"><span className="envio-titulo-icono"><IconoAgentes /></span>Comercios</h3>
           <ul className="envio-lista">
             {filas.map((f) => (
               <li key={f.clienteId} className="envio-entrada central-fila">
@@ -163,16 +165,17 @@ export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar }
                   {f.estado === 'pendiente' && f.mes !== null && (
                     <button type="button" className="boton" disabled={ocupado || !puedeAprobar} title={puedeAprobar ? undefined : motivoSinPermiso('aprobar_envios')} onClick={() => aprobar([{ clienteId: f.clienteId, mes: f.mes!, canal: f.canal }])}>Aprobar</button>
                   )}
-                  <label className="interruptor central-interruptor" title="Envío activo">
-                    <input type="checkbox" role="switch" checked={f.activo} aria-label={`Envío activo de ${f.nombre}`} onChange={(e) => activar(f.clienteId, e.target.checked)} />
-                  </label>
+                  <Interruptor checked={f.activo} aria-label={`Envío activo de ${f.nombre}`} onChange={(activo) => activar(f.clienteId, activo)} />
                 </div>
               </li>
             ))}
           </ul>
         </div>
         <footer className="panel-ia-pie">
-          <small>Demostración: no se envía nada real. Cada cliente recibe solo sus datos (ventas, pagos, saldo y próxima cuota), nunca los de otro comercio ni datos internos. Los envíos quedan solo en este navegador.</small>
+          <p className="caja-info">
+            <span className="caja-info-icono"><IconoInfo /></span>
+            <span><strong>Demostración.</strong> No se envía nada real. Cada cliente recibe solo sus datos (ventas, pagos, saldo y próxima cuota), nunca los de otro comercio ni datos internos. Los envíos quedan solo en este navegador.</span>
+          </p>
         </footer>
       </PanelLateral>
     </>
