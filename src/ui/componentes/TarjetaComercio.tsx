@@ -7,6 +7,7 @@ import {
 } from '../../core/formato.ts';
 import { IconoEstado } from './EstadoEtiqueta.tsx';
 import { Trazos } from './Casilla.tsx';
+import { Tendencia } from './Tendencia.tsx';
 
 const ICONOS = {
   ventas: <Trazos><path d="M5 20V11M12 20V5M19 20v-6" /></Trazos>,
@@ -33,12 +34,13 @@ function ChipAceptaCripto() {
   );
 }
 
-function Dato({ icono, etiqueta, children }: { icono: keyof typeof ICONOS; etiqueta: string; children: ReactNode }) {
+function Dato({ icono, etiqueta, extra, children }: { icono: keyof typeof ICONOS; etiqueta: string; extra?: ReactNode; children: ReactNode }) {
   return (
     <div className="dato-comercio">
       <span className="dato-icono">{ICONOS[icono]}</span>
       <dt>{etiqueta}</dt>
       <dd>{children}</dd>
+      {extra}
     </div>
   );
 }
@@ -57,7 +59,7 @@ function Variacion({ variacion }: { variacion: number | null }) {
 }
 
 /** Tarjeta de comercio de la pantalla de sector: banda de color con nombre, estado y subrubro, datos en casillas, progreso, alertas y renovación. */
-export function TarjetaComercio({ fila: c }: { fila: FilaCartera }) {
+export function TarjetaComercio({ fila: c, ventas }: { fila: FilaCartera; ventas: readonly number[] }) {
   const estadoCob = estadoCobertura(c.cobertura);
   const pagado = formatearPorcentaje(c.fraccionPagada);
   return (
@@ -73,7 +75,7 @@ export function TarjetaComercio({ fila: c }: { fila: FilaCartera }) {
       </div>
       </div>
       <dl className="datos-comercio">
-        <Dato icono="ventas" etiqueta="Ventas 30 días"><span className="valor-dato">{formatearCentavos(c.ventas30d)}</span><Variacion variacion={c.variacion30d} /></Dato>
+        <Dato icono="ventas" etiqueta="Ventas 30 días" extra={<dd className="sx-spark" aria-hidden="true"><Tendencia valores={ventas} /></dd>}><span className="valor-dato">{formatearCentavos(c.ventas30d)}</span><Variacion variacion={c.variacion30d} /></Dato>
         <Dato icono="cobertura" etiqueta="Cobertura">
           <span className="valor-dato">{formatearCobertura(c.cobertura)}</span>
           <small><span className={`chip-severidad severidad-${estadoCob}`}>{etiquetaEstado(estadoCob)}</span></small>
@@ -85,14 +87,17 @@ export function TarjetaComercio({ fila: c }: { fila: FilaCartera }) {
         <div className="progreso-barra"><i style={{ width: `${c.fraccionPagada * 100}%` }} /></div>
         <span className="tc-progreso-texto"><strong>{pagado}</strong> pagado</span>
       </div>
-      {c.alertas.length > 0 && (
-        <span className="alertas">
+      <div className="sx-pie">
+        <span className="sx-pie-chips">
           {c.alertas.map((a) => (
             <span key={a.tipo} className={`chip-severidad severidad-${a.severidad}`}>{etiquetaTipoAlerta(a.tipo)}</span>
           ))}
+          {c.candidatoRenovar && <span className="etiqueta-candidato"><Telefono />Candidato a renovar</span>}
+          {c.alertas.length === 0 && !c.candidatoRenovar && <span className="sx-sin-alertas">Sin alertas</span>}
         </span>
-      )}
-      {c.candidatoRenovar && <span className="etiqueta-candidato"><Telefono />Candidato a renovar</span>}
+        {/* La tarjeta entera ya es el enlace (el nombre se estira): esto solo lo muestra. */}
+        <span className="sx-ver" aria-hidden="true">Ver detalle →</span>
+      </div>
     </li>
   );
 }
