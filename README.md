@@ -4,6 +4,17 @@ Panel de salud financiera y conciliación para una empresa que financia pequeño
 Todos los datos son **simulados** (32 comercios ficticios en 5 sectores); no hay claves ni datos reales,
 y la app no llama a ningún servicio externo: los envíos y el análisis son de demostración.
 
+## Probar la demo
+**Publicada en [panel-fondeo-ten.vercel.app](https://panel-fondeo-ten.vercel.app)**
+
+| Usuario | Clave | Rol |
+|---|---|---|
+| `analista` | `Analista#Fondeo26` | Analista |
+| `supervisor` | `Supervisor#Fondeo26` | Supervisor |
+| `admin` | `Admin#Fondeo26` | Administrador |
+
+Las tres se muestran también en la pantalla de login. Qué puede hacer cada una: [Roles y permisos](#roles-y-permisos).
+
 ## Qué problema resuelve
 Quien fondea a un pequeño negocio cobra en cuotas semanales y necesita saber, sin llamar al cliente,
 si va a poder pagar. Hoy esa información está repartida entre la caja, la tienda web, el banco y
@@ -36,8 +47,15 @@ Tomadas a 1500 px, con datos simulados.
 |---|---|
 | ![Mi perfil de un Supervisor](docs/capturas/perfil.webp) | |
 
+## En el celular
+Tomadas a 390 x 844, con la cuenta de Supervisor.
+
+| Inicio | Menú | Detalle del comercio |
+|---|---|---|
+| ![Inicio en el celular con los indicadores de a dos](docs/capturas/celular-inicio.webp) | ![Menú deslizante abierto en el celular](docs/capturas/celular-menu.webp) | ![Encabezado e indicadores de un comercio en el celular](docs/capturas/celular-comercio.webp) |
+
 ## Estado
-La demo está terminada y revisada de punta a punta con los tres roles (D122). La app también se probó en un celular y se probaron los sonidos, y funcionan bien. Lo que no se probó: una llamada real a la API de Claude.
+La demo está publicada en Vercel, terminada y revisada de punta a punta con los tres roles (D122). La app también se probó en un celular y se probaron los sonidos, y funcionan bien. Lo que no se probó: una llamada real a la API de Claude.
 
 ## Cómo correrla
 Requiere Node.js 26 (la versión fijada en `engines`).
@@ -60,16 +78,7 @@ node scripts/generar-imagenes.mjs   # regenera las imágenes de la marca y los f
 
 No hace falta crear un `.env` para `npm run dev`: sin él usa datos simulados y las credenciales de demo. La versión de producción (`npm start`) exige `AUTH_SECRETO` (ver "Publicar en Vercel"); en PowerShell, antes de arrancar: `$env:AUTH_SECRETO = 'una-cadena-larga-al-azar'`.
 
-## Credenciales de demo
-| Usuario | Clave | Rol |
-|---|---|---|
-| `analista` | `Analista#Fondeo26` | Analista |
-| `supervisor` | `Supervisor#Fondeo26` | Supervisor |
-| `admin` | `Admin#Fondeo26` | Administrador |
-
-Las tres se muestran en la pantalla de login.
-
-### Roles y permisos
+## Roles y permisos
 | Acción | Analista | Supervisor | Administrador |
 |---|---|---|---|
 | Ver todas las pantallas, descargar los PDF y cambiar sus preferencias | Sí | Sí | Sí |
@@ -101,7 +110,7 @@ Los usuarios están en `src/core/usuariosSemilla.ts` (sin base de datos) y sus c
 - **Listas de acción**: *Requieren atención*, *Candidatos a renovar* (el botón "Llamar" solo muestra un teléfono ficticio) y *Próximos pagos (7 días)*.
 
 ### Sector (`/sector/[sector]`)
-- Encabezado con la foto del sector y 5 KPI (Comercios, Monto prestado, Saldo por cobrar, En Riesgo, Candidatos a renovar).
+- Encabezado con la foto del sector y 6 KPI (Comercios, Monto prestado, Saldo por cobrar, En Riesgo, Candidatos a renovar y Venta semanal estimada).
 - Chips de subrubro (solo los que tienen comercios), búsqueda por nombre y orden Alfabético / Mejor a peor / Peor a mejor. Los tres viven en la URL.
 - Una tarjeta por comercio: estado, subrubro, chip "Acepta cripto" si corresponde, ventas de 30 días con su mini línea (promedio móvil de 7 días), cobertura, préstamo, próximo pago, % pagado y alertas.
 - `/rubro/[rubro]` redirige a su sector. Las direcciones viejas `/sector/servicios` y `/sector/minorista` redirigen a Comercio y servicios.
@@ -112,7 +121,7 @@ Los usuarios están en `src/core/usuariosSemilla.ts` (sin base de datos) y sus c
 - **Alertas**: caída de ventas, cobertura baja, diferencias de conciliación y pagos atrasados, cada una con sus números.
 - **Renovación**: candidato a renovar, "puede aplicar, no recomendado" (con los motivos) o la fecha en que podrá; la regla es haber pagado al menos 70%.
 - **Gráficos**: ventas diarias caja / web en barras, líneas o área, con promedio móvil de 7 días y selector de 30 / 60 / 90 días; medios de pago en barra o dona y producto más vendido, cada uno con su período; dona de Caja vs Web.
-- **Préstamo y pagos**, **Estimaciones** a 4 semanas (siempre rotuladas como estimación) y **Conciliación** de las últimas 4 semanas cerradas.
+- **Préstamo y pagos**, **Estimaciones** a 4 semanas (siempre rotuladas como estimación; en Turismo incluyen la temporada) y **Conciliación** de las últimas 4 semanas cerradas.
 - **Personalizar vista**: el botón chico bajo el encabezado permite mover las tarjetas y cambiar su ancho, con ratón o teclado. El diseño se guarda en el navegador. Bajo 720 px las tarjetas se apilan y no se ofrece editar.
 
 ### Informe IA
@@ -166,7 +175,10 @@ La demo simula cobros y pagos de cuotas en USDC/USDT en seis comercios (los de s
 Antes de usarlo con dinero real, la empresa debe revisar con legal/compliance la regulación aplicable, la conversión a dólares y la contabilidad.
 
 ### Datos simulados
-32 comercios con escenarios a propósito: Agropecuario 5, Comercio y servicios 14, Gastronomía 5, Salud 4 y Turismo y hospedaje 4. Turismo tiene temporada alta de diciembre a abril, que se nota en los gráficos (la proyección no modela estacionalidad). Algunos para mirar: **Salón Bella Vista** (caída de ventas de ~40%), **Restaurante El Coquí** (deposita ~25% menos del efectivo vendido) y **Finca Los Robles** (candidato a renovar).
+32 comercios con escenarios a propósito: Agropecuario 5, Comercio y servicios 14, Gastronomía 5, Salud 4 y Turismo y hospedaje 4. Turismo tiene temporada alta de diciembre a abril, que se nota en los gráficos y que la proyección de ventas incluye (ver "Temporada en la proyección"). Algunos para mirar: **Salón Bella Vista** (caída de ventas de ~40%), **Restaurante El Coquí** (deposita ~25% menos del efectivo vendido) y **Finca Los Robles** (candidato a renovar).
+
+### Temporada en la proyección
+La proyección de ventas (detalle, Informe IA, sus PDF y la tarjeta del Sector) aplica un factor por mes en **Turismo y hospedaje**: 100 de diciembre a abril, 55 en mayo y noviembre y 40 de junio a octubre (`core/estacionalidad.ts`). A las semanas vendidas se les quita su factor, se promedian y a cada día estimado se le aplica el suyo. Los demás sectores no tienen temporada. **Los factores salen de los datos simulados**, no de una historia real, y la proyección sigue sin considerar tendencia ni feriados. La cobranza proyectada de la cartera no usa temporada.
 
 ### Salud: solo ventas y pagos del comercio
 En el sector **Salud** la app maneja únicamente las **ventas y los pagos del comercio**: cuánto vendió, por qué medio y cómo paga su préstamo. **Nunca** guarda ni muestra datos de pacientes (nombres, diagnósticos, recetas, historiales). Los productos de la demo son líneas de venta del negocio ("Consultas", "Medicamentos sin receta"), no registros de personas. Si en la fase 2 se conecta un sistema real, el contrato de ventas debe seguir entregando solo montos, fechas, medio de pago y línea de producto.
@@ -275,7 +287,7 @@ Qué falta para usarlos de verdad:
 Hoy a Claude no le llega ningún dato de clientes. Aun así, la empresa debe **aprobar el uso de un proveedor externo** para redactar mensajes a sus clientes (legal/compliance). Si más adelante se le mandan datos, eso se revisa aparte (contrato, retención y aviso a los clientes); en Salud, nunca datos de pacientes.
 
 ## Publicar en Vercel
-La app está preparada para publicarse como demo sin cambiar la configuración de build. Se probó en local con `next build` + `next start` y con un paquete `standalone` en una carpeta de solo lectura; **todavía no se publicó en Vercel**.
+La demo está publicada en [panel-fondeo-ten.vercel.app](https://panel-fondeo-ten.vercel.app) sin cambiar la configuración de build, y cada `git push` a `main` la actualiza.
 
 **Plan Hobby:** Vercel lo limita a uso personal y no comercial ([condiciones](https://vercel.com/docs/limits/fair-use-guidelines)). Si la demo es para una empresa o para vender el producto, hace falta el plan Pro.
 
@@ -298,7 +310,7 @@ $b = New-Object byte[] 32
 
 No lo guardes en el repo ni lo compartas. Si lo cambias, las sesiones abiertas se cierran.
 
-### Pasos
+### Pasos para publicar otra copia
 1. En [vercel.com](https://vercel.com), entra con tu cuenta de GitHub.
 2. **Add New… > Project** e importa el repositorio `panel-fondeo`.
 3. Deja **Framework Preset: Next.js** y los comandos por defecto.
@@ -320,9 +332,10 @@ Si ves el error de `AUTH_SECRETO`, cárgalo en **Settings > Environment Variable
 - **Envíos reales** y un programador que dispare los agentes.
 - **Configuración, bandeja, historial, actividad y diseño del detalle en el servidor.** Hoy viven en el `localStorage` del navegador.
 - **Activar y probar la redacción con la API de Claude** (análisis y los cuatro agentes).
+- **Factores de temporada calculados con historia real** de cada sector (hoy salen de los datos simulados).
 - Las integraciones reales, con manejo de errores, reintentos y límites de las APIs.
 
 ## Más documentación
 - [`docs/PLAN.md`](docs/PLAN.md): especificación inicial.
-- [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones D1–D133.
+- [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones D1–D135.
 - [`CLAUDE.md`](CLAUDE.md): arquitectura y reglas para trabajar con Claude Code.
