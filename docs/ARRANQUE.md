@@ -1,4 +1,4 @@
-> **Documento histórico.** Es la guía inicial del arranque del proyecto. El estado actual está en `README.md` y `CLAUDE.md`; las decisiones, en `docs/DECISIONES.md`.
+> Documento inicial del proyecto; el estado actual está en README.md y DECISIONES.md
 
 # Arranque con Claude Code + pstack
 

@@ -68,7 +68,7 @@ Los usuarios están en `src/core/usuariosSemilla.ts` (sin base de datos) y sus c
 
 ### Barra lateral y fondo
 - Barra flotante de vidrio con Inicio, Agentes y los 5 sectores; cada sector muestra cuántos comercios tiene en Riesgo. Un marco se desliza hasta la pantalla activa.
-- Abajo, el menú de perfil: "Mi perfil" (aún "Pronto"), "Preferencias" y "Cerrar sesión".
+- Abajo, el menú de perfil: "Mi perfil", "Preferencias" y "Cerrar sesión".
 - Detrás de todo el panel y del login hay un fondo con foto, burbujas quietas y la marca B2B como marca de agua. La foto de la barra deriva despacio; se detiene con `prefers-reduced-motion` y con la pestaña oculta.
 
 ### Inicio (`/`): tablero de la cartera
@@ -123,7 +123,10 @@ Todo es simulado: no sale ningún mensaje y no hay programador real, así que ca
 El chip "Datos al 13 dic 2026" abre un calendario. Se puede elegir del 12 sep 2026 (28 días de historia) al 13 dic 2026. Toda la app, los PDF y los agentes se recalculan a esa fecha; vive en la URL (`?fecha=`) y los enlaces internos la conservan. Con una fecha anterior aparece una banda con "Volver a hoy". Sin 70 días de historia no se evalúa la caída de ventas, y el detalle lo dice.
 
 ### Preferencias
-En el menú de perfil, para todos los roles: tamaño de letra (Normal 15 px, Grande 17 px, Muy grande 19 px), sonidos (activados por defecto) y volumen. Se guardan en el navegador.
+En el menú de perfil y en "Mi perfil", para todos los roles: tamaño de letra (Normal 15 px, Grande 17 px, Muy grande 19 px), sonidos (activados por defecto) y volumen. Se guardan en el navegador.
+
+### Mi perfil (`/perfil`)
+Cada usuario ve solo su perfil, el de su sesión. Muestra el nombre (inventado), el usuario y el rol; qué puede hacer ese rol, sacado de los mismos permisos que valida el servidor; el último ingreso (**simulado**) con "Cerrar sesión"; un botón que abre Preferencias, y "Cambiar contraseña" deshabilitado hasta conectar un sistema real.
 
 ### PDF
 Todos se arman en el servidor con `pdfkit` y exigen sesión:
@@ -186,5 +189,5 @@ Dos contratos más se cambian igual, y siempre del lado del servidor:
 
 ## Más documentación
 - [`docs/PLAN.md`](docs/PLAN.md): especificación inicial.
-- [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones D1–D115.
+- [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones D1–D116.
 - [`CLAUDE.md`](CLAUDE.md): arquitectura y reglas para trabajar con Claude Code.

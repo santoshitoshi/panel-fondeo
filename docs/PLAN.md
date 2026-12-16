@@ -1,3 +1,5 @@
+> Documento inicial del proyecto; el estado actual está en README.md y DECISIONES.md
+
 # Panel de Fondeo — Especificación de la demo
 
 ## Problema

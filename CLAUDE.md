@@ -1,7 +1,7 @@
 # Panel de Fondeo — instrucciones para Claude Code
 
 Demo funcional de un panel de salud financiera y conciliación para una empresa de fondeo de pequeños negocios (32 comercios simulados, 5 sectores).
-Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D115): `docs/DECISIONES.md`. Leer ambas antes de un cambio grande.
+Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D116): `docs/DECISIONES.md`. Leer ambas antes de un cambio grande.
 
 ## Arquitectura
 - `src/domain/` — modelo de dominio (`types.ts`) y helpers de fechas. Dinero en centavos enteros, fechas 'YYYY-MM-DD'.
@@ -19,7 +19,7 @@ Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D115): `docs/DECI
 - `src/ui/pdf/informePdf.ts` — PDF del informe con `pdfkit`, armado en el servidor (D41). `next.config.mjs` lo marca como paquete externo.
 - `next.config.mjs` redirige las rutas de los sectores viejos a `comercio-y-servicios` (D98).
 - `src/app/` — Next.js 16 App Router. Páginas como componentes de servidor; formato solo vía `core/formato.ts`.
-  - Rutas: `/login`, y en el grupo `(panel)`: `/` (Inicio con totales y sectores), `/sector/[sector]`, `/comercio/[id]`; `/rubro/[rubro]` redirige a su sector; `/informe/[id]/pdf` descarga el PDF; `/informe/[id]/analisis/pdf?mes=&dias=` descarga el PDF del análisis (D62); `/informe/[id]/cliente/pdf?mes=` descarga el resumen que recibe el cliente (D63); `/informe/cartera/resumen/pdf` descarga el resumen de la cartera de Inicio (D68); `/agentes` es la sección de los cuatro agentes con su bandeja y su actividad (D87).
+  - Rutas: `/login`, y en el grupo `(panel)`: `/` (Inicio con totales y sectores), `/perfil` (Mi perfil, D116: `core/perfil.ts` y `capacidadesDe` en `core/permisos.ts`), `/sector/[sector]`, `/comercio/[id]`; `/rubro/[rubro]` redirige a su sector; `/informe/[id]/pdf` descarga el PDF; `/informe/[id]/analisis/pdf?mes=&dias=` descarga el PDF del análisis (D62); `/informe/[id]/cliente/pdf?mes=` descarga el resumen que recibe el cliente (D63); `/informe/cartera/resumen/pdf` descarga el resumen de la cartera de Inicio (D68); `/agentes` es la sección de los cuatro agentes con su bandeja y su actividad (D87).
 - `src/proxy.ts` — en Next 16 el *middleware* se llama *proxy*. Redirige a `/login` toda ruta sin sesión válida.
 - Login de DEMO (D52, D70): `analista` / `supervisor` / `admin` (Supervisor y Administrador aprueban; el Analista solo prepara; usuarios en `core/usuariosSemilla.ts`, claves con hash scrypt, roles en `core/permisos.ts`, límite de intentos en memoria en `core/intentos.ts`), cookie `httpOnly` firmada con HMAC que lleva el rol. Los permisos se validan en el servidor. **No es autenticación real** (fase 2).
 - La lógica de negocio va en módulos puros y se prueba con tests.
