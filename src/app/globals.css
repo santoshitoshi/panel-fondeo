@@ -1290,6 +1290,16 @@ button { font-size: 0.8667rem; }
 .ag-pestania:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
 .ag-filtros { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6667rem; margin: 0.6667rem 0 0.2667rem; }
 .ag-filtros .chips-filtro { margin: 0; }
+.ag-todos { max-width: 100%; padding-block: 0.4rem; line-height: 1.35; white-space: normal; }
+.ag-mas-parte { align-self: center; color: var(--texto-suave); font-size: 0.8667rem; font-weight: 700; }
+.ag-confirmar { width: min(30rem, calc(100vw - 2rem)); margin: auto; padding: 1.4667rem; border: 1px solid var(--borde); border-radius: 1.0667rem; background: var(--superficie); color: var(--texto); box-shadow: var(--sombra); }
+.ag-confirmar::backdrop { background: rgba(15, 23, 42, 0.45); }
+.ag-confirmar h2 { margin: 0 0 0.8rem; font-size: 1.2rem; }
+.ag-confirmar p { margin: 0 0 0.5333rem; }
+.ag-confirmar ul { margin: 0 0 0.8rem; padding-left: 1.2rem; line-height: 1.6; }
+.ag-confirmar-nota { color: var(--texto-suave); font-size: 0.8667rem; }
+.ag-confirmar-botones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6667rem; }
+.ag-confirmar-botones .boton { min-height: 2.4rem; padding: 0 1.0667rem; border-radius: 0.5333rem; font-size: 0.9333rem; font-weight: 600; }
 .ag-mas { display: block; width: 100%; min-height: 2.4rem; margin: 0.5333rem 0 0; font-size: 0.8667rem; font-weight: 600; }
 .ag-todos { min-height: 2.4rem; padding: 0 0.9333rem; border-radius: 0.5333rem; font-size: 0.8667rem; font-weight: 600; }
 .ag-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -1,14 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { CATALOGO, type AgenteId, type ConfigCobranza } from '../../core/agentes.ts';
 import type { RegistroActividad } from '../../core/actividad.ts';
 import { ETIQUETA_PARTE } from '../../core/bandeja.ts';
 import { ETIQUETA_CANAL } from '../../core/envios.ts';
-import { conteoPorFiltro, filtrarFilas, FILAS_VISIBLES, FILTROS_BANDEJA, recortarFilas, textoAprobarFiltradas, type FiltroBandeja } from '../../core/filtrosBandeja.ts';
+import { conteoPorFiltro, filtrarFilas, FILAS_VISIBLES, FILTROS_BANDEJA, recortarFilas, resumenDeAprobacion, textoBotonAprobar, type FiltroBandeja } from '../../core/filtrosBandeja.ts';
 import { formatearFechaLarga } from '../../core/formato.ts';
 import { motivoSinPermiso } from '../../core/permisos.ts';
 import type { FilaBandeja } from '../../core/resolucionBandeja.ts';
+import { ConfirmarAprobacion } from './ConfirmarAprobacion.tsx';
 import { IconoAgente } from './IconoAgente.tsx';
 import { IconoBuzon, IconoCanal, IconoCandado } from './IconosEnvio.tsx';
 import { MensajeDeBandeja } from './MensajeDeBandeja.tsx';
@@ -33,6 +34,9 @@ export function BandejaAgentes({ filas, internos, nombres, configCobranza, puede
   const sinPermiso = puedeAprobar ? undefined : motivoSinPermiso('aprobar_envios');
   const [filtro, setFiltro] = useState<FiltroBandeja>('todos');
   const [expandida, setExpandida] = useState(false);
+  // Las filas que se están confirmando: se envía exactamente lo que el diálogo resumió.
+  const [porConfirmar, setPorConfirmar] = useState<FilaBandeja[] | null>(null);
+  const filtros = useRef<HTMLDivElement>(null);
   const conteo = conteoPorFiltro(filas);
   const filtradas = filtrarFilas(filas, filtro);
   const { visibles, ocultas } = recortarFilas(filtradas, expandida);
@@ -46,14 +50,14 @@ export function BandejaAgentes({ filas, internos, nombres, configCobranza, puede
     <>
       {filas.length > 0 && (
         <div className="ag-filtros">
-          <div className="chips-filtro" role="group" aria-label="Filtrar por agente">
+          <div ref={filtros} className="chips-filtro" role="group" aria-label="Filtrar por agente">
             {FILTROS_BANDEJA.map((f) => (
               <button key={f.id} type="button" className="chip-filtro" aria-pressed={filtro === f.id} onClick={() => elegir(f.id)}>{f.etiqueta} ({conteo[f.id]})</button>
             ))}
           </div>
           {filtradas.length > 0 && (filtro !== 'todos' || filtradas.length > 1) && (
-            <button type="button" className="boton boton-primario ag-todos" disabled={ocupado || !puedeAprobar} title={sinPermiso} aria-describedby={puedeAprobar ? undefined : 'ag-sin-permiso'} onClick={() => onResolver([...filtradas], 'aprobar')}>
-              {textoAprobarFiltradas(filtro, filtradas.length)}
+            <button type="button" className="boton boton-primario ag-todos" disabled={ocupado || !puedeAprobar} title={sinPermiso} aria-describedby={puedeAprobar ? undefined : 'ag-sin-permiso'} aria-haspopup="dialog" onClick={() => setPorConfirmar(filtradas)}>
+              {textoBotonAprobar(filtro, resumenDeAprobacion(filtradas))}
             </button>
           )}
         </div>
@@ -92,7 +96,12 @@ export function BandejaAgentes({ filas, internos, nombres, configCobranza, puede
                     <span className="ag-canal">{f.clienteId === null ? <><IconoCandado />Correo interno</> : <><IconoCanal canal={f.canal} />{ETIQUETA_CANAL[f.canal]}</>}</span>
                   </div>
                   <span className="ag-fila-partes">
-                    {f.partes.map((p) => <span key={p} className="ag-parte" data-parte={p}>{ETIQUETA_PARTE[p]}</span>)}
+                    {f.partes.map((p, i) => (
+                      <Fragment key={p}>
+                        {i > 0 && <span className="ag-mas-parte">+</span>}
+                        <span className="ag-parte" data-parte={p}>{ETIQUETA_PARTE[p]}</span>
+                      </Fragment>
+                    ))}
                   </span>
                   <small>{f.agentes.map((a) => CATALOGO[a].nombre).join(' + ')} · {formatearFechaLarga(f.fecha)}</small>
                 </div>
@@ -109,6 +118,18 @@ export function BandejaAgentes({ filas, internos, nombres, configCobranza, puede
         <button type="button" className="boton ag-mas" aria-expanded={expandida} onClick={() => setExpandida(!expandida)}>
           {expandida ? 'Ver menos' : `Ver todas (${ocultas} más)`}
         </button>
+      )}
+      {porConfirmar !== null && (
+        <ConfirmarAprobacion
+          resumen={resumenDeAprobacion(porConfirmar)}
+          onCancelar={() => setPorConfirmar(null)}
+          onConfirmar={() => {
+            setPorConfirmar(null);
+            // El botón de lote se deshabilita o desaparece al enviar: el foco queda en el filtro activo.
+            filtros.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+            onResolver(porConfirmar, 'aprobar');
+          }}
+        />
       )}
     </>
   );
