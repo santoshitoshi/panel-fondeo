@@ -1,4 +1,4 @@
-// Sonidos de la app (D73, D78): parámetros y reglas puros. El audio en sí (Web Audio) vive en `ui/sonido/pop.ts`.
+// Sonidos de la app (D73, D78): parámetros y reglas puros. El audio en sí (Web Audio) vive en `ui/sonido/sonar.ts`.
 
 export type TipoPop = 'subida' | 'corto' | 'bajada';
 
