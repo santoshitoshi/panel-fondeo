@@ -8,13 +8,19 @@ const ruta = (nombre) => decodeURIComponent(new URL(nombre, CARPETA).pathname).r
 
 const AZUL_DEL_2_EN_FONDO_CLARO = [11, 37, 69];
 
-await sharp(ruta('banner.jpeg')).webp({ quality: 84 }).toFile(ruta('banner.webp'));
-// Fondo de la barra lateral (D93). El original trae dibujada una grilla fina (D113 la quita): cada línea se rellena
+// El banner y la foto de la barra lateral traen dibujada una grilla fina (D113, D114 la quitan): cada línea se rellena
 // interpolando entre los píxeles de sus dos lados, salvo donde hay un borde marcado (las cintas y burbujas quedan).
-const LINEAS_X = [59.5, 119.5, 179.5, 239.5, 300, 360];
-const LINEAS_Y = [470, 545, 620, 695, 769.5, 844, 919, 994, 1069, 1144, 1219, 1294, 1394, 1472, 1556.5, 1631.5, 1706, 1781, 1856, 1924];
+// `x`, `y`: centro de cada línea; `alto`, `ancho`: tramo donde está dibujada.
+const GRILLA_BARRA = {
+  x: [59.5, 119.5, 179.5, 239.5, 300, 360], alto: [420, 1960],
+  y: [470, 545, 620, 695, 769.5, 844, 919, 994, 1069, 1144, 1219, 1294, 1394, 1472, 1556.5, 1631.5, 1706, 1781, 1856, 1924], ancho: [0, 416],
+};
+const GRILLA_BANNER = {
+  x: [1125, 1194.5, 1263.5, 1333, 1402.5, 1471.5, 1541, 1610.5, 1679.5, 1749, 1818.5, 1887.5, 1957, 2026.5, 2095.5, 2164.5, 2370, 2440, 2507], alto: [0, 352],
+  y: [29, 100, 171.5, 242.5, 314], ancho: [1080, 2540],
+};
 
-async function sinGrilla(archivo) {
+async function sinGrilla(archivo, grilla) {
   const { data, info } = await sharp(ruta(archivo)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width, height } = info;
   const luz = (i) => 0.3 * data[i] + 0.6 * data[i + 1] + 0.1 * data[i + 2];
@@ -30,12 +36,13 @@ async function sinGrilla(archivo) {
       for (let c = 0; c < 3; c++) data[p + c] = Math.round(data[a + c] * (1 - t) + data[b + c] * t);
     }
   };
-  for (const x of LINEAS_X) for (let y = 420; y < 1960; y++) borrar((y * width + Math.round(x)) * 3, 3);
-  for (const y of LINEAS_Y) for (let x = 0; x < width; x++) borrar((Math.round(y) * width + x) * 3, width * 3);
+  for (const x of grilla.x) for (let y = grilla.alto[0]; y < grilla.alto[1]; y++) borrar((y * width + Math.round(x)) * 3, 3);
+  for (const y of grilla.y) for (let x = grilla.ancho[0]; x < grilla.ancho[1]; x++) borrar((Math.round(y) * width + x) * 3, width * 3);
   return sharp(data, { raw: { width, height, channels: 3 } });
 }
 
-await (await sinGrilla('barra.jpeg')).webp({ quality: 82 }).toFile(ruta('barra.webp'));
+await (await sinGrilla('banner.jpeg', GRILLA_BANNER)).webp({ quality: 84 }).toFile(ruta('banner.webp')); // encabezado de Inicio y Agentes (D92)
+await (await sinGrilla('barra.jpeg', GRILLA_BARRA)).webp({ quality: 82 }).toFile(ruta('barra.webp')); // fondo de la barra lateral (D93)
 
 // Fotos de sector y fondo de Inicio (D94). Cada foto sale en dos tamaños: el encabezado de Sector y la tarjeta (96 px de alto a doble densidad).
 // El lado derecho se aclara al generar (D95): `encabezado` y `tarjeta` son el brillo de cada versión; 1 la deja como el original.

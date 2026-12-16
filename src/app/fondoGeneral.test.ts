@@ -64,3 +64,19 @@ test('D112: el panel y el login usan la misma capa', () => {
 test('D112: la pastilla suelta sobre el fondo tiene base sólida (el gris suave no cumple AA sobre la cinta)', () => {
   assert.match(css, /\.contenido \.herramientas-vista \.boton-fantasma, \.contenido \.encabezado-sectores \.pastilla \{ background: var\(--superficie\); \}/);
 });
+
+test('D114: el banner de Inicio y Agentes sale sin las líneas de la grilla', async () => {
+  const { data, info } = await sharp(readFileSync(new URL('../../public/fondos/banner.webp', import.meta.url))).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const luz = (x: number, y: number) => data[(y * info.width + x) * 3 + 1] ?? 0;
+  const sobresale = (d: number) => d > 1.5 && d < 40;
+  for (const x of [1195, 1264, 1333, 1403, 1472, 1541, 1610, 1680, 1749, 1819, 1888, 1957, 2027]) {
+    let marcados = 0;
+    for (let y = 0; y < info.height; y++) if (sobresale(luz(x, y) - (luz(x - 4, y) + luz(x + 4, y)) / 2)) marcados++;
+    assert.ok(marcados / info.height < 0.2, `columna ${x}: ${(marcados / info.height).toFixed(2)}`);
+  }
+  for (const y of [29, 100]) {
+    let marcados = 0;
+    for (let x = 1200; x < 1700; x++) if (sobresale(luz(x, y) - (luz(x, y - 4) + luz(x, y + 4)) / 2)) marcados++;
+    assert.ok(marcados / 500 < 0.2, `fila ${y}: ${(marcados / 500).toFixed(2)}`);
+  }
+});
