@@ -1,6 +1,7 @@
 import { CATALOGO } from '../../core/agentes.ts';
 import { ETIQUETA_ACCION, type RegistroActividad } from '../../core/actividad.ts';
 import { formatearFechaLarga } from '../../core/formato.ts';
+import { nombreDe } from '../../core/nombresDemo.ts';
 import { IconoAgente } from './IconoAgente.tsx';
 import { IconoReloj } from './IconosEnvio.tsx';
 import { VacioAgentes } from './VacioAgentes.tsx';
@@ -30,7 +31,7 @@ export function ActividadAgentes({ registros }: { registros: readonly RegistroAc
                   </div>
                   <p>{r.detalle}</p>
                   <small>
-                    {formatearFechaLarga(r.fecha)} · Preparó: {r.preparadoPor?.usuario ?? '—'}{esInterno(r) ? '' : ` · Aprobó: ${r.aprobadoPor?.usuario ?? '—'}`}
+                    {formatearFechaLarga(r.fecha)} · Preparó: {r.preparadoPor == null ? '—' : nombreDe(r.preparadoPor.usuario)}{esInterno(r) ? '' : ` · Aprobó: ${r.aprobadoPor == null ? '—' : nombreDe(r.aprobadoPor.usuario)}`}
                   </small>
                 </div>
               </li>

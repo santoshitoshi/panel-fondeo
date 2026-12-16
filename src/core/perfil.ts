@@ -3,7 +3,7 @@ import { sumarDias } from '../domain/fechas.ts';
 import { formatearFechaLarga } from './formato.ts';
 import { ETIQUETA_ROL, capacidadesDe, type Capacidad, type Rol } from './permisos.ts';
 import type { Sesion } from './sesion.ts';
-import { USUARIOS_DEMO } from './usuariosSemilla.ts';
+import { nombreDe } from './nombresDemo.ts';
 
 export interface Perfil {
   nombre: string;
@@ -25,8 +25,6 @@ export function inicialesDe(nombre: string): string {
   const letras = palabras.length > 1 ? `${palabras[0]![0]}${palabras.at(-1)![0]}` : palabras[0]!.slice(0, 2);
   return letras.toUpperCase();
 }
-
-export const nombreDe = (usuario: string): string => USUARIOS_DEMO.find((u) => u.usuario === usuario)?.nombre ?? usuario;
 
 export function perfilDe({ usuario, rol }: Sesion, ahoraMs: number): Perfil {
   const nombre = nombreDe(usuario);

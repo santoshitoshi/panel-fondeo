@@ -61,7 +61,7 @@ test('rechazar quita el pendiente del informe mensual, marca rechazado el resto 
   assert.equal(r.almacen.bandeja[0]!.estado, 'rechazado');
   const reg = r.almacen.actividad.filter((a) => a.accion === 'rechazado');
   assert.equal(reg.length, 2);
-  assert.ok(reg.every((a) => a.aprobadoPor === null && a.detalle.includes('supervisor')));
+  assert.ok(reg.every((a) => a.aprobadoPor === null && a.detalle.includes('rechazado por Sam Colón')));
 });
 
 test('lo que el servidor no pudo enviar queda pendiente y se cuenta como fallido', () => {

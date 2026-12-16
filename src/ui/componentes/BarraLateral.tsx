@@ -6,7 +6,8 @@ import { ItemNav } from './ItemNav.tsx';
 import type { Sesion } from '../../core/sesion.ts';
 import { FondoVivo, IndicadorActivo } from './BarraFlotante.tsx';
 import { IconoAgentes } from './Cabecera.tsx';
-import { inicialesDe, nombreDe } from '../../core/perfil.ts';
+import { inicialesDe } from '../../core/perfil.ts';
+import { nombreDe } from '../../core/nombresDemo.ts';
 import { MenuPerfil } from './MenuPerfil.tsx';
 
 /** Navegación fija: Inicio y los sectores, cada uno con la cantidad de comercios en Riesgo (número y punto, no solo color). */
@@ -40,7 +41,7 @@ export function BarraLateral({ sectores, sesion }: { sectores: ResumenSector[]; 
             )}
           </ItemNav>
         ))}
-        <div className="bl-pie"><MenuPerfil usuario={sesion.usuario} iniciales={inicialesDe(nombreDe(sesion.usuario))} rol={sesion.rol} /></div>
+        <div className="bl-pie"><MenuPerfil nombre={nombreDe(sesion.usuario)} iniciales={inicialesDe(nombreDe(sesion.usuario))} rol={sesion.rol} /></div>
       </div>
     </nav>
   );

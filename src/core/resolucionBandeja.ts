@@ -1,6 +1,7 @@
 // La bandeja de aprobación única (D87): qué filas se muestran y qué cambia cuando el servidor confirma una aprobación o un rechazo.
 // Lógica pura. Una fila es UN mensaje por cliente y día (con las partes de todos los agentes que coinciden) o el informe al prestamista.
 
+import { nombreDe } from './nombresDemo.ts';
 import type { FechaISO } from '../domain/types.ts';
 import { registrar, type Persona, type RegistroActividad } from './actividad.ts';
 import { esAgente, type AgenteId } from './agentes.ts';
@@ -88,7 +89,7 @@ export function aplicarResolucion(
       if (actividad.some((a) => a.id === id)) continue;
       const registro: RegistroActividad = decision === 'aprobar'
         ? { id, fecha: fila.fecha, agente, accion: 'aprobado_enviado', detalle: resumen, clienteId: fila.clienteId, preparadoPor, aprobadoPor: por }
-        : { id, fecha: fila.fecha, agente, accion: 'rechazado', detalle: `${resumen} (rechazado por ${por.usuario})`, clienteId: fila.clienteId, preparadoPor, aprobadoPor: null };
+        : { id, fecha: fila.fecha, agente, accion: 'rechazado', detalle: `${resumen} (rechazado por ${nombreDe(por.usuario)})`, clienteId: fila.clienteId, preparadoPor, aprobadoPor: null };
       actividad = registrar(actividad, registro);
     }
   }

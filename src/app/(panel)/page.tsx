@@ -15,7 +15,8 @@ import { formatearCentavos } from '../../core/formato.ts';
 import { candidatosRenovar, detalleKpis, kpisDeCartera, proximosPagos, requierenAtencion, textoCandidatosPorSector, textoComerciosAtrasados, textoPrestamos } from '../../core/inicio.ts';
 import { totalesCartera } from '../../core/rubros.ts';
 import { resumirSectores } from '../../core/sectores.ts';
-import { ETIQUETA_ROL, puede } from '../../core/permisos.ts';
+import { primerNombreDe } from '../../core/nombresDemo.ts';
+import { puede } from '../../core/permisos.ts';
 import { sesionActual } from '../../ui/sesion/sesionActual.ts';
 
 export const dynamic = 'force-dynamic';
@@ -39,7 +40,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const contactos: Record<string, Contacto> = Object.fromEntries(Object.entries(destinatarios).map(([id, d]) => [id, { email: d.email, whatsapp: d.whatsapp }]));
   return (
     <main className="pagina pagina-inicio">
-      <PortadaInicio saludo={saludoPorHora(horaLocal())} nombre={ETIQUETA_ROL[sesion?.rol ?? 'analista']} frase={fraseResumen(enRiesgo.length, candidatos.length, momentoDeFecha(fechaCorte, fechasHabilitadas.hasta))} fechas={{ fecha: fechaCorte, ...fechasHabilitadas }} comercios={comerciosEnvio} contactos={contactos} puedeAprobar={puede(sesion?.rol, 'aprobar_envios')} persona={sesion === null ? null : { usuario: sesion.usuario, rol: sesion.rol }} />
+      <PortadaInicio saludo={saludoPorHora(horaLocal())} nombre={primerNombreDe(sesion?.usuario ?? 'analista')} frase={fraseResumen(enRiesgo.length, candidatos.length, momentoDeFecha(fechaCorte, fechasHabilitadas.hasta))} fechas={{ fecha: fechaCorte, ...fechasHabilitadas }} comercios={comerciosEnvio} contactos={contactos} puedeAprobar={puede(sesion?.rol, 'aprobar_envios')} persona={sesion === null ? null : { usuario: sesion.usuario, rol: sesion.rol }} />
 
       <dl className="kpis-sector kpis-cartera">
         <Kpi icono="prestado" tono="cian" etiqueta="Monto prestado" valor={formatearCentavos(kpis.montoPrestado)} sub={textoPrestamos(detalle.prestamos)} />

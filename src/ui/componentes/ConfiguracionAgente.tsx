@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { nombreDe } from '../../core/nombresDemo.ts';
 import { DIA_MAXIMO, DIA_MINIMO } from '../../core/envios.ts';
 import { ESCALONES, unidadDeEscalon, type AgenteId, type ConfigCobranza, type ConfigsAgentes, type Escalon } from '../../core/agentes.ts';
 import { formatearFechaLarga } from '../../core/formato.ts';
@@ -263,7 +264,7 @@ function ResumenDiario({ configs, onConfigs, fecha, render }: Omit<Props, 'agent
       <button type="button" className="boton ag-vista" onClick={abrir} aria-haspopup="dialog">Vista previa</button>
       <PanelLateral dialogoRef={dialogo} titulo="Resumen diario del analista" subtitulo={`Datos al ${formatearFechaLarga(fecha)}`}>
         <Cuerpo carga={carga}>
-          {(v) => <VistaPreviaCorreo para={`Analista <${v.destinatario}>`} asunto={v.asunto} cuerpo={v.cuerpo} />}
+          {(v) => <VistaPreviaCorreo para={`${nombreDe('analista')} <${v.destinatario}>`} asunto={v.asunto} cuerpo={v.cuerpo} />}
         </Cuerpo>
         <footer className="panel-ia-pie"><Nota>Son las mismas «Acciones de hoy» de Inicio. Va a un correo interno y no necesita aprobación. No se envía nada real.</Nota></footer>
       </PanelLateral>
