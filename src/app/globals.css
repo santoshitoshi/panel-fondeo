@@ -342,7 +342,7 @@ li.medio-item { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6
 .login-form { display: flex; flex-direction: column; gap: 0.9333rem; }
 .campo { display: flex; flex-direction: column; gap: 0.4rem; font-weight: 500; }
 .campo input {
-  width: 100%; padding: 0.6667rem 0.8rem; border: 1px solid var(--borde); border-radius: 0.5333rem; background: var(--superficie);
+  width: 100%; padding: 0.6667rem 0.8rem; border: 1px solid var(--borde-control); border-radius: 0.5333rem; background: var(--superficie);
   font: inherit; color: var(--texto); transition: border-color var(--dur-press) var(--ease-out), box-shadow var(--dur-press) var(--ease-out);
 }
 .campo input:focus-visible { outline: none; border-color: var(--indigo); box-shadow: 0 0 0 0.2rem var(--indigo-suave); }
@@ -871,7 +871,7 @@ body:has(.panel-ia[open]) { overflow: hidden; }
 .fila-principal { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2667rem; min-width: 0; }
 .fila-nombre { font-size: 1rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .fila-nombre-enlace { border-radius: 0.2667rem; }
-.fila-sector { display: inline-flex; align-items: center; gap: 0.3333rem; color: var(--tono, var(--texto-suave)); font-size: 0.8667rem; font-weight: 600; }
+.fila-sector { display: inline-flex; align-items: center; gap: 0.3333rem; color: color-mix(in srgb, var(--tono, var(--texto-suave)) 65%, #000); font-size: 0.8667rem; font-weight: 600; }
 .fila-dato { color: var(--texto-suave); font-size: 0.8667rem; }
 .fila-dato strong { color: var(--texto); }
 .fila-monto { flex: none; font-size: 1rem; font-weight: 700; }
@@ -1010,7 +1010,7 @@ body:has(.panel-ia[open]) { overflow: hidden; }
 .hallazgo[data-tono='riesgo'] { --color: var(--riesgo); }
 .hallazgo .casilla-icono { grid-row: auto; width: 2.4rem; height: 2.4rem; background: color-mix(in srgb, var(--color) 12%, #fff); color: var(--color); }
 .hallazgo-cabeza { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; min-width: 0; }
-.hallazgo-etiqueta { color: var(--texto-suave); font-size: 0.8667rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+.hallazgo-etiqueta { color: #55554f; font-size: 0.8667rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
 .hallazgo-valor { color: var(--color); font-size: 1.4667rem; font-weight: 700; line-height: 1.15; text-align: right; overflow-wrap: anywhere; }
 .hallazgo-texto { grid-column: 1 / -1; margin: 0; padding-top: 0.5333rem; border-top: 1px dashed var(--borde); font-size: 0.9333rem; line-height: 1.5; }
 

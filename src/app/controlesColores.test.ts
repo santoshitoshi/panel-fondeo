@@ -68,3 +68,23 @@ test('D118: sobre los banners, el chip de fecha lleva un borde blanco fuerte (el
 test('D118: la etiqueta "Requiere Supervisor" junto al interruptor se lee (4,5:1)', () => {
   alMenos(buscar(/\n\.chip-requiere \{[^}]*?[; ]color: ([^;]+);/), [buscar(/\n\.chip-requiere \{[^}]*background: ([^;]+);/)], 4.5);
 });
+
+test('D119: los campos de usuario y contraseña del login usan el borde de control', () => {
+  assert.equal(buscar(/\n\.campo input \{[^}]*border: 1px solid ([^;]+);/), 'var(--borde-control)');
+});
+
+/** `color-mix(in srgb, a p%, negro)` */
+const oscurecer = (color: string, parte: number) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex(color).slice(i, i + 2), 16) * parte).toString(16).padStart(2, '0')).join('')}`;
+
+test('D119: el nombre del sector en las listas de Inicio se lee sobre blanco y sobre el hover (4,5:1)', () => {
+  const parte = Number(buscar(/\n\.fila-sector \{[^}]*color: color-mix\(in srgb, var\(--tono, var\(--texto-suave\)\) ([0-9]+)%, #000\)/)) / 100;
+  const tonos = [...css.matchAll(/\n\.sector-[a-z-]+ \{ --tono: (#[0-9a-f]{6});/g)].map((m) => m[1]!);
+  assert.equal(tonos.length, 5);
+  for (const tono of [...tonos, hex('var(--texto-suave)')]) alMenos(oscurecer(tono, parte), FONDOS, 4.5);
+});
+
+test('D119: la etiqueta de un hallazgo ("Alertas del mes") se lee sobre todos sus matices (4,5:1)', () => {
+  const fondos = [...css.matchAll(/\n\.hallazgo\[data-matiz='[a-z]+'\] \{ --hz-fondo: (#[0-9a-f]{6});/g)].map((m) => m[1]!);
+  assert.equal(fondos.length, 7);
+  alMenos(buscar(/\n\.hallazgo-etiqueta \{ color: ([^;]+);/), [...fondos, '#ffffff'], 4.5);
+});
