@@ -107,7 +107,8 @@ test('envío masivo: ninguna solicitud lleva datos de otro comercio ni datos int
     assert.equal(s.clienteId, propio.clienteId);
     assert.equal(s.contenido.informe!.comercio, propio.nombre);
     assert.equal(s.destinatario, contactosReales[propio.clienteId]!.email);
-    assert.deepEqual(Object.keys(s).sort(), ['canal', 'clienteId', 'contenido', 'destinatario']);
+    assert.deepEqual(Object.keys(s).sort(), ['canal', 'clienteId', 'contenido', 'destinatario', 'texto']);
+    assert.deepEqual(s.texto, textoParaCliente(s.contenido.informe!));
     assert.deepEqual(Object.keys(s.contenido), ['informe']); // la Central solo manda el informe mensual: sin aviso de cobranza
     assert.deepEqual(Object.keys(s.contenido.informe!).sort(), [...CAMPOS_DEL_INFORME_PARA_CLIENTE].sort());
 

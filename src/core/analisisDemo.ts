@@ -24,7 +24,7 @@ export type AnalisisMensual = {
   /** De 3 a 5 puntos. */
   puntos: { tema: TemaPunto; texto: string; clave: ValorClave }[];
   recomendacion: { texto: string; estado: Estado };
-  /** Quién redactó: "demo" (reglas) o "claude" (fase 2). La UI lo muestra siempre. */
+  /** Quién redactó: "demo" (reglas) o "claude" (D121). La UI lo muestra siempre. */
   origen: { tipo: 'demo' | 'claude'; etiqueta: string };
 };
 

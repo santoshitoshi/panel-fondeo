@@ -10,7 +10,7 @@ import type { Mes } from './analisis.ts';
 import type { Persona } from './actividad.ts';
 import { CANALES, agregarEnviado, agregarPendiente, aprobar, leerGuardado, puedeSimular, type CanalEnvio, type Guardado } from './envios.ts';
 import type { InformeCliente } from './informe.ts';
-import { informeParaClienteDe } from './informeParaCliente.ts';
+import { informeParaClienteDe, textoParaCliente } from './informeParaCliente.ts';
 import type { SolicitudEnvio } from '../providers/interfaces.ts';
 
 /** Un comercio de la lista y el mes que se le informaría (el último completo); null si todavía no tiene un mes con datos. */
@@ -118,7 +118,8 @@ export function armarSolicitudesDeEnvio(
     if (!cliente.meses.some((m) => m.mes === mes)) return { pedido, ok: false, error: 'No hay datos completos de ese mes.' };
     const contacto = contactos[clienteId];
     if (contacto === undefined) return { pedido, ok: false, error: 'El comercio no tiene un destinatario.' };
-    return { pedido, ok: true, solicitud: { clienteId, canal, destinatario: direccion(contacto, canal), contenido: { informe: informeParaClienteDe(cliente, mes) } } };
+    const informe = informeParaClienteDe(cliente, mes);
+    return { pedido, ok: true, solicitud: { clienteId, canal, destinatario: direccion(contacto, canal), contenido: { informe }, texto: textoParaCliente(informe) } };
   });
 }
 

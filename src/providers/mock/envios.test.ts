@@ -25,7 +25,7 @@ test('enviar solo simula: devuelve "enviado_simulado" con la fecha del informe y
   const fetchOriginal = globales.fetch;
   globales.fetch = () => { throw new Error('el envío simulado no debe usar la red'); };
   try {
-    const r = await enviosSimulados.enviar({ clienteId: 'c-salon', canal: 'email', destinatario: 'x@y.example', contenido: { informe } });
+    const r = await enviosSimulados.enviar({ clienteId: 'c-salon', canal: 'email', destinatario: 'x@y.example', contenido: { informe }, texto: { asunto: 'a', cuerpo: 'c' } });
     assert.deepEqual(r, { estado: 'enviado_simulado', fecha: '2026-12-13' });
   } finally {
     globales.fetch = fetchOriginal;
@@ -35,9 +35,9 @@ test('enviar solo simula: devuelve "enviado_simulado" con la fecha del informe y
 test('enviar también simula un aviso de cobranza solo o combinado con el informe, con la fecha de sus datos', async () => {
   const aviso = { alCorte: '2026-12-12' } as AvisoDeCobranzaParaCliente;
   const informe = { alCorte: '2026-12-13' } as InformeParaCliente;
-  const soloAviso = await enviosSimulados.enviar({ clienteId: 'c-salon', canal: 'whatsapp', destinatario: '+1 787-555-0101', contenido: { aviso } });
+  const soloAviso = await enviosSimulados.enviar({ clienteId: 'c-salon', canal: 'whatsapp', destinatario: '+1 787-555-0101', contenido: { aviso }, texto: { asunto: 'a', cuerpo: 'c' } });
   assert.deepEqual(soloAviso, { estado: 'enviado_simulado', fecha: '2026-12-12' });
-  const ambos = await enviosSimulados.enviar({ clienteId: 'c-salon', canal: 'email', destinatario: 'x@y.example', contenido: { informe, aviso } });
+  const ambos = await enviosSimulados.enviar({ clienteId: 'c-salon', canal: 'email', destinatario: 'x@y.example', contenido: { informe, aviso }, texto: { asunto: 'a', cuerpo: 'c' } });
   assert.deepEqual(ambos, { estado: 'enviado_simulado', fecha: '2026-12-13' });
 });
 

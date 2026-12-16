@@ -4,6 +4,8 @@ node_modules/
 !.env.example
 dist/
 .next/
+# Análisis de Claude y textos aprobados (D121): datos, no código.
+.datos/
 coverage/
 next-env.d.ts
 *.tsbuildinfo

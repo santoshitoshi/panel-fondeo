@@ -2,8 +2,26 @@
 // Para conectar una API real: crear src/providers/<nombre>/ que cumpla las interfaces
 // y agregar el caso acá. Nada más en la app debería cambiar.
 
+import { join } from 'node:path';
 import type { Providers } from './interfaces.ts';
 import { providersMock } from './mock/index.ts';
+import { almacenEnArchivos } from './almacen.ts';
+import { analisisClaude } from './claude/analisisClaude.ts';
+
+// En el proceso y no en el módulo: Next empaqueta por separado las acciones y las rutas, y el panel y el PDF
+// tienen que compartir las llamadas en vuelo y los fallos recordados.
+const compartido = globalThis as { __providersConClaude?: Providers };
+
+// Los datos siguen siendo los de la demostración; cambian el análisis (D121) y dónde se guardan los textos (.datos/, fuera de git).
+// Cuando exista 'real', ese caso combina las fuentes reales con este mismo análisis.
+function providersConClaude(): Providers {
+  const directorio = (nombre: string) => join(process.cwd(), '.datos', nombre);
+  return {
+    ...providersMock,
+    analisis: analisisClaude({ almacen: almacenEnArchivos(directorio('analisis')) }),
+    aprobados: almacenEnArchivos(directorio('aprobados')),
+  };
+}
 
 export function crearProviders(modo: string = process.env.PROVIDERS ?? 'mock'): Providers {
   switch (modo) {
@@ -11,7 +29,8 @@ export function crearProviders(modo: string = process.env.PROVIDERS ?? 'mock'): 
       return providersMock;
     // case 'real':
     //   return { clientes: crmReal(), ventas: combinarVentas(squareReal(), stripeReal()), banco: bancoReal() };
-    // case 'claude': // análisis con IA (fase 2): usar analisisClaude() de ./claude/analisisClaude.ts como `analisis`
+    case 'claude':
+      return (compartido.__providersConClaude ??= providersConClaude());
     default:
       throw new Error(`PROVIDERS desconocido: ${modo}`);
   }

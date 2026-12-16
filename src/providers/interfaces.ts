@@ -10,6 +10,7 @@ import type { InformeCartera, InformeCliente } from '../core/informe.ts';
 import type { ResumenCartera } from '../core/resumenCartera.ts';
 import type { AvisoDeCobranzaParaCliente } from '../core/avisoParaCliente.ts';
 import type { InformeParaCliente } from '../core/informeParaCliente.ts';
+import type { TextoMensaje } from '../core/textoAprobado.ts';
 import type { Cliente, Deposito, FechaISO, Pago, RangoFechas, TransferenciaCripto, Venta } from '../domain/types.ts';
 
 export interface ClientesProvider {
@@ -61,7 +62,15 @@ export type Destinatario = { contacto: string; email: string; whatsapp: string }
 export type ContenidoParaCliente =
   | { informe: InformeParaCliente; aviso?: AvisoDeCobranzaParaCliente }
   | { informe?: undefined; aviso: AvisoDeCobranzaParaCliente };
-export type SolicitudEnvio = { clienteId: string; canal: CanalEnvio; destinatario: string; contenido: ContenidoParaCliente };
+/** `texto` es lo que el canal manda, tal cual: el que se vio y se aprobó (D121). `contenido` sirve para armar adjuntos, no para redactar de nuevo. */
+export type SolicitudEnvio = { clienteId: string; canal: CanalEnvio; destinatario: string; contenido: ContenidoParaCliente; texto: TextoMensaje };
+
+/** Lo que no se puede volver a generar igual (D121): análisis redactados y textos aprobados. */
+export interface AlmacenTextos {
+  leer(clave: string): Promise<unknown>;
+  guardar(clave: string, valor: unknown): Promise<void>;
+  borrar(clave: string): Promise<void>;
+}
 
 /** Un correo interno (no sale a un cliente): el informe al prestamista o el resumen diario del analista (D87). */
 export type DestinoInterno = 'prestamista' | 'analista';
@@ -86,6 +95,7 @@ export type Providers = {
   billetera: BilleteraProvider;
   analisis: AnalisisProvider;
   envios: EnviosProvider;
+  aprobados: AlmacenTextos;
   // Último día con datos completos. La lógica de negocio la recibe por parámetro y
   // nunca usa Date.now() (D2). El mock devuelve una fecha fija; el real devolverá "ayer".
   fechaCorte(): FechaISO;

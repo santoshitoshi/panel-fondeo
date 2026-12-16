@@ -11,7 +11,7 @@ import { informeCartera, type InformeCartera, type InformeCliente } from '../../
 import type { ResumenCartera } from '../../core/resumenCartera.ts';
 import type { DatosCliente } from '../../core/datos.ts';
 import { crearProviders } from '../../providers/index.ts';
-import type { Destinatario, DestinoInterno, ResultadoEnvio, SolicitudEnvio, SolicitudInterna } from '../../providers/interfaces.ts';
+import type { AlmacenTextos, Destinatario, DestinoInterno, ResultadoEnvio, SolicitudEnvio, SolicitudInterna } from '../../providers/interfaces.ts';
 
 /** Historia que se carga por cliente: 119 días hacia atrás desde el corte; alcanza para los 70 de la caída de ventas (D21). */
 const DIAS_HISTORIA = 119;
@@ -64,12 +64,17 @@ export async function enviarInforme(solicitud: SolicitudEnvio): Promise<Resultad
   return crearProviders().envios.enviar(solicitud);
 }
 
-/** Análisis mensual de un comercio. Es el único paso que pasa por el `AnalisisProvider` (demo hoy, Claude en la fase 2); corre en el servidor. */
+/** Dónde quedan los textos que se vieron y se pueden aprobar (D121). */
+export function almacenDeAprobados(): AlmacenTextos {
+  return crearProviders().aprobados;
+}
+
+/** Análisis mensual de un comercio, por el `AnalisisProvider` (demo, o Claude con PROVIDERS=claude); corre en el servidor. */
 export async function analizarMes(informe: InformeCliente, mes: Mes): Promise<AnalisisMensual> {
   return crearProviders().analisis.analizarMes(informe, mes);
 }
 
-/** Resumen de toda la cartera para Inicio (D68). Pasa por el `AnalisisProvider` (demo hoy, Claude en la fase 2); corre en el servidor. */
+/** Resumen de toda la cartera para Inicio (D68). Pasa por el `AnalisisProvider` (demo, o Claude con PROVIDERS=claude); corre en el servidor. */
 export async function resumirCartera(informe: InformeCartera): Promise<ResumenCartera> {
   return crearProviders().analisis.resumirCartera(informe);
 }

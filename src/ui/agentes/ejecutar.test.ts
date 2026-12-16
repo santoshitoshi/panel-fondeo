@@ -7,6 +7,8 @@ import { mesParaEnviar } from '../../core/informeParaCliente.ts';
 import type { PedidoMensaje } from '../../core/pedidoMensaje.ts';
 import type { SolicitudEnvio, SolicitudInterna } from '../../providers/interfaces.ts';
 import { cargarCartera, destinatarioDe, destinatarioInternoDe, resumirCartera } from '../datos/cargarCartera.ts';
+import { almacenEnMemoria } from '../../providers/almacen.ts';
+import { claveDeMensaje } from '../../core/textoAprobado.ts';
 import { armarResumenDiario, entregarResumenDiario, prepararAgente, resolverPedidos, textoDelMensaje, vistaPreviaCobranza, type Dependencias } from './ejecutar.ts';
 
 const config = { ...CONFIGS_PREDETERMINADAS.cobranza, activo: true };
@@ -17,6 +19,7 @@ function deps() {
   const clientes: SolicitudEnvio[] = [];
   const internos: SolicitudInterna[] = [];
   const d: Dependencias = {
+    textos: almacenEnMemoria(),
     cartera: cargarCartera,
     destinatario: destinatarioDe,
     resumir: resumirCartera,
@@ -205,4 +208,32 @@ test('"Ver mensaje" del informe al prestamista es el mismo correo que se envía;
   assert.deepEqual([vista.asunto, vista.cuerpo, vista.destinatario], [internos[0]!.asunto, internos[0]!.cuerpo, internos[0]!.destinatario]);
   const viejo = await textoDelMensaje(d, { ...amable, partes: ['firme'] }, { config });
   assert.equal(viejo.ok, false);
+});
+
+test('se envía el texto exacto que se mostró, aunque al aprobar el armado saliera distinto', async () => {
+  const { d, internos } = deps();
+  let version = 'primera';
+  d.resumir = async (c) => ({ ...(await resumirCartera(c)), titular: `Titular ${version}` });
+  const preparado = await prepararAgente('informe_prestamista', d, { config, canales: {} });
+  version = 'segunda';
+  const pedido: PedidoMensaje = { origenes: [preparado.items[0]!.id], clienteId: null, fecha: FECHA, canal: 'email', partes: ['informe_prestamista'], mes: null };
+  const visto = await textoDelMensaje(d, pedido, { config });
+  assert.ok(visto.ok && visto.cuerpo.includes('Titular primera'));
+  await resolverPedidos('supervisor', 'aprobar', [pedido], { config }, d);
+  assert.equal(internos[0]!.cuerpo, preparado.vistaPrevia!.cuerpo);
+});
+
+test('un mensaje a un comercio lleva en la solicitud el texto visto; al rechazar, el texto guardado se descarta', async () => {
+  const { d, clientes } = deps();
+  const visto = await textoDelMensaje(d, amable, { config });
+  await resolverPedidos('supervisor', 'aprobar', [amable], { config }, d);
+  assert.ok(visto.ok);
+  assert.deepEqual(clientes[0]!.texto, { asunto: visto.asunto, cuerpo: visto.cuerpo });
+
+  const guardadoAntes = { asunto: 'Texto guardado', cuerpo: 'Lo que se aprobó.' };
+  await d.textos.guardar(claveDeMensaje(amable), guardadoAntes);
+  await resolverPedidos('supervisor', 'aprobar', [amable], { config }, d);
+  assert.deepEqual(clientes[1]!.texto, guardadoAntes);
+  await resolverPedidos('supervisor', 'rechazar', [amable], { config }, d);
+  assert.equal(await d.textos.leer(claveDeMensaje(amable)), null);
 });
