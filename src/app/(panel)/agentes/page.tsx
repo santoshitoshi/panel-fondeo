@@ -6,6 +6,7 @@ import { PanelAgentes } from '../../../ui/componentes/PanelAgentes.tsx';
 import { SelectorFecha } from '../../../ui/componentes/SelectorFecha.tsx';
 import type { ComercioEnvio, Contacto } from '../../../core/centralEnvios.ts';
 import { mesParaEnviar } from '../../../core/informeParaCliente.ts';
+import { momentoDeFecha } from '../../../core/cobranza.ts';
 import { puede } from '../../../core/permisos.ts';
 import { redirect } from 'next/navigation';
 
@@ -30,7 +31,7 @@ export default async function Agentes() {
           </div>
         </div>
       </header>
-      <PanelAgentes fecha={fechaCorte} comercios={comercios} contactos={contactos} puedeAprobar={puede(sesion.rol, 'aprobar_envios')} persona={{ usuario: sesion.usuario, rol: sesion.rol }} />
+      <PanelAgentes fecha={fechaCorte} momento={momentoDeFecha(fechaCorte, fechasHabilitadas.hasta)} comercios={comercios} contactos={contactos} puedeAprobar={puede(sesion.rol, 'aprobar_envios')} persona={{ usuario: sesion.usuario, rol: sesion.rol }} />
     </main>
   );
 }

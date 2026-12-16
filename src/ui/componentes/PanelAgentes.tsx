@@ -14,11 +14,14 @@ import { sonar } from '../sonido/sonar.ts';
 import { ActividadAgentes } from './ActividadAgentes.tsx';
 import { BandejaAgentes } from './BandejaAgentes.tsx';
 import { CentralEnvios } from './CentralEnvios.tsx';
+import { ConfiguracionAgente } from './ConfiguracionAgente.tsx';
 import { TarjetaAgente } from './TarjetaAgente.tsx';
 
 type Props = {
   /** Fecha de los datos que se está viendo (D83). */
   fecha: string;
+  /** "hoy" o "al 5 dic" (D83): el título de las acciones del resumen. */
+  momento: string;
   comercios: readonly ComercioEnvio[];
   contactos: Readonly<Record<string, Contacto>>;
   puedeAprobar: boolean;
@@ -29,7 +32,7 @@ type Props = {
 const plural = (n: number, uno: string, varios: string): string => `${n} ${n === 1 ? uno : varios}`;
 
 /** La sección "Agentes" (D87): los cuatro agentes con su tarjeta. La bandeja y la actividad comparten este mismo almacén. */
-export function PanelAgentes({ fecha, comercios, contactos, puedeAprobar, persona }: Props) {
+export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAprobar, persona }: Props) {
   const { almacen, setAlmacen, leer: leerAlmacen, sinAlmacenamiento } = useAlmacenAgentes();
   const envios = useEnviosMensuales({ comercios, contactos, fechaCorte: fecha, puedeAprobar, persona });
   const { leer: leerEnvios, guardados } = envios;
@@ -150,6 +153,7 @@ export function PanelAgentes({ fecha, comercios, contactos, puedeAprobar, person
             contexto={agente === 'informe_cliente' ? `${plural(activos.length, 'comercio tiene', 'comercios tienen')} el envío activo, de ${comercios.length}.` : undefined}
             ocupado={ejecutando === agente || (agente === 'informe_cliente' && envios.ocupado)}
             onSimular={() => void simular(agente)}
+            configuracion={agente === 'informe_cliente' ? undefined : <ConfiguracionAgente agente={agente} configs={configs} onConfigs={(f) => setAlmacen((a) => ({ ...a, configs: f(a.configs) }))} fecha={fecha} momento={momento} />}
             pie={agente === 'informe_cliente' ? <CentralEnvios variante="enlace" envios={envios} comercios={comercios} contactos={contactos} fechaCorte={fecha} puedeAprobar={puedeAprobar} persona={persona} /> : undefined}
           />
         ))}
