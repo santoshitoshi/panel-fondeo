@@ -1,6 +1,6 @@
 // Almacén clave-valor para lo que no se puede volver a generar igual (D121): los análisis de Claude y los textos aprobados.
 // En memoria para la demostración; en archivos con PROVIDERS=claude, para que sobreviva a un reinicio. En un hosting sin disco
-// persistente hay que cambiarlo por una base que cumpla `AlmacenTextos`.
+// persistente (Vercel: carpeta temporal, ver directorioDatos.ts) lo guardado se puede perder; para conservarlo hay que cambiarlo por una base que cumpla `AlmacenTextos`.
 
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
