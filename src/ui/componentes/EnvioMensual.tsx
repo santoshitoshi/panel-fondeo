@@ -7,10 +7,11 @@ import {
 } from '../../core/envios.ts';
 import { formatearFechaLarga, nombreMes } from '../../core/formato.ts';
 import type { InformeParaCliente } from '../../core/informeParaCliente.ts';
-import { motivoSinPermiso } from '../../core/permisos.ts';
+import { APROBACION_OBLIGATORIA, motivoSinPermiso } from '../../core/permisos.ts';
+import type { TextoMensaje } from '../../core/textoAprobado.ts';
 import type { Destinatario } from '../../providers/interfaces.ts';
 import type { Persona } from '../../core/actividad.ts';
-import { cambiarRequiereAprobacion, enviarInformeMensual } from '../envios/acciones.ts';
+import { cambiarRequiereAprobacion, enviarInformeMensual, textoDelInformeAhora } from '../envios/acciones.ts';
 import { IconoAgentes, IconoCalendario, IconoDescarga } from './Cabecera.tsx';
 import { IconoBuzon, IconoCandado, IconoCanal, IconoInfo, IconoPower, IconoReloj } from './IconosEnvio.tsx';
 import { Interruptor } from './Interruptor.tsx';
@@ -18,6 +19,7 @@ import { sonar } from '../sonido/sonar.ts';
 import { useConFecha } from './Enlace.tsx';
 import { PanelLateral } from './PanelLateral.tsx';
 import { VistaPreviaCliente } from './VistaPreviaCliente.tsx';
+import { VistaPreviaCorreo } from './VistaPreviaCorreo.tsx';
 
 type Props = {
   clienteId: string;
@@ -31,13 +33,15 @@ type Props = {
   puedeAprobar: boolean;
   /** Quién está en la sesión: queda anotado como quien preparó el envío. */
   persona?: Persona | null | undefined;
+  /** Los mensajes los redacta la IA: no se puede enviar sin aprobar, y la vista previa es el texto del servidor (D126). */
+  aprobacionObligatoria: boolean;
 };
 
 const DIAS = Array.from({ length: DIA_MAXIMO - DIA_MINIMO + 1 }, (_, i) => DIA_MINIMO + i);
 const direccion = (d: Destinatario, canal: CanalEnvio): string => (canal === 'email' ? d.email : d.whatsapp);
 
 /** Botón "Agentes" del encabezado del detalle y su panel: envío automático (simulado) del informe mensual al cliente (D63). */
-export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, informe, puedeAprobar, persona = null }: Props) {
+export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, informe, puedeAprobar, persona = null, aprobacionObligatoria }: Props) {
   const conFecha = useConFecha();
   const dialogo = useRef<HTMLDialogElement>(null);
   const idBase = useId();
@@ -46,6 +50,7 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
   const [sinAlmacenamiento, setSinAlmacenamiento] = useState(false);
   const [enviando, setEnviando] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [textoIA, setTextoIA] = useState<TextoMensaje | null>(null);
 
   // localStorage se lee después de hidratar (el servidor no lo tiene) y puede fallar (modo privado, cuota, bloqueado).
   useEffect(() => {
@@ -67,7 +72,10 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
   }, [guardado, cargado, clienteId]);
 
   const { config, historial } = guardado;
-  const puedeDesactivarAprobacion = puedeAprobar; // mismos roles que aprobar (permisos.ts: aprobar_envios y desactivar_aprobacion)
+  // Mismos roles que aprobar (permisos.ts: aprobar_envios y desactivar_aprobacion); con textos de IA, nadie.
+  const puedeDesactivarAprobacion = puedeAprobar && !aprobacionObligatoria;
+  const motivoSinDesactivar = aprobacionObligatoria ? APROBACION_OBLIGATORIA : motivoSinPermiso('desactivar_aprobacion');
+  const faltaRevisar = aprobacionObligatoria && textoIA === null;
   const cambiar = (parcial: Partial<ConfigEnvio>) => setGuardado((g) => ({ ...g, config: { ...g.config, ...parcial } }));
   const destino = direccion(destinatario, config.canal);
   const idEntrada = (mes: string, canal: CanalEnvio) => `${mes}-${canal}`;
@@ -118,6 +126,18 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
   const abrir = () => {
     dialogo.current?.showModal();
     if (cargado) sonar('informe-listo');
+    if (aprobacionObligatoria && informe !== null && textoIA === null) void pedirTexto(informe.mes);
+  };
+
+  // El texto se pide al abrir: queda fijo en el servidor, así que se aprueba exactamente lo que se ve.
+  const pedirTexto = async (mes: string) => {
+    try {
+      const r = await textoDelInformeAhora(clienteId, mes, config.canal);
+      if (r.ok) setTextoIA(r.texto);
+      else setError(r.error);
+    } catch {
+      setError('No pudimos armar el texto. Intenta de nuevo.');
+    }
   };
 
   const sePuedeSimular = informe !== null && config.activo && puedeSimular(guardado, informe.mes, config.canal);
@@ -174,9 +194,9 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
               <div className="envio-fila-texto">
                 <span id={`${idBase}-aprob`} className="envio-fila-titulo">
                   Requiere aprobación
-                  {!puedeDesactivarAprobacion && <span className="chip-requiere">Requiere Supervisor</span>}
+                  {!puedeDesactivarAprobacion && <span className="chip-requiere">{aprobacionObligatoria ? 'Obligatoria con IA' : 'Requiere Supervisor'}</span>}
                 </span>
-                <small id={`${idBase}-aprob-d`}>{puedeDesactivarAprobacion ? 'Un Supervisor aprueba cada envío antes de que salga.' : motivoSinPermiso('desactivar_aprobacion')}</small>
+                <small id={`${idBase}-aprob-d`}>{puedeDesactivarAprobacion ? 'Un Supervisor aprueba cada envío antes de que salga.' : motivoSinDesactivar}</small>
               </div>
               <Interruptor checked={config.requiereAprobacion || !puedeDesactivarAprobacion} disabled={!puedeDesactivarAprobacion} onChange={cambiarAprobacion} aria-labelledby={`${idBase}-aprob`} aria-describedby={`${idBase}-aprob-d`} />
             </div>
@@ -189,7 +209,16 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
               <p className="vacio">Todavía no hay un mes con datos para armar el informe.</p>
             ) : (
               <>
-                <VistaPreviaCliente informe={informe} canal={config.canal} destino={destino} contacto={destinatario.contacto} />
+                {!aprobacionObligatoria ? (
+                  <VistaPreviaCliente informe={informe} canal={config.canal} destino={destino} contacto={destinatario.contacto} />
+                ) : textoIA === null ? (
+                  <p className="vacio" role="status">Armando el texto…</p>
+                ) : (
+                  <VistaPreviaCorreo
+                    para={`${destinatario.contacto} <${destino}> · ${ETIQUETA_CANAL[config.canal]}`} asunto={textoIA.asunto} cuerpo={textoIA.cuerpo}
+                    pie={textoIA.conIA ? <p className="ag-adjunto">Texto redactado con IA</p> : undefined}
+                  />
+                )}
                 <a className="boton" download onClick={() => sonar('pdf-descargado')} href={conFecha(`/informe/${encodeURIComponent(clienteId)}/cliente/pdf?mes=${encodeURIComponent(informe.mes)}`)}>
                   <IconoDescarga />Descargar el PDF del cliente
                 </a>
@@ -226,7 +255,7 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
                         </div>
                         <small>{formatearFechaLarga(e.fecha)} · {ETIQUETA_CANAL[e.canal]} · {e.destinatario}</small>
                         {e.estado === 'pendiente_aprobacion' && (
-                          <button type="button" className="boton boton-primario" disabled={enviando !== null || !puedeAprobar} data-motivo={puedeAprobar ? undefined : motivoSinPermiso('aprobar_envios')} onClick={() => enviar(e.id, e.mes, e.canal, true, (g, fecha) => aprobar(g, e.id, fecha))}>
+                          <button type="button" className="boton boton-primario" disabled={enviando !== null || !puedeAprobar || faltaRevisar} data-motivo={puedeAprobar ? undefined : motivoSinPermiso('aprobar_envios')} onClick={() => enviar(e.id, e.mes, e.canal, true, (g, fecha) => aprobar(g, e.id, fecha))}>
                             Aprobar y enviar
                           </button>
                         )}

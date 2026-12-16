@@ -4,7 +4,7 @@
 
 import type { FechaISO } from '../../domain/types.ts';
 import type { ConfigCobranza } from '../../core/agentes.ts';
-import { armarAvisoParaCliente, avisoParaClienteDe, CONTACTO_COBRANZA_DEMO, textoAvisoCobranza, textoMensajeDelDia } from '../../core/avisoParaCliente.ts';
+import { armarAvisoParaCliente, avisoParaClienteDe, CONTACTO_COBRANZA_DEMO } from '../../core/avisoParaCliente.ts';
 import { casosDeCobranza, esAvisoAlAnalista, evaluarCobranza, itemsDeCobranza, textoTareaAnalista, type TipoAviso } from '../../core/cobranzaPreventiva.ts';
 import type { Entregado, Preparado } from '../../core/ejecucionAgentes.ts';
 import type { CanalEnvio } from '../../core/envios.ts';
@@ -14,10 +14,9 @@ import { itemPrestamista, textoParaPrestamista } from '../../core/informePrestam
 import { motivoSinPermiso, puede, type Rol } from '../../core/permisos.ts';
 import type { PedidoMensaje } from '../../core/pedidoMensaje.ts';
 import { accionesDeHoy, type ResumenCartera } from '../../core/resumenCartera.ts';
-import { textoResumenDiario } from '../../core/resumenDiario.ts';
-import type { AlmacenTextos, Destinatario, DestinoInterno, ResultadoEnvio, SolicitudEnvio, SolicitudInterna } from '../../providers/interfaces.ts';
-import { cargarCartera, destinatarioDe, destinatarioInternoDe, enviarCorreoInterno, enviarInforme, resumirCartera, almacenDeAprobados, type CarteraCargada } from '../datos/cargarCartera.ts';
-import { congelarTexto } from '../datos/congelarTexto.ts';
+import type { AlmacenTextos, Destinatario, DestinoInterno, RedaccionProvider, ResultadoEnvio, SolicitudEnvio, SolicitudInterna } from '../../providers/interfaces.ts';
+import { cargarCartera, destinatarioDe, destinatarioInternoDe, enviarCorreoInterno, enviarInforme, resumirCartera, almacenDeAprobados, redaccion, type CarteraCargada } from '../datos/cargarCartera.ts';
+import { AVISO_SIN_REVISAR, congelarTexto, sinRevisar, textoDeCliente } from '../datos/congelarTexto.ts';
 import { claveDeMensaje } from '../../core/textoAprobado.ts';
 
 export type Dependencias = {
@@ -28,11 +27,12 @@ export type Dependencias = {
   enviar: (solicitud: SolicitudEnvio) => Promise<ResultadoEnvio>;
   enviarInterno: (solicitud: SolicitudInterna) => Promise<ResultadoEnvio>;
   textos: AlmacenTextos;
+  redaccion: RedaccionProvider;
 };
 
 export const DEPENDENCIAS_REALES: Dependencias = {
   cartera: cargarCartera, destinatario: destinatarioDe, resumir: resumirCartera, destinatarioInterno: destinatarioInternoDe,
-  enviar: enviarInforme, enviarInterno: enviarCorreoInterno, textos: almacenDeAprobados(),
+  enviar: enviarInforme, enviarInterno: enviarCorreoInterno, textos: almacenDeAprobados(), redaccion: redaccion(),
 };
 
 export type Opciones = { config: ConfigCobranza; fecha?: string | null };
@@ -45,13 +45,18 @@ export async function prepararAgente(agente: 'informe_prestamista' | 'cobranza',
     const resumen = await d.resumir(cartera);
     const item = itemPrestamista(resumen);
     // Queda fijo desde ahora: aunque se apruebe sin abrirlo, sale este texto.
-    const vistaPrevia = await congelarTexto(d.textos, claveDeMensaje({ clienteId: null, fecha: item.fecha, canal: item.canal, partes: item.partes, mes: null }), textoParaPrestamista(resumen));
+    const { texto: vistaPrevia } = await congelarTexto(d.textos, claveDeMensaje({ clienteId: null, fecha: item.fecha, canal: item.canal, partes: item.partes, mes: null }), () => textoParaPrestamista(resumen));
     return { fecha: cartera.fechaCorte, items: [item], avisosAlAnalista: [], vistaPrevia };
   }
   const casos = casosDeCobranza(cartera, config);
+  const items = itemsDeCobranza(casos, canales);
+  // Con IA el texto queda redactado desde ahora, para revisarlo antes de aprobar (D126).
+  if (d.redaccion.activa()) {
+    await Promise.all(items.map((i) => armarEnvio({ origenes: [i.id], clienteId: i.clienteId, fecha: i.fecha, canal: i.canal, partes: i.partes, mes: i.mes }, cartera, config, d)));
+  }
   return {
     fecha: cartera.fechaCorte,
-    items: itemsDeCobranza(casos, canales),
+    items,
     avisosAlAnalista: casos.filter(esAvisoAlAnalista).map((c) => ({ clienteId: c.clienteId, nombre: c.nombre, texto: textoTareaAnalista(c) })),
     vistaPrevia: null,
   };
@@ -62,7 +67,7 @@ export async function armarResumenDiario(d: Dependencias, { config, fecha }: Opc
   const cartera = await d.cartera(fecha ?? null);
   const acciones = accionesDeHoy(cartera);
   const avisosAlAnalista = casosDeCobranza(cartera, config).filter(esAvisoAlAnalista);
-  const { asunto, cuerpo } = textoResumenDiario({ acciones, avisosAlAnalista, fecha: cartera.fechaCorte });
+  const { asunto, cuerpo } = await d.redaccion.redactar({ para: 'analista', periodo: cartera.fechaCorte, resumen: { acciones, avisosAlAnalista, fecha: cartera.fechaCorte } });
   return { fecha: cartera.fechaCorte, acciones: acciones.length, avisosAlAnalista: avisosAlAnalista.length, asunto, cuerpo, destinatario: await d.destinatarioInterno('analista') };
 }
 
@@ -84,13 +89,12 @@ export type VistaPreviaDeCobranza = {
 export async function vistaPreviaCobranza(d: Dependencias, { config, fecha }: Opciones): Promise<VistaPreviaDeCobranza> {
   const cartera = await d.cartera(fecha ?? null);
   const casos = casosDeCobranza(cartera, config);
-  const ejemplos: EjemploCobranza[] = [];
-  for (const paso of ['recordatorio', 'amable', 'firme'] as const) {
-    const caso = casos.find((c) => c.paso === paso);
-    if (caso === undefined) continue;
-    const { asunto, cuerpo } = textoAvisoCobranza(avisoParaClienteDe(caso, CONTACTO_COBRANZA_DEMO));
-    ejemplos.push({ paso, comercio: caso.nombre, asunto, cuerpo, avisoAnalista: esAvisoAlAnalista(caso) ? textoTareaAnalista(caso) : null });
-  }
+  const uno = (['recordatorio', 'amable', 'firme'] as const).flatMap((paso) => casos.find((c) => c.paso === paso) ?? []);
+  const ejemplos: EjemploCobranza[] = await Promise.all(uno.map(async (caso) => {
+    const contenido = { aviso: avisoParaClienteDe(caso, CONTACTO_COBRANZA_DEMO) };
+    const { asunto, cuerpo } = await d.redaccion.redactar({ para: 'cliente', destinatarioId: caso.clienteId, periodo: cartera.fechaCorte, contenido });
+    return { paso: caso.paso, comercio: caso.nombre, asunto, cuerpo, avisoAnalista: esAvisoAlAnalista(caso) ? textoTareaAnalista(caso) : null };
+  }));
   const orden = { firme: 0, amable: 1, recordatorio: 2 };
   ejemplos.sort((x, y) => orden[x.paso] - orden[y.paso]);
   const cuantos = (paso: TipoAviso) => casos.filter((c) => c.paso === paso).length;
@@ -105,7 +109,7 @@ const AVISOS = ['recordatorio', 'amable', 'firme'] as const;
 type Armado =
   | { ok: false; error: string }
   | { ok: true; destino: 'prestamista'; solicitud: SolicitudInterna }
-  | { ok: true; destino: 'cliente'; solicitud: SolicitudEnvio };
+  | { ok: true; destino: 'cliente'; solicitud: SolicitudEnvio; /** Texto de IA que nadie vio todavía (D126). */ sinRevisar: boolean };
 
 /**
  * Lo que saldría por un pedido de la bandeja, armado en el servidor. Lo usan el envío y "Ver mensaje". Con los datos de ahora se
@@ -117,7 +121,7 @@ async function armarEnvio(p: PedidoMensaje, cartera: CarteraCargada, config: Con
 
   if (p.clienteId === null) {
     const resumen = await d.resumir(cartera);
-    const { asunto, cuerpo } = await congelarTexto(d.textos, claveDeMensaje(p), textoParaPrestamista(resumen));
+    const { texto: { asunto, cuerpo } } = await congelarTexto(d.textos, claveDeMensaje(p), () => textoParaPrestamista(resumen));
     return { ok: true, destino: 'prestamista', solicitud: { destino: 'prestamista', destinatario: await d.destinatarioInterno('prestamista'), asunto, cuerpo, adjunto: `resumen-cartera-${p.fecha}.pdf`, fecha: p.fecha } };
   }
 
@@ -137,18 +141,19 @@ async function armarEnvio(p: PedidoMensaje, cartera: CarteraCargada, config: Con
     aviso = armarAvisoParaCliente(caso, CONTACTO_COBRANZA_DEMO);
   }
   const contenido = informe !== undefined ? { informe, ...(aviso === undefined ? {} : { aviso }) } : { aviso: aviso! };
-  const texto = await congelarTexto(d.textos, claveDeMensaje(p), textoMensajeDelDia(informe ?? null, aviso ?? null));
-  return { ok: true, destino: 'cliente', solicitud: { clienteId: p.clienteId, canal: p.canal, destinatario: p.canal === 'email' ? contacto.email : contacto.whatsapp, contenido, texto } };
+  const congelado = await textoDeCliente(d, { clienteId: p.clienteId, canal: p.canal, partes: p.partes, mes: p.mes, fecha: p.fecha, contenido });
+  return { ok: true, destino: 'cliente', sinRevisar: sinRevisar(congelado), solicitud: { clienteId: p.clienteId, canal: p.canal, destinatario: p.canal === 'email' ? contacto.email : contacto.whatsapp, contenido, texto: congelado.texto } };
 }
 
 async function enviarPedido(p: PedidoMensaje, cartera: CarteraCargada, config: ConfigCobranza, d: Dependencias): Promise<ResultadoPedido> {
   const armado = await armarEnvio(p, cartera, config, d);
   if (!armado.ok) return { origenes: p.origenes, ok: false, error: armado.error };
+  if (armado.destino === 'cliente' && armado.sinRevisar) return { origenes: p.origenes, ok: false, error: AVISO_SIN_REVISAR };
   const r = armado.destino === 'cliente' ? await d.enviar(armado.solicitud) : await d.enviarInterno(armado.solicitud);
   return { origenes: p.origenes, ok: true, fecha: r.fecha };
 }
 
-export type TextoDelMensaje = { ok: true; destinatario: string; asunto: string; cuerpo: string; adjunto: string | null } | { ok: false; error: string };
+export type TextoDelMensaje = { ok: true; destinatario: string; asunto: string; cuerpo: string; adjunto: string | null; conIA?: true } | { ok: false; error: string };
 
 /** "Ver mensaje" de la bandeja: el texto exacto que recibiría el destinatario. No envía ni guarda nada. */
 export async function textoDelMensaje(d: Dependencias, p: PedidoMensaje, { config }: Opciones): Promise<TextoDelMensaje> {
@@ -171,7 +176,7 @@ export async function resolverPedidos(
 ): Promise<ResultadoResolucion> {
   if (!puede(rol, 'aprobar_envios')) return { ok: false, error: motivoSinPermiso('aprobar_envios') };
   if (decision === 'rechazar') {
-    // Lo rechazado no queda guardado: si se vuelve a preparar, se redacta de nuevo.
+    // Lo rechazado no queda guardado: si se vuelve a preparar, se arma de nuevo.
     for (const p of pedidos) await d.textos.borrar(claveDeMensaje(p));
     return { ok: true, resultados: pedidos.map((p) => ({ origenes: p.origenes, ok: true, fecha: p.fecha })) };
   }

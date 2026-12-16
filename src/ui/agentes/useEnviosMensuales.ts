@@ -14,9 +14,9 @@ import { sonar } from '../sonido/sonar.ts';
 
 export type Aviso = { texto: string; error: boolean };
 
-type Entrada = { comercios: readonly ComercioEnvio[]; contactos: Readonly<Record<string, Contacto>>; fechaCorte: string; puedeAprobar: boolean; /** Quién está en la sesión: queda anotado como quien preparó cada pendiente. */ persona?: Persona | null | undefined };
+type Entrada = { comercios: readonly ComercioEnvio[]; contactos: Readonly<Record<string, Contacto>>; fechaCorte: string; puedeAprobar: boolean; /** Textos de IA: todo queda pendiente aunque la configuración diga otra cosa (D126). */ aprobacionObligatoria: boolean; /** Quién está en la sesión: queda anotado como quien preparó cada pendiente. */ persona?: Persona | null | undefined };
 
-export function useEnviosMensuales({ comercios, contactos, fechaCorte, puedeAprobar, persona = null }: Entrada) {
+export function useEnviosMensuales({ comercios, contactos, fechaCorte, puedeAprobar, aprobacionObligatoria, persona = null }: Entrada) {
   const [guardados, setGuardados] = useState<GuardadosPorComercio>({});
   const [cargado, setCargado] = useState(false); // hasta leer localStorage no se guarda nada, para no pisar lo que había
   const [sinAlmacenamiento, setSinAlmacenamiento] = useState(false);
@@ -76,7 +76,7 @@ export function useEnviosMensuales({ comercios, contactos, fechaCorte, puedeApro
     if (ocupado) return null;
     setOcupado(true);
     setAviso(null);
-    const r = simularEnvioDelMes(comercios, guardados, contactos, fechaCorte, !puedeAprobar, persona);
+    const r = simularEnvioDelMes(comercios, guardados, contactos, fechaCorte, !puedeAprobar || aprobacionObligatoria, persona);
     setGuardados(r.guardados);
     let enviados = 0;
     let aPendiente = 0; // los que el servidor dejó pendientes porque el rol no puede enviar sin aprobación (D71)

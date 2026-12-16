@@ -11,7 +11,7 @@ import { informeCartera, type InformeCartera, type InformeCliente } from '../../
 import type { ResumenCartera } from '../../core/resumenCartera.ts';
 import type { DatosCliente } from '../../core/datos.ts';
 import { crearProviders } from '../../providers/index.ts';
-import type { AlmacenTextos, Destinatario, DestinoInterno, ResultadoEnvio, SolicitudEnvio, SolicitudInterna } from '../../providers/interfaces.ts';
+import type { AlmacenTextos, Destinatario, DestinoInterno, RedaccionProvider, ResultadoEnvio, SolicitudEnvio, SolicitudInterna } from '../../providers/interfaces.ts';
 
 /** Historia que se carga por cliente: 119 días hacia atrás desde el corte; alcanza para los 70 de la caída de ventas (D21). */
 const DIAS_HISTORIA = 119;
@@ -67,6 +67,11 @@ export async function enviarInforme(solicitud: SolicitudEnvio): Promise<Resultad
 /** Dónde quedan los textos que se vieron y se pueden aprobar (D121). */
 export function almacenDeAprobados(): AlmacenTextos {
   return crearProviders().aprobados;
+}
+
+/** Quién redacta los mensajes de los agentes (D125): plantillas, o Claude con PROVIDERS=claude y clave. */
+export function redaccion(): RedaccionProvider {
+  return crearProviders().redaccion;
 }
 
 /** Análisis mensual de un comercio, por el `AnalisisProvider` (demo, o Claude con PROVIDERS=claude); corre en el servidor. */

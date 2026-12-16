@@ -1,38 +1,32 @@
 'use server';
 
 import { CANALES, type CanalEnvio } from '../../core/envios.ts';
-import { decidirEnvio, motivoSinPermiso, puede } from '../../core/permisos.ts';
-import { informeParaClienteDe, textoParaCliente } from '../../core/informeParaCliente.ts';
-import { claveDeMensaje } from '../../core/textoAprobado.ts';
-import type { SolicitudEnvio } from '../../providers/interfaces.ts';
-import { congelarTexto } from '../datos/congelarTexto.ts';
+import { APROBACION_OBLIGATORIA, decidirEnvio, motivoSinPermiso, puede } from '../../core/permisos.ts';
+import { informeParaClienteDe } from '../../core/informeParaCliente.ts';
+import type { TextoMensaje } from '../../core/textoAprobado.ts';
+import { enviarInformeAlCliente, textoParaRevisar, type DepsEnvio, type ResultadoEnvioInforme } from './enviar.ts';
 import { armarSolicitudesDeEnvio, type PedidoEnvio } from '../../core/centralEnvios.ts';
 import { sesionActual } from '../sesion/sesionActual.ts';
 import { carteraDeLaPeticion } from '../datos/carteraDeLaPeticion.ts';
-import { almacenDeAprobados, destinatarioDe, destinatariosDe, enviarInforme } from '../datos/cargarCartera.ts';
+import { almacenDeAprobados, destinatarioDe, destinatariosDe, enviarInforme, redaccion } from '../datos/cargarCartera.ts';
 
-/** Si ese mensaje ya se mostró para aprobar (bandeja), sale ese mismo texto y no uno armado de nuevo (D121). */
-async function conTextoGuardado(s: SolicitudEnvio, mes: string): Promise<SolicitudEnvio> {
-  const clave = claveDeMensaje({ clienteId: s.clienteId, fecha: s.contenido.informe!.alCorte, canal: s.canal, partes: ['informe_mensual'], mes });
-  return { ...s, texto: await congelarTexto(almacenDeAprobados(), clave, s.texto) };
-}
+const dependencias = (): DepsEnvio => ({ redaccion: redaccion(), textos: almacenDeAprobados(), enviar: enviarInforme });
 
 /**
  * Aprobar es cosa de Supervisor o Administrador, y quien no puede aprobar nunca envía (D70, D71). Se decide acá, con la sesión de la cookie
  * firmada y sin mirar la opción "requiere aprobación" del navegador: los botones deshabilitados de la interfaz no son la protección.
  */
 async function decisionDeEnvio(aprobacion: boolean) {
-  return decidirEnvio((await sesionActual())?.rol, aprobacion !== false);
+  return decidirEnvio((await sesionActual())?.rol, aprobacion !== false, redaccion().activa());
 }
 
 /** "Pedir permiso" para desactivar "Requiere aprobación" (D71): el valor vive en el navegador, pero quien decide si se puede cambiar es el servidor. */
 export async function cambiarRequiereAprobacion(requiere: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
   if (requiere === true) return { ok: true };
+  if (redaccion().activa()) return { ok: false, error: APROBACION_OBLIGATORIA };
   return puede((await sesionActual())?.rol, 'desactivar_aprobacion') ? { ok: true } : { ok: false, error: motivoSinPermiso('desactivar_aprobacion') };
 }
 
-/** `pendiente`: el servidor no lo envió porque el rol no puede enviar sin aprobación; queda "Pendiente de aprobación". */
-export type ResultadoEnvioInforme = { ok: true; fecha: string } | { ok: true; pendiente: true } | { ok: false; error: string };
 
 /**
  * "Aprobar y enviar" del panel de envío mensual (D63). Acción de servidor: el canal real (email, WhatsApp) y sus claves
@@ -51,16 +45,16 @@ export async function enviarInformeMensual(clienteId: string, mes: string, canal
   if (!contacto) return { ok: false, error: 'El comercio no tiene un destinatario.' };
   if (decision === 'pendiente') return { ok: true, pendiente: true };
   try {
-    const informe = informeParaClienteDe(c, mes);
-    const r = await enviarInforme(await conTextoGuardado({
-      clienteId, canal: canal as CanalEnvio, contenido: { informe }, texto: textoParaCliente(informe),
+    return await enviarInformeAlCliente(dependencias(), {
+      clienteId, mes, canal: canal as CanalEnvio, informe: informeParaClienteDe(c, mes),
       destinatario: canal === 'email' ? contacto.email : contacto.whatsapp,
-    }, mes));
-    return { ok: true, fecha: r.fecha };
+    }, aprobacion !== false);
   } catch {
     return { ok: false, error: 'No pudimos enviar el informe. Intenta de nuevo.' };
   }
 }
+
+export type { ResultadoEnvioInforme };
 
 export type ResultadoEnvioMasivo = { ok: true; pendientes: PedidoEnvio[]; enviados: { clienteId: string; mes: string; canal: CanalEnvio; fecha: string }[]; fallidos: { clienteId: string; error: string }[] } | { ok: false; error: string };
 
@@ -88,11 +82,30 @@ export async function enviarInformesDelMes(pedidos: PedidoEnvio[], aprobacion: b
       continue;
     }
     try {
-      const r = await enviarInforme(await conTextoGuardado(armado.solicitud, armado.pedido.mes));
-      resultado.enviados.push({ ...armado.pedido, fecha: r.fecha });
+      const { solicitud, pedido } = armado;
+      const r = await enviarInformeAlCliente(dependencias(), { ...pedido, destinatario: solicitud.destinatario, informe: solicitud.contenido.informe! }, aprobacion !== false);
+      if (!r.ok) resultado.fallidos.push({ clienteId: pedido.clienteId, error: r.error });
+      else if ('pendiente' in r) resultado.pendientes.push(pedido);
+      else resultado.enviados.push({ ...pedido, fecha: r.fecha });
     } catch {
       resultado.fallidos.push({ clienteId: armado.pedido.clienteId, error: 'No pudimos enviar el informe.' });
     }
   }
   return resultado;
+}
+
+/**
+ * El texto de IA que un comercio recibiría, para revisarlo antes de aprobarlo desde su historial (D126). null con plantillas. Del
+ * navegador solo llega comercio, mes y canal.
+ */
+export async function textoDelInformeAhora(clienteId: string, mes: string, canal: string): Promise<{ ok: true; texto: TextoMensaje | null } | { ok: false; error: string }> {
+  if ((await sesionActual()) === null) return { ok: false, error: 'Tu sesión venció. Entra de nuevo.' };
+  if (typeof clienteId !== 'string' || typeof mes !== 'string' || !CANALES.includes(canal as CanalEnvio)) return { ok: false, error: 'Pedido inválido.' };
+  try {
+    const c = (await carteraDeLaPeticion()).clientes.find((x) => x.clienteId === clienteId);
+    if (!c || !c.meses.some((m) => m.mes === mes)) return { ok: false, error: 'No hay datos completos de ese mes.' };
+    return { ok: true, texto: await textoParaRevisar(dependencias(), { clienteId, mes, canal: canal as CanalEnvio, destinatario: '', informe: informeParaClienteDe(c, mes) }) };
+  } catch {
+    return { ok: false, error: 'No pudimos armar el texto. Intenta de nuevo.' };
+  }
 }

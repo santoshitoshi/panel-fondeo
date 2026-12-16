@@ -1,5 +1,5 @@
 import { carteraDeLaPeticion } from '../../../ui/datos/carteraDeLaPeticion.ts';
-import { destinatariosDe } from '../../../ui/datos/cargarCartera.ts';
+import { destinatariosDe, redaccion } from '../../../ui/datos/cargarCartera.ts';
 import { sesionActual } from '../../../ui/sesion/sesionActual.ts';
 import { ChipTexto, IconoAgentes, Migas, migaInicio } from '../../../ui/componentes/Cabecera.tsx';
 import { BandaMarca } from '../../../ui/componentes/BandaMarca.tsx';
@@ -30,7 +30,7 @@ export default async function Agentes() {
           <SelectorFecha fecha={fechaCorte} desde={fechasHabilitadas.desde} hasta={fechasHabilitadas.hasta} />
         </div>
       </BandaMarca>
-      <PanelAgentes fecha={fechaCorte} momento={momentoDeFecha(fechaCorte, fechasHabilitadas.hasta)} comercios={comercios} contactos={contactos} puedeAprobar={puede(sesion.rol, 'aprobar_envios')} persona={{ usuario: sesion.usuario, rol: sesion.rol }} />
+      <PanelAgentes fecha={fechaCorte} momento={momentoDeFecha(fechaCorte, fechasHabilitadas.hasta)} comercios={comercios} contactos={contactos} puedeAprobar={puede(sesion.rol, 'aprobar_envios')} aprobacionObligatoria={redaccion().activa()} persona={{ usuario: sesion.usuario, rol: sesion.rol }} />
     </main>
   );
 }

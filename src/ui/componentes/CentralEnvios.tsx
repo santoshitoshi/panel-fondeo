@@ -23,6 +23,8 @@ type Props = {
   fechaCorte: string;
   /** Si el rol de la sesión puede aprobar (D70). El servidor lo vuelve a validar: esto solo deshabilita los botones. */
   puedeAprobar: boolean;
+  /** Los mensajes los redacta la IA: todo pasa por la bandeja (D126). */
+  aprobacionObligatoria: boolean;
   /** Quién está en la sesión: queda anotado como quien preparó lo que simule la Central. */
   persona?: Persona | null | undefined;
   /** 'portada' (por defecto): el botón blanco de la portada de Inicio. 'enlace': un enlace de tarjeta, desde la sección Agentes (D87). */
@@ -41,9 +43,9 @@ const ETIQUETA_ESTADO: Record<EstadoMes, string> = {
  * Botón "Agentes" de la portada de Inicio y su panel "Central de envíos" (D68): el envío mensual de D63 para toda la cartera.
  * Lee y escribe lo mismo que el panel "Agentes" de cada comercio (localStorage). Todo es simulado: no se envía nada real.
  */
-export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar, persona, variante = 'portada', envios, onVerBandeja }: Props) {
+export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar, aprobacionObligatoria, persona, variante = 'portada', envios, onVerBandeja }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
-  const propio = useEnviosMensuales({ comercios, contactos, fechaCorte, puedeAprobar, persona });
+  const propio = useEnviosMensuales({ comercios, contactos, fechaCorte, puedeAprobar, aprobacionObligatoria, persona });
   const { guardados, sinAlmacenamiento, ocupado, aviso, setAviso, leer, activar, activarTodos, simular } = envios ?? propio;
 
   const abrir = () => {
@@ -91,7 +93,7 @@ export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar, 
               <li key={f.clienteId} className="envio-entrada central-fila">
                 <div>
                   <strong><Enlace href={`/comercio/${encodeURIComponent(f.clienteId)}`}>{f.nombre}</Enlace></strong>
-                  <small>{f.activo ? `${ETIQUETA_CANAL[f.canal]}${f.mes === null ? '' : ` · ${nombreMes(f.mes)}`}${f.requiereAprobacion ? ' · con aprobación' : ''}` : 'Sin envío automático'}</small>
+                  <small>{f.activo ? `${ETIQUETA_CANAL[f.canal]}${f.mes === null ? '' : ` · ${nombreMes(f.mes)}`}${f.requiereAprobacion || aprobacionObligatoria ? ' · con aprobación' : ''}` : 'Sin envío automático'}</small>
                 </div>
                 <span className="envio-estado" data-estado={f.estado}>{ETIQUETA_ESTADO[f.estado]}</span>
                 <div className="central-controles">

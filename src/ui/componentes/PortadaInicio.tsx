@@ -18,11 +18,12 @@ type Props = {
   comercios: readonly ComercioEnvio[];
   contactos: Readonly<Record<string, Contacto>>;
   puedeAprobar: boolean;
+  aprobacionObligatoria: boolean;
   persona?: Persona | null | undefined;
 };
 
 /** Portada de Inicio: saludo, frase resumen y corte sobre el banner de la marca (D92), con el logo, y los botones "Informe IA" (resumen de la cartera) y "Agentes" (central de envíos). */
-export function PortadaInicio({ saludo, nombre, frase, fechas, comercios, contactos, puedeAprobar, persona }: Props) {
+export function PortadaInicio({ saludo, nombre, frase, fechas, comercios, contactos, puedeAprobar, aprobacionObligatoria, persona }: Props) {
   return (
     <BandaMarca className="portada">
       <div className="portada-texto b2b-encabezado">
@@ -36,7 +37,7 @@ export function PortadaInicio({ saludo, nombre, frase, fechas, comercios, contac
       </div>
       <div className="portada-acciones">
         <ResumenCarteraPanel corte={fechas.fecha} momento={momentoDeFecha(fechas.fecha, fechas.hasta)} />
-        <CentralEnvios comercios={comercios} contactos={contactos} fechaCorte={fechas.fecha} puedeAprobar={puedeAprobar} persona={persona} />
+        <CentralEnvios comercios={comercios} contactos={contactos} fechaCorte={fechas.fecha} puedeAprobar={puedeAprobar} aprobacionObligatoria={aprobacionObligatoria} persona={persona} />
       </div>
     </BandaMarca>
   );

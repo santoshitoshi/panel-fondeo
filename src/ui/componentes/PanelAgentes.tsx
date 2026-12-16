@@ -30,6 +30,7 @@ type Props = {
   comercios: readonly ComercioEnvio[];
   contactos: Readonly<Record<string, Contacto>>;
   puedeAprobar: boolean;
+  aprobacionObligatoria: boolean;
   /** Quién está en la sesión: solo para rotular lo que se anota en la pantalla; el servidor decide por la cookie firmada. */
   persona: Persona;
 };
@@ -45,9 +46,9 @@ function AgenteEnTarjeta({ agente, envioActivo, children, ...resto }: EnTarjetaP
 }
 
 /** La sección "Agentes" (D87): los cuatro agentes con su tarjeta. La bandeja y la actividad comparten este mismo almacén. */
-export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAprobar, persona }: Props) {
+export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAprobar, aprobacionObligatoria, persona }: Props) {
   const { almacen, setAlmacen, leer: leerAlmacen, sinAlmacenamiento } = useAlmacenAgentes();
-  const envios = useEnviosMensuales({ comercios, contactos, fechaCorte: fecha, puedeAprobar, persona });
+  const envios = useEnviosMensuales({ comercios, contactos, fechaCorte: fecha, puedeAprobar, aprobacionObligatoria, persona });
   const { leer: leerEnvios, guardados } = envios;
   const [ejecutando, setEjecutando] = useState<AgenteId | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -128,7 +129,8 @@ export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAproba
       envios.setGuardados((g) => aplicarResolucion({ almacen, guardados: g }, lista, r.resultados, decision, r.por).guardados);
       if (hecho.fallidas > 0) {
         sonar('error');
-        setError(`${plural(hecho.fallidas, 'mensaje', 'mensajes')} sin poder procesar: siguen pendientes.`);
+        const motivos = [...new Set(r.resultados.flatMap((x) => (x.ok ? [] : [x.error])))].join(' ');
+        setError(`${plural(hecho.fallidas, 'mensaje', 'mensajes')} sin poder procesar: siguen pendientes. ${motivos}`);
       } else if (decision === 'aprobar') sonar(lista.length > 1 ? 'aprobar-todos' : 'envio-aprobado');
       if (hecho.resueltas > 0) setAviso(avisoDeResolucion(decision, hecho.resueltas));
     } catch (e) {
@@ -175,7 +177,7 @@ export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAproba
                 ocupado={ejecutando === agente || (agente === 'informe_cliente' && envios.ocupado)}
                 onSimular={() => void simular(agente)}
                 configuracion={campos}
-                pie={agente === 'informe_cliente' ? <CentralEnvios variante="enlace" envios={envios} comercios={comercios} contactos={contactos} fechaCorte={fecha} puedeAprobar={puedeAprobar} persona={persona} onVerBandeja={() => setPestania('bandeja')} /> : boton}
+                pie={agente === 'informe_cliente' ? <CentralEnvios variante="enlace" envios={envios} comercios={comercios} contactos={contactos} fechaCorte={fecha} puedeAprobar={puedeAprobar} aprobacionObligatoria={aprobacionObligatoria} persona={persona} onVerBandeja={() => setPestania('bandeja')} /> : boton}
               />
             )}
           </AgenteEnTarjeta>

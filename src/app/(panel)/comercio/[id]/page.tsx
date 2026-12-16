@@ -17,7 +17,7 @@ import { EstadoEtiqueta } from '../../../../ui/componentes/EstadoEtiqueta.tsx';
 import { sectorDeRubro } from '../../../../core/sectores.ts';
 import { InformeIA } from '../../../../ui/componentes/InformeIA.tsx';
 import { EnvioMensual } from '../../../../ui/componentes/EnvioMensual.tsx';
-import { destinatarioDe } from '../../../../ui/datos/cargarCartera.ts';
+import { destinatarioDe, redaccion } from '../../../../ui/datos/cargarCartera.ts';
 import { vieneDeAgentes } from '../../../../core/origen.ts';
 import { puede } from '../../../../core/permisos.ts';
 import { sesionActual } from '../../../../ui/sesion/sesionActual.ts';
@@ -54,7 +54,7 @@ export default async function Detalle({ params, searchParams }: Props) {
             />
             {destinatario !== undefined && (
               // Al navegador solo viaja el informe del cliente (lista blanca), nunca el informe interno (D63).
-              <EnvioMensual clienteId={c.clienteId} nombre={c.nombre} fechaCorte={c.fechaCorte} destinatario={destinatario} informe={mesEnvio === null ? null : informeParaClienteDe(c, mesEnvio)} puedeAprobar={puede(sesion?.rol, 'aprobar_envios')} persona={sesion === null ? null : { usuario: sesion.usuario, rol: sesion.rol }} />
+              <EnvioMensual clienteId={c.clienteId} nombre={c.nombre} fechaCorte={c.fechaCorte} destinatario={destinatario} informe={mesEnvio === null ? null : informeParaClienteDe(c, mesEnvio)} puedeAprobar={puede(sesion?.rol, 'aprobar_envios')} aprobacionObligatoria={redaccion().activa()} persona={sesion === null ? null : { usuario: sesion.usuario, rol: sesion.rol }} />
             )}
           </>
         )}

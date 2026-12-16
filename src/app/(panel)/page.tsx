@@ -1,5 +1,5 @@
 import { carteraDeLaPeticion } from '../../ui/datos/carteraDeLaPeticion.ts';
-import { destinatariosDe, telefonosDe } from '../../ui/datos/cargarCartera.ts';
+import { destinatariosDe, redaccion, telefonosDe } from '../../ui/datos/cargarCartera.ts';
 import { TarjetaSector } from '../../ui/componentes/TarjetaSector.tsx';
 import { PortadaInicio } from '../../ui/componentes/PortadaInicio.tsx';
 import { GraficoCobranza } from '../../ui/componentes/GraficoCobranza.tsx';
@@ -40,7 +40,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const contactos: Record<string, Contacto> = Object.fromEntries(Object.entries(destinatarios).map(([id, d]) => [id, { email: d.email, whatsapp: d.whatsapp }]));
   return (
     <main className="pagina pagina-inicio">
-      <PortadaInicio saludo={saludoPorHora(horaLocal())} nombre={primerNombreDe(sesion?.usuario ?? 'analista')} frase={fraseResumen(enRiesgo.length, candidatos.length, momentoDeFecha(fechaCorte, fechasHabilitadas.hasta))} fechas={{ fecha: fechaCorte, ...fechasHabilitadas }} comercios={comerciosEnvio} contactos={contactos} puedeAprobar={puede(sesion?.rol, 'aprobar_envios')} persona={sesion === null ? null : { usuario: sesion.usuario, rol: sesion.rol }} />
+      <PortadaInicio saludo={saludoPorHora(horaLocal())} nombre={primerNombreDe(sesion?.usuario ?? 'analista')} frase={fraseResumen(enRiesgo.length, candidatos.length, momentoDeFecha(fechaCorte, fechasHabilitadas.hasta))} fechas={{ fecha: fechaCorte, ...fechasHabilitadas }} comercios={comerciosEnvio} contactos={contactos} puedeAprobar={puede(sesion?.rol, 'aprobar_envios')} aprobacionObligatoria={redaccion().activa()} persona={sesion === null ? null : { usuario: sesion.usuario, rol: sesion.rol }} />
 
       <dl className="kpis-sector kpis-cartera">
         <Kpi icono="prestado" tono="cian" etiqueta="Monto prestado" valor={formatearCentavos(kpis.montoPrestado)} sub={textoPrestamos(detalle.prestamos)} />

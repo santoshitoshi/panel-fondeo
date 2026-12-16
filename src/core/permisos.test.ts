@@ -71,3 +71,12 @@ test('D116: lo que el Analista no puede hacer nombra a los roles que sí, según
   assert.match(textos, /Supervisor o (un )?Administrador/);
   assert.equal(capacidadesDe('supervisor').every((c) => c.permitido), true);
 });
+
+test('D126: con textos de IA nadie envía sin aprobar, pero quien puede sigue aprobando', () => {
+  for (const rol of ['supervisor', 'administrador'] as const) {
+    assert.equal(decidirEnvio(rol, false, true), 'pendiente');
+    assert.equal(decidirEnvio(rol, true, true), 'enviar');
+  }
+  assert.equal(decidirEnvio('analista', true, true), 'rechazar');
+  assert.equal(decidirEnvio('analista', false, true), 'pendiente');
+});

@@ -74,7 +74,10 @@ export type DecisionDeEnvio = 'enviar' | 'pendiente' | 'rechazar';
  * mande el navegador: quien no puede aprobar nunca envía. Si el pedido era una aprobación se rechaza; si era un envío directo (el "día de
  * envío" simulado) no se envía y el resultado queda "Pendiente de aprobación".
  */
-export function decidirEnvio(rol: Rol | null | undefined, esAprobacion: boolean): DecisionDeEnvio {
-  if (puede(rol, 'aprobar_envios')) return 'enviar';
+export const APROBACION_OBLIGATORIA = 'Los mensajes a clientes los redacta la IA: la aprobación es obligatoria.';
+
+export function decidirEnvio(rol: Rol | null | undefined, esAprobacion: boolean, aprobacionObligatoria = false): DecisionDeEnvio {
+  // Con textos redactados por IA nada sale sin una aprobación, sea cual sea el rol (D126).
+  if (puede(rol, 'aprobar_envios')) return aprobacionObligatoria && !esAprobacion ? 'pendiente' : 'enviar';
   return esAprobacion ? 'rechazar' : 'pendiente';
 }

@@ -5,7 +5,9 @@ import { motivoSinPermiso, type Rol } from '../../core/permisos.ts';
 import { textoMensajeDelDia } from '../../core/avisoParaCliente.ts';
 import { mesParaEnviar } from '../../core/informeParaCliente.ts';
 import type { PedidoMensaje } from '../../core/pedidoMensaje.ts';
-import type { SolicitudEnvio, SolicitudInterna } from '../../providers/interfaces.ts';
+import type { PedidoRedaccion, SolicitudEnvio, SolicitudInterna } from '../../providers/interfaces.ts';
+import { CAMPOS_DEL_AVISO } from '../../core/avisoParaCliente.ts';
+import { redaccionDePlantilla } from '../../core/redaccionMensajes.ts';
 import { cargarCartera, destinatarioDe, destinatarioInternoDe, resumirCartera } from '../datos/cargarCartera.ts';
 import { almacenEnMemoria } from '../../providers/almacen.ts';
 import { claveDeMensaje } from '../../core/textoAprobado.ts';
@@ -20,6 +22,7 @@ function deps() {
   const internos: SolicitudInterna[] = [];
   const d: Dependencias = {
     textos: almacenEnMemoria(),
+    redaccion: redaccionDePlantilla,
     cartera: cargarCartera,
     destinatario: destinatarioDe,
     resumir: resumirCartera,
@@ -236,4 +239,67 @@ test('un mensaje a un comercio lleva en la solicitud el texto visto; al rechazar
   assert.deepEqual(clientes[1]!.texto, guardadoAntes);
   await resolverPedidos('supervisor', 'rechazar', [amable], { config }, d);
   assert.equal(await d.textos.leer(claveDeMensaje(amable)), null);
+});
+
+/** Un modelo simulado: activo, y cada vez que redacta devuelve otro texto, para ver cuál se envía. */
+function conIA(d: Dependencias): { pedidos: PedidoRedaccion[] } {
+  const pedidos: PedidoRedaccion[] = [];
+  d.redaccion = {
+    activa: () => true,
+    redactar: async (p) => {
+      pedidos.push(p);
+      return { asunto: 'Asunto', cuerpo: `Redactado por IA ${pedidos.length}`, conIA: true };
+    },
+  };
+  return { pedidos };
+}
+
+test('D126: un texto de IA que nadie pudo ver no sale; visto, sale exactamente ese', async () => {
+  const { d, clientes } = deps();
+  const { pedidos } = conIA(d);
+  const primero = await resolverPedidos('supervisor', 'aprobar', [amable], { config }, d);
+  assert.ok(primero.ok && !primero.resultados[0]!.ok);
+  assert.match((primero.resultados[0] as { error: string }).error, /Ver mensaje/);
+  assert.equal(clientes.length, 0);
+  const visto = await textoDelMensaje(d, amable, { config });
+  assert.ok(visto.ok);
+  const segundo = await resolverPedidos('supervisor', 'aprobar', [amable], { config }, d);
+  assert.ok(segundo.ok && segundo.resultados[0]!.ok);
+  assert.equal(clientes[0]!.texto.cuerpo, visto.cuerpo);
+  assert.equal(pedidos.length, 1);
+});
+
+test('D126: al preparar la cobranza el texto queda listo para revisar y aprobar, redactado solo con la lista blanca', async () => {
+  const { d, clientes } = deps();
+  const { pedidos } = conIA(d);
+  const r = await prepararAgente('cobranza', d, { config, canales: {} });
+  assert.equal(pedidos.length, r.items.length);
+  for (const p of pedidos) {
+    assert.ok(p.para === 'cliente' && p.contenido.informe === undefined);
+    assert.deepEqual(Object.keys(p.contenido), ['aviso']);
+    assert.deepEqual(Object.keys(p.contenido.aviso!).sort(), [...CAMPOS_DEL_AVISO].sort());
+  }
+  const aprobado = await resolverPedidos('supervisor', 'aprobar', [amable], { config }, d);
+  assert.ok(aprobado.ok && aprobado.resultados[0]!.ok);
+  assert.match(clientes[0]!.texto.cuerpo, /^Redactado por IA/);
+});
+
+test('D125: con plantillas preparar la cobranza no guarda textos y aprobar sigue como antes', async () => {
+  const { d } = deps();
+  await prepararAgente('cobranza', d, { config, canales: {} });
+  assert.equal(await d.textos.leer(claveDeMensaje(amable)), null);
+  const r = await resolverPedidos('supervisor', 'aprobar', [amable], { config }, d);
+  assert.ok(r.ok && r.resultados[0]!.ok);
+});
+
+test('D125: el resumen diario y la vista previa de cobranza pasan por la redacción, con el resumen interno solo para el analista', async () => {
+  const { d, internos } = deps();
+  const { pedidos } = conIA(d);
+  const r = await entregarResumenDiario(d, { config });
+  assert.equal(r.cuerpo, 'Redactado por IA 1');
+  assert.equal(internos[0]!.cuerpo, r.cuerpo);
+  assert.equal(pedidos[0]!.para, 'analista');
+  const v = await vistaPreviaCobranza(d, { config });
+  assert.ok(v.ejemplos.every((e) => e.cuerpo.startsWith('Redactado por IA')));
+  assert.ok(pedidos.slice(1).every((p) => p.para === 'cliente'));
 });

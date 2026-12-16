@@ -44,7 +44,7 @@ export function MensajeDeBandeja({ fila, configCobranza }: Props) {
           <VistaPreviaCorreo
             para={`${fila.clienteId === null ? 'Prestamista' : fila.titulo} <${texto.destinatario}> · ${fila.clienteId === null ? 'Correo interno' : ETIQUETA_CANAL[fila.canal]}`}
             asunto={texto.asunto} cuerpo={texto.cuerpo}
-            pie={texto.adjunto === null ? undefined : <p className="ag-adjunto">Adjunto: {texto.adjunto}</p>}
+            pie={texto.conIA ? <p className="ag-adjunto">Texto redactado con IA</p> : texto.adjunto === null ? undefined : <p className="ag-adjunto">Adjunto: {texto.adjunto}</p>}
           />
         )}
       </div>
