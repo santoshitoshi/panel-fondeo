@@ -30,6 +30,7 @@ Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D99): `docs/DECIS
 - Textos de la app y del PDF en español de Puerto Rico, tuteo (D53), formato es-PR.
 - Next.js 16 tiene cambios incompatibles: ante la duda leer `node_modules/next/dist/docs/` antes de escribir código (ver `AGENTS.md`, local y fuera de git).
 - Commits chicos, uno por unidad verificable.
+- Nunca detengas procesos que no iniciaste en esta sesión; si un puerto está ocupado, usá otro.
 
 ## Comandos
 En Windows/PowerShell usar `npm.cmd` (PowerShell puede bloquear `npm.ps1`); en bash/macOS/Linux, `npm`.
