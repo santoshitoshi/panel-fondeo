@@ -6,7 +6,7 @@ import { leerCanales, leerPedidos } from '../../core/pedidoMensaje.ts';
 import type { Entregado, Preparado } from '../../core/ejecucionAgentes.ts';
 import { carteraDeLaPeticion } from '../datos/carteraDeLaPeticion.ts';
 import { sesionActual } from '../sesion/sesionActual.ts';
-import { DEPENDENCIAS_REALES, entregarResumenDiario, prepararAgente, resolverPedidos, type Dependencias, type ResultadoPedido } from './ejecutar.ts';
+import { armarResumenDiario, DEPENDENCIAS_REALES, entregarResumenDiario, prepararAgente, resolverPedidos, vistaPreviaCobranza, type Dependencias, type ResultadoPedido, type VistaPreviaDeCobranza } from './ejecutar.ts';
 
 /**
  * Acciones de servidor de la sección "Agentes" (D87). Toda la lógica está en `ejecutar.ts`; acá solo se leen la sesión y lo que llega
@@ -62,4 +62,28 @@ export async function resolverMensajes(pedidos: unknown, decision: unknown, conf
   if (lote === null || (decision !== 'aprobar' && decision !== 'rechazar')) return { ok: false, error: 'Pedido inválido.' };
   const r = await resolverPedidos(por.rol, decision, lote, { config: config(configCobranza) }, DEPENDENCIAS_REALES);
   return r.ok ? { ok: true, por, resultados: r.resultados } : r;
+}
+
+export type RespuestaVistaCobranza = { ok: true; vista: VistaPreviaDeCobranza } | { ok: false; error: string };
+
+/** "Vista previa" de la cobranza: un caso real de cada escalón. No envía ni guarda nada. */
+export async function vistaPreviaCobranzaAhora(configCobranza: unknown): Promise<RespuestaVistaCobranza> {
+  if ((await quien()) === null) return { ok: false, error: SIN_SESION };
+  try {
+    return { ok: true, vista: await vistaPreviaCobranza(dependenciasDeLaPeticion, { config: config(configCobranza) }) };
+  } catch {
+    return { ok: false, error: 'No pudimos armar la vista previa. Intenta de nuevo.' };
+  }
+}
+
+export type RespuestaVistaResumen = { ok: true; vista: Entregado } | { ok: false; error: string };
+
+/** "Vista previa" del resumen diario: el mismo correo que se entregaría, sin entregarlo. */
+export async function vistaPreviaResumenDiarioAhora(configCobranza: unknown): Promise<RespuestaVistaResumen> {
+  if ((await quien()) === null) return { ok: false, error: SIN_SESION };
+  try {
+    return { ok: true, vista: await armarResumenDiario(dependenciasDeLaPeticion, { config: config(configCobranza) }) };
+  } catch {
+    return { ok: false, error: 'No pudimos armar la vista previa. Intenta de nuevo.' };
+  }
 }

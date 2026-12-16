@@ -4,8 +4,8 @@
 
 import type { FechaISO } from '../../domain/types.ts';
 import type { ConfigCobranza } from '../../core/agentes.ts';
-import { armarAvisoParaCliente, CONTACTO_COBRANZA_DEMO } from '../../core/avisoParaCliente.ts';
-import { casosDeCobranza, esAvisoAlAnalista, evaluarCobranza, itemsDeCobranza, textoTareaAnalista } from '../../core/cobranzaPreventiva.ts';
+import { armarAvisoParaCliente, avisoParaClienteDe, CONTACTO_COBRANZA_DEMO, textoAvisoCobranza } from '../../core/avisoParaCliente.ts';
+import { casosDeCobranza, esAvisoAlAnalista, evaluarCobranza, itemsDeCobranza, textoTareaAnalista, type TipoAviso } from '../../core/cobranzaPreventiva.ts';
 import { momentoDeFecha } from '../../core/cobranza.ts';
 import type { Entregado, Preparado } from '../../core/ejecucionAgentes.ts';
 import type { CanalEnvio } from '../../core/envios.ts';
@@ -52,15 +52,44 @@ export async function prepararAgente(agente: 'informe_prestamista' | 'cobranza',
   };
 }
 
-/** El resumen diario es interno (va al correo del analista): se entrega sin pasar por la bandeja de aprobación. */
-export async function entregarResumenDiario(d: Dependencias, { config, fecha }: Opciones): Promise<Entregado> {
+/** El correo del resumen diario, armado con las mismas acciones de hoy y los avisos al analista, sin entregarlo. */
+export async function armarResumenDiario(d: Dependencias, { config, fecha }: Opciones): Promise<Entregado> {
   const cartera = await d.cartera(fecha ?? null);
   const acciones = accionesDeHoy(cartera);
   const avisosAlAnalista = casosDeCobranza(cartera, config).filter(esAvisoAlAnalista);
   const { asunto, cuerpo } = textoResumenDiario({ acciones, avisosAlAnalista, fecha: cartera.fechaCorte, momento: momentoDeFecha(cartera.fechaCorte, cartera.fechasHabilitadas.hasta) });
-  const destinatario = await d.destinatarioInterno('analista');
-  await d.enviarInterno({ destino: 'analista', destinatario, asunto, cuerpo, adjunto: null, fecha: cartera.fechaCorte });
-  return { fecha: cartera.fechaCorte, acciones: acciones.length, avisosAlAnalista: avisosAlAnalista.length, asunto, cuerpo, destinatario };
+  return { fecha: cartera.fechaCorte, acciones: acciones.length, avisosAlAnalista: avisosAlAnalista.length, asunto, cuerpo, destinatario: await d.destinatarioInterno('analista') };
+}
+
+/** El resumen diario es interno (va al correo del analista): se entrega sin pasar por la bandeja de aprobación. */
+export async function entregarResumenDiario(d: Dependencias, opciones: Opciones): Promise<Entregado> {
+  const r = await armarResumenDiario(d, opciones);
+  await d.enviarInterno({ destino: 'analista', destinatario: r.destinatario, asunto: r.asunto, cuerpo: r.cuerpo, adjunto: null, fecha: r.fecha });
+  return r;
+}
+
+export type EjemploCobranza = { paso: TipoAviso; comercio: string; asunto: string; cuerpo: string; /** La tarea interna que se suma al firme, si aplica a este caso. */ avisoAnalista: string | null };
+export type VistaPreviaDeCobranza = {
+  fecha: FechaISO;
+  ejemplos: EjemploCobranza[];
+  cantidades: Record<TipoAviso, number> & { analista: number };
+};
+
+/** "Vista previa" de la cobranza: un caso real de cada escalón con el mensaje que recibiría el cliente (lista blanca). No envía ni guarda nada. */
+export async function vistaPreviaCobranza(d: Dependencias, { config, fecha }: Opciones): Promise<VistaPreviaDeCobranza> {
+  const cartera = await d.cartera(fecha ?? null);
+  const casos = casosDeCobranza(cartera, config);
+  const ejemplos: EjemploCobranza[] = [];
+  for (const paso of ['recordatorio', 'amable', 'firme'] as const) {
+    const caso = casos.find((c) => c.paso === paso);
+    if (caso === undefined) continue;
+    const { asunto, cuerpo } = textoAvisoCobranza(avisoParaClienteDe(caso, CONTACTO_COBRANZA_DEMO));
+    ejemplos.push({ paso, comercio: caso.nombre, asunto, cuerpo, avisoAnalista: esAvisoAlAnalista(caso) ? textoTareaAnalista(caso) : null });
+  }
+  const orden = { firme: 0, amable: 1, recordatorio: 2 };
+  ejemplos.sort((x, y) => orden[x.paso] - orden[y.paso]);
+  const cuantos = (paso: TipoAviso) => casos.filter((c) => c.paso === paso).length;
+  return { fecha: cartera.fechaCorte, ejemplos, cantidades: { recordatorio: cuantos('recordatorio'), amable: cuantos('amable'), firme: cuantos('firme'), analista: casos.filter(esAvisoAlAnalista).length } };
 }
 
 export type ResultadoPedido = { origenes: string[]; ok: true; fecha: FechaISO } | { origenes: string[]; ok: false; error: string };

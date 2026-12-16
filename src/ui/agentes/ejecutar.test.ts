@@ -5,7 +5,7 @@ import { motivoSinPermiso, type Rol } from '../../core/permisos.ts';
 import type { PedidoMensaje } from '../../core/pedidoMensaje.ts';
 import type { SolicitudEnvio, SolicitudInterna } from '../../providers/interfaces.ts';
 import { cargarCartera, destinatarioDe, destinatarioInternoDe, resumirCartera } from '../datos/cargarCartera.ts';
-import { entregarResumenDiario, prepararAgente, resolverPedidos, type Dependencias } from './ejecutar.ts';
+import { armarResumenDiario, entregarResumenDiario, prepararAgente, resolverPedidos, vistaPreviaCobranza, type Dependencias } from './ejecutar.ts';
 
 const config = { ...CONFIGS_PREDETERMINADAS.cobranza, activo: true };
 const FECHA = '2026-12-13';
@@ -149,4 +149,33 @@ test('un fallo del canal en un mensaje no frena a los demás ni se cuela como é
   const r = await resolverPedidos('supervisor', 'aprobar', dos, { config }, d);
   assert.ok(r.ok);
   assert.deepEqual(r.resultados.map((x) => x.ok), [false, true]);
+});
+
+test('la vista previa de la cobranza muestra un ejemplo real de cada escalón, con el aviso al analista aparte, y no envía nada', async () => {
+  const { d, clientes, internos } = deps();
+  const v = await vistaPreviaCobranza(d, { config });
+  assert.equal(v.fecha, FECHA);
+  assert.deepEqual(v.ejemplos.map((e) => [e.paso, e.comercio]), [['firme', 'Autos Isla Rent'], ['amable', 'Lavadero Express Caguas'], ['recordatorio', 'Lavadero Burbujas']]);
+  assert.deepEqual(v.cantidades, { recordatorio: 1, amable: 1, firme: 3, analista: 3 });
+  for (const e of v.ejemplos) assert.match(e.cuerpo, /cobranza@fondeo\.example/); // todo aviso trae una forma de contacto
+  assert.match(v.ejemplos[0]!.avisoAnalista ?? '', /contacto directo/); // el firme de 13 días suma el aviso interno
+  assert.equal(v.ejemplos[1]!.avisoAnalista, null);
+  assert.equal(clientes.length + internos.length, 0);
+});
+
+test('la vista previa de la cobranza respeta los escalones configurados', async () => {
+  const { d } = deps();
+  const v = await vistaPreviaCobranza(d, { config: { ...config, diasFirme: 20, diasAnalista: 30 } });
+  assert.deepEqual(v.cantidades, { recordatorio: 1, amable: 4, firme: 0, analista: 0 });
+  assert.deepEqual(v.ejemplos.map((e) => e.paso), ['amable', 'recordatorio']);
+});
+
+test('la vista previa del resumen diario arma el mismo correo que se entrega, pero no lo entrega', async () => {
+  const { d, internos } = deps();
+  const vista = await armarResumenDiario(d, { config });
+  assert.equal(internos.length, 0);
+  const entregado = await entregarResumenDiario(d, { config });
+  assert.equal(entregado.asunto, vista.asunto);
+  assert.equal(entregado.cuerpo, vista.cuerpo);
+  assert.equal(internos[0]!.cuerpo, vista.cuerpo);
 });
