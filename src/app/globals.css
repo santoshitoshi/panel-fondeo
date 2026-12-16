@@ -1167,8 +1167,12 @@ button { font-size: 0.8667rem; }
 .ag-resumen .kb-banda { background: var(--kb-tinta); border-bottom-color: var(--kb-tinta); color: #fff; }
 .ag-resumen .kb-icono { box-shadow: none; }
 .ag-resumen .kb-kpi > .kb-pie { color: #45453f; }
+/* D105: un solo verde para "Agentes activos" y para las bandas encendidas; el ámbar lleva tinta oscura porque el blanco no llega a AA. */
+.pagina-agentes { --agv-verde: #15803d; --agv-ambar: #fbbf24; --agv-ambar-tinta: #2b1d00; }
+.ag-resumen .kb-verde .kb-banda { background: var(--agv-verde); border-bottom-color: var(--agv-verde); }
+.ag-resumen .kb-ambar .kb-banda { background: var(--agv-ambar); border-bottom-color: var(--agv-ambar); color: var(--agv-ambar-tinta); }
 
-/* Tono propio de cada agente: ninguno es verde, ámbar ni rojo (quedan para estados). Tinta sobre suave >= 4,5:1. */
+/* Tono propio de cada agente, para sus datos y su medalla en la bandeja; la banda de la tarjeta encendida es verde en todos (D105). Tinta sobre suave >= 4,5:1. */
 .ag-tarjeta[data-agente='informe_cliente'], .ag-medalla[data-agente='informe_cliente'] { --ag-banda: #0e7490; --ag-tono: #155e75; --ag-suave: #def7fb; --ag-borde: #bfe6ee; }
 .ag-tarjeta[data-agente='informe_prestamista'], .ag-medalla[data-agente='informe_prestamista'] { --ag-banda: #6d28d9; --ag-tono: #5b21b6; --ag-suave: #f1ebfe; --ag-borde: #d9c9fb; }
 .ag-tarjeta[data-agente='cobranza'], .ag-medalla[data-agente='cobranza'] { --ag-banda: #a21caf; --ag-tono: #86198f; --ag-suave: #fae8ff; --ag-borde: #efcdf7; }
@@ -1182,6 +1186,11 @@ button { font-size: 0.8667rem; }
 .ag-cinta { display: flex; align-items: center; gap: 0.8rem; margin: -1.2rem -1.3333rem 0; padding: 0.9333rem 1.3333rem; background: var(--ag-banda); color: #fff; transition: background-color 200ms ease; border-radius: calc(1.0667rem - 1px) calc(1.0667rem - 1px) 0 0; }
 .ag-icono { display: grid; place-items: center; flex: none; width: 2.6667rem; height: 2.6667rem; border-radius: 0.7333rem; background: #fff; color: var(--ag-tono); }
 .ag-icono svg { width: 1.3333rem; height: 1.3333rem; }
+.ag-tarjeta:not([data-apagado]) .ag-cinta { background: var(--agv-verde); }
+.ag-tarjeta:not([data-apagado]) .ag-cinta .ag-icono { color: var(--agv-verde); }
+.ag-tarjeta { transition: background-color 200ms ease, box-shadow 200ms ease, border-color 200ms ease; }
+.ag-icono { transition: color 200ms ease; }
+@media (prefers-reduced-motion: reduce) { .ag-tarjeta, .ag-cinta, .ag-icono { transition: none; } }
 .ag-titulo { flex: 1 1 auto; min-width: 0; }
 .ag-nombre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2667rem 0.5333rem; }
 .ag-titulo h3 { margin: 0; font-size: 1.3333rem; line-height: 1.2; text-wrap: balance; }

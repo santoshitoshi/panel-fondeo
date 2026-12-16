@@ -145,11 +145,11 @@ export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAproba
     <>
       <dl className="kpis-sector ag-resumen">
         <TarjetaKpi
-          tono="indigo" icono={<IconoBuzon />} etiqueta="Pendientes de aprobación" valor={pendientes}
+          tono="ambar" icono={<IconoBuzon />} etiqueta="Pendientes de aprobación" valor={pendientes}
           pie={pendientes === 0 ? 'Nada por aprobar' : puedeAprobar ? 'Puedes aprobarlos en la bandeja' : 'Requieren Supervisor o Administrador'}
         />
         <TarjetaKpi
-          tono="cian" icono={<IconoPower />} etiqueta="Agentes activos" valor={<>{agentesActivos}<small> de {AGENTES.length}</small></>}
+          tono="verde" icono={<IconoPower />} etiqueta="Agentes activos" valor={<>{agentesActivos}<small> de {AGENTES.length}</small></>}
           pie={agentesActivos === AGENTES.length ? 'Todos encendidos' : plural(AGENTES.length - agentesActivos, 'apagado', 'apagados')}
         />
         <TarjetaKpi tono="violeta" icono={<IconoCheck />} etiqueta="Agentes ejecutados" valor={ejecutadosHoy} pie={`Con datos al ${formatearFechaLarga(fecha)}`} />
