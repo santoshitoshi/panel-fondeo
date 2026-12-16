@@ -79,6 +79,16 @@ export const CONFIGS_PREDETERMINADAS: ConfigsAgentes = {
   resumenDiario: { activo: false, hora: 7 },
 };
 
+/** Los escalones de la cobranza en el orden en que ocurren. */
+export const ESCALONES = ['diasAntes', 'diasAmable', 'diasFirme', 'diasAnalista'] as const;
+export type Escalon = (typeof ESCALONES)[number];
+
+/** Lo que se lee antes y después del número en la línea de tiempo: "2 días antes" (del vencimiento), "día 8" (de atraso). */
+export function unidadDeEscalon(escalon: Escalon, dias: number): { antes: string; despues: string } {
+  if (escalon !== 'diasAntes') return { antes: 'día', despues: '' };
+  return { antes: '', despues: dias === 1 ? 'día antes' : 'días antes' };
+}
+
 const esObjeto = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const entero = (x: unknown, minimo: number, maximo: number): x is number => typeof x === 'number' && Number.isInteger(x) && x >= minimo && x <= maximo;
 

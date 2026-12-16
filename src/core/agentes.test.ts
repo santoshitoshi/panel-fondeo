@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AGENTES, CATALOGO, CONFIGS_PREDETERMINADAS, DIAS_AVISO_ANALISTA_PREDETERMINADO, DIAS_FIRME_PREDETERMINADO, esAgente, leerConfigs, proximaEjecucion, proximaEjecucionMensual } from './agentes.ts';
+import { AGENTES, CATALOGO, CONFIGS_PREDETERMINADAS, DIAS_AVISO_ANALISTA_PREDETERMINADO, DIAS_FIRME_PREDETERMINADO, esAgente, ESCALONES, leerConfigs, proximaEjecucion, proximaEjecucionMensual, unidadDeEscalon } from './agentes.ts';
 
 test('catálogo: los cuatro agentes, cada uno con su destino y si pasa por la bandeja de aprobación', () => {
   assert.deepEqual([...AGENTES], ['informe_cliente', 'informe_prestamista', 'cobranza', 'resumen_diario']);
@@ -63,4 +63,11 @@ test('próxima ejecución: apagado es null; los diarios corren al día siguiente
   assert.deepEqual(proximaEjecucion('resumen_diario', on, '2026-12-13', []), { fecha: '2026-12-14', hora: 9 });
   assert.equal(proximaEjecucion('informe_cliente', on, '2026-12-13', []), null); // ningún comercio activo
   assert.deepEqual(proximaEjecucion('informe_cliente', on, '2026-12-13', [20, 5, 28]), { fecha: '2026-12-20', hora: null });
+});
+
+test('D104: la línea de tiempo dice qué significa el número de cada escalón', () => {
+  const c = CONFIGS_PREDETERMINADAS.cobranza;
+  const linea = ESCALONES.map((e) => { const { antes, despues } = unidadDeEscalon(e, c[e]); return [antes, c[e], despues].filter((x) => x !== '').join(' '); });
+  assert.deepEqual(linea, ['2 días antes', 'día 1', 'día 8', 'día 10']);
+  assert.equal(unidadDeEscalon('diasAntes', 1).despues, 'día antes');
 });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { AgenteId } from './agentes.ts';
 import type { ItemBandeja, ParteMensaje } from './bandeja.ts';
 import { filasDeBandeja } from './resolucionBandeja.ts';
-import { conteoPorFiltro, filtrarFilas, FILTROS_BANDEJA, recortarFilas, resumenDeAprobacion, textoBotonAprobar, textoConfirmacion } from './filtrosBandeja.ts';
+import { conteoPorFiltro, filtrarFilas, FILTROS_BANDEJA, recortarFilas, resumenDeAprobacion, textoBotonAprobar, textoConfirmacion, type FiltroBandeja } from './filtrosBandeja.ts';
 
 const fila = (clave: string, ...agentes: AgenteId[]) => ({ clave, agentes });
 const filas = [fila('a', 'informe_cliente'), fila('b', 'informe_cliente', 'cobranza'), fila('c', 'cobranza'), fila('d', 'informe_prestamista')];
@@ -55,21 +55,18 @@ test('resumen de una aprobación en lote: mensajes, clientes, internos y conteni
   assert.deepEqual([todo.mensajes, todo.clientes, todo.internos], [4, 3, 1]);
 });
 
-test('el botón cuenta mensajes y aclara lo que va además de lo filtrado', () => {
-  const boton = (filtro: Parameters<typeof textoBotonAprobar>[0]) => textoBotonAprobar(filtro, resumenDeAprobacion(filtrarFilas(bandeja, filtro)));
-  assert.equal(boton('cobranza'), 'Aprobar 2 mensajes (incluyen 2 informes mensuales)');
-  assert.equal(boton('informe_cliente'), 'Aprobar 3 mensajes (incluyen 2 avisos de cobranza)');
+test('el botón en lote dice solo cuántos mensajes (D104)', () => {
+  const boton = (filtro: FiltroBandeja) => textoBotonAprobar(resumenDeAprobacion(filtrarFilas(bandeja, filtro)));
+  assert.equal(boton('cobranza'), 'Aprobar 2 mensajes');
+  assert.equal(boton('todos'), 'Aprobar 4 mensajes');
   assert.equal(boton('informe_prestamista'), 'Aprobar 1 mensaje');
-  assert.equal(boton('todos'), 'Aprobar 4 mensajes (incluyen 3 informes mensuales, 2 avisos de cobranza y 1 informe al prestamista)');
-  const uno = bandeja.filter((f) => f.clienteId === 'a');
-  assert.equal(textoBotonAprobar('cobranza', resumenDeAprobacion(uno)), 'Aprobar 1 mensaje (incluye 1 informe mensual)');
 });
 
 test('la confirmación dice cuántos mensajes, a cuántos clientes y qué contenido', () => {
   assert.deepEqual(textoConfirmacion(resumenDeAprobacion(bandeja)), {
     titulo: '¿Aprobar 4 mensajes?',
     destino: '3 mensajes a 3 clientes y 1 correo interno al prestamista.',
-    contenidos: ['3 informes mensuales', '1 recordatorio de cuota', '1 aviso firme', '1 informe al prestamista'],
+    contenidos: ['3 informes mensuales', '2 avisos de cobranza: 1 recordatorio de cuota y 1 aviso firme', '1 informe al prestamista'],
   });
   assert.equal(textoConfirmacion(resumenDeAprobacion(filtrarFilas(bandeja, 'cobranza'))).destino, '2 mensajes a 2 clientes.');
   assert.equal(textoConfirmacion(resumenDeAprobacion(filtrarFilas(bandeja, 'informe_prestamista'))).destino, '1 correo interno al prestamista.');

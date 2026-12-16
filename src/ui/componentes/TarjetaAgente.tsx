@@ -33,11 +33,14 @@ type Props = {
 export function TarjetaAgente({ agente, activo, onActivo, proxima, ultimo, contexto, ocupado, onSimular, pie, configuracion }: Props) {
   const info = CATALOGO[agente];
   return (
-    <article className="ag-tarjeta" data-agente={agente} data-tic="tarjeta-agente" aria-labelledby={`ag-${agente}`}>
+    <article className="ag-tarjeta" data-agente={agente} data-apagado={activo ? undefined : ''} data-tic="tarjeta-agente" aria-labelledby={`ag-${agente}`}>
       <header className="ag-cinta">
         <span className="ag-icono" aria-hidden="true"><IconoAgente agente={agente} /></span>
         <div className="ag-titulo">
-          <h3 id={`ag-${agente}`}>{info.nombre}</h3>
+          <div className="ag-nombre">
+            <h3 id={`ag-${agente}`}>{info.nombre}</h3>
+            {!activo && <span className="ag-apagado">Apagado</span>}
+          </div>
           <span className="ag-destino">{DESTINO[info.destino]}</span>
         </div>
         <Interruptor checked={activo} onChange={onActivo} aria-label={`${activo ? 'Desactivar' : 'Activar'} ${info.nombre}`} />

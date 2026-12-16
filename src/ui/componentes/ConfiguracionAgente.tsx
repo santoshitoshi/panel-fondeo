@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { DIA_MAXIMO, DIA_MINIMO } from '../../core/envios.ts';
-import type { AgenteId, ConfigCobranza, ConfigsAgentes } from '../../core/agentes.ts';
+import { ESCALONES, unidadDeEscalon, type AgenteId, type ConfigCobranza, type ConfigsAgentes, type Escalon } from '../../core/agentes.ts';
 import { formatearFechaLarga } from '../../core/formato.ts';
 import { textoParaPrestamista } from '../../core/informePrestamista.ts';
 import type { ResumenCartera } from '../../core/resumenCartera.ts';
@@ -13,8 +13,7 @@ import type { Entregado } from '../../core/ejecucionAgentes.ts';
 import { sonar } from '../sonido/sonar.ts';
 import { IconoDescarga } from './Cabecera.tsx';
 import { Trazos } from './Casilla.tsx';
-import { IconoAgente } from './IconoAgente.tsx';
-import { IconoPersona, IconoReloj } from './IconosEnvio.tsx';
+import { IconoReloj } from './IconosEnvio.tsx';
 import { useConFecha } from './Enlace.tsx';
 import { PanelLateral } from './PanelLateral.tsx';
 import { ResumenCarteraVista } from './ResumenCarteraVista.tsx';
@@ -64,13 +63,11 @@ function Cuerpo<T>({ carga, children }: { carga: Carga<T> | null; children: (d: 
 
 const ICONO_CALENDARIO = <Trazos><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8 3v4M16 3v4" /></Trazos>;
 const ICONO_HORA = <IconoReloj />;
-const ICONO_PERSONA = <IconoPersona />;
-const ICONO_CAMPANA = <IconoAgente agente="cobranza" />;
 
 /** Un ajuste en su casilla con ícono. */
-function Campo({ icono, etiqueta, htmlFor, paso, children }: { icono: ReactNode; etiqueta: string; htmlFor: string; paso?: string; children: ReactNode }) {
+function Campo({ icono, etiqueta, htmlFor, children }: { icono: ReactNode; etiqueta: string; htmlFor: string; children: ReactNode }) {
   return (
-    <div className="ag-campo" data-paso={paso}>
+    <div className="ag-campo">
       <span className="casilla-icono" aria-hidden="true">{icono}</span>
       <label htmlFor={htmlFor}>{etiqueta}</label>
       <div className="ag-campo-control">{children}</div>
@@ -123,20 +120,21 @@ function Prestamista({ configs, onConfigs, fecha, momento, render }: Omit<Props,
   });
 }
 
-type Borrador = Record<'diasAntes' | 'diasAmable' | 'diasFirme' | 'diasAnalista', string>;
-const CAMPOS_COBRANZA: { clave: keyof Borrador; etiqueta: string; ayuda: string; min: number; max: number }[] = [
-  { clave: 'diasAntes', etiqueta: 'Recordatorio', ayuda: 'días antes del vencimiento', min: 1, max: 15 },
-  { clave: 'diasAmable', etiqueta: 'Aviso amable', ayuda: 'desde el día de atraso', min: 1, max: 60 },
-  { clave: 'diasFirme', etiqueta: 'Aviso firme', ayuda: 'desde el día de atraso', min: 1, max: 90 },
-  { clave: 'diasAnalista', etiqueta: 'Aviso al analista', ayuda: 'desde el día de atraso, además del firme', min: 1, max: 120 },
-];
+type Borrador = Record<Escalon, string>;
+const CAMPOS_COBRANZA: Record<Escalon, { etiqueta: string; min: number; max: number }> = {
+  diasAntes: { etiqueta: 'Recordatorio', min: 1, max: 15 },
+  diasAmable: { etiqueta: 'Aviso amable', min: 1, max: 60 },
+  diasFirme: { etiqueta: 'Aviso firme', min: 1, max: 90 },
+  diasAnalista: { etiqueta: 'Aviso al analista', min: 1, max: 120 },
+};
 
 /** Los escalones, o el motivo por el que no valen. Misma regla que `leerConfigs`: amable < firme < aviso al analista. */
 function validarEscalones(b: Borrador): { ok: true; valores: Pick<ConfigCobranza, 'diasAntes' | 'diasAmable' | 'diasFirme' | 'diasAnalista'> } | { ok: false; error: string } {
   const n = (s: string) => (/^\d+$/.test(s.trim()) ? Number(s) : NaN);
   const v = { diasAntes: n(b.diasAntes), diasAmable: n(b.diasAmable), diasFirme: n(b.diasFirme), diasAnalista: n(b.diasAnalista) };
-  for (const c of CAMPOS_COBRANZA) {
-    if (!Number.isInteger(v[c.clave]) || v[c.clave] < c.min || v[c.clave] > c.max) return { ok: false, error: `${c.etiqueta}: un número entero de ${c.min} a ${c.max}.` };
+  for (const clave of ESCALONES) {
+    const c = CAMPOS_COBRANZA[clave];
+    if (!Number.isInteger(v[clave]) || v[clave] < c.min || v[clave] > c.max) return { ok: false, error: `${c.etiqueta}: un número entero de ${c.min} a ${c.max}.` };
   }
   if (!(v.diasAmable < v.diasFirme && v.diasFirme < v.diasAnalista)) return { ok: false, error: 'Los escalones tienen que crecer: amable, después firme, después aviso al analista.' };
   return { ok: true, valores: v };
@@ -170,16 +168,27 @@ function Cobranza({ configs, onConfigs, fecha, render }: Omit<Props, 'agente'>) 
   return render({
     campos: (
     <div className="ag-config">
-      <div className="ag-escalones">
-        {CAMPOS_COBRANZA.map((campo) => (
-          <Campo key={campo.clave} icono={campo.clave === 'diasAnalista' ? ICONO_PERSONA : ICONO_CAMPANA} etiqueta={campo.etiqueta} htmlFor={`${id}-${campo.clave}`} paso={campo.clave}>
-            <span className="ag-numero">
-              <input id={`${id}-${campo.clave}`} type="number" inputMode="numeric" min={campo.min} max={campo.max} value={borrador[campo.clave]} onChange={(e) => cambiar(campo.clave, e.target.value)} aria-describedby={`${id}-${campo.clave}-ayuda`} />
-              <small id={`${id}-${campo.clave}-ayuda`}>{campo.ayuda}</small>
-            </span>
-          </Campo>
-        ))}
-      </div>
+      <section className="ag-escalones" aria-labelledby={`${id}-escalones`}>
+        <h4 id={`${id}-escalones`}>Escalones</h4>
+        <ol className="ag-tiempo">
+          {ESCALONES.map((clave) => {
+            const { etiqueta, min, max } = CAMPOS_COBRANZA[clave];
+            const { antes, despues } = unidadDeEscalon(clave, c[clave]);
+            return (
+              <li key={clave}>
+                <label htmlFor={`${id}-${clave}`}>{etiqueta}</label>
+                <span className="ag-cuando">
+                  {antes !== '' && <span aria-hidden="true">{antes}</span>}
+                  <input id={`${id}-${clave}`} type="number" inputMode="numeric" min={min} max={max} value={borrador[clave]} onChange={(e) => cambiar(clave, e.target.value)} aria-describedby={`${id}-${clave}-unidad ${id}-nota`} />
+                  {despues !== '' && <span aria-hidden="true">{despues}</span>}
+                </span>
+                <span id={`${id}-${clave}-unidad`} className="ag-oculto">{clave === 'diasAntes' ? 'días antes del vencimiento' : 'día de atraso'}</span>
+              </li>
+            );
+          })}
+        </ol>
+        <p id={`${id}-nota`} className="ag-escalones-nota">Antes del vencimiento y, después, por días de atraso.</p>
+      </section>
       {!validacion.ok && <p className="ia-error" role="alert">{validacion.error} Mientras no valga, se sigue usando lo último guardado.</p>}
     </div>
     ),

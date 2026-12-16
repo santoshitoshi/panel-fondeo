@@ -57,7 +57,7 @@ export function BandejaAgentes({ filas, internos, nombres, configCobranza, puede
           </div>
           {filtradas.length > 0 && (filtro !== 'todos' || filtradas.length > 1) && (
             <button type="button" className="boton boton-primario ag-todos" disabled={ocupado || !puedeAprobar} title={sinPermiso} aria-describedby={puedeAprobar ? undefined : 'ag-sin-permiso'} aria-haspopup="dialog" onClick={() => setPorConfirmar(filtradas)}>
-              {textoBotonAprobar(filtro, resumenDeAprobacion(filtradas))}
+              {textoBotonAprobar(resumenDeAprobacion(filtradas))}
             </button>
           )}
         </div>

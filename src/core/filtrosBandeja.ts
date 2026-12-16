@@ -59,27 +59,28 @@ const NOMBRE_CONTENIDO: Record<ParteMensaje, readonly [string, string]> = {
   firme: ['aviso firme', 'avisos firmes'],
 };
 const ES_COBRANZA: readonly ParteMensaje[] = ['recordatorio', 'amable', 'firme'];
-/** El contenido que el nombre del filtro ya dice: no hace falta aclararlo en el botón. */
-const PROPIO_DEL_FILTRO: Record<FiltroBandeja, readonly ParteMensaje[]> = {
-  todos: [], informe_cliente: ['informe_mensual'], cobranza: ES_COBRANZA, informe_prestamista: ['informe_prestamista'],
-};
 
 const contar = (n: number, [uno, varios]: readonly [string, string]): string => `${n} ${n === 1 ? uno : varios}`;
 const enumerar = (p: readonly string[]): string => (p.length < 2 ? p.join('') : `${p.slice(0, -1).join(', ')} y ${p.at(-1)}`);
 const mensajes = (n: number): string => contar(n, ['mensaje', 'mensajes']);
 
-/** "Aprobar 5 mensajes (incluyen 5 informes mensuales)". En el botón, los tres escalones de cobranza van juntos. */
-export function textoBotonAprobar(filtro: FiltroBandeja, r: ResumenAprobacion): string {
-  const extra = r.contenidos.filter((c) => !PROPIO_DEL_FILTRO[filtro].includes(c.parte));
-  const cobranza = extra.filter((c) => ES_COBRANZA.includes(c.parte)).reduce((n, c) => n + c.cantidad, 0);
-  const de = (parte: ParteMensaje) => extra.filter((c) => c.parte === parte).map((c) => contar(c.cantidad, NOMBRE_CONTENIDO[parte]));
-  const partes = [
-    ...de('informe_mensual'),
-    ...(cobranza === 0 ? [] : [contar(cobranza, ['aviso de cobranza', 'avisos de cobranza'])]),
-    ...de('informe_prestamista'),
+export function textoBotonAprobar(r: ResumenAprobacion): string {
+  return `Aprobar ${mensajes(r.mensajes)}`;
+}
+
+/** Un renglón por contenido; los tres escalones de cobranza van en uno solo, con su total. */
+function renglones(contenidos: ResumenAprobacion['contenidos']): string[] {
+  const texto = (c: ResumenAprobacion['contenidos'][number]) => contar(c.cantidad, NOMBRE_CONTENIDO[c.parte]);
+  const cobranza = contenidos.filter((c) => ES_COBRANZA.includes(c.parte));
+  if (cobranza.length === 0) return contenidos.map(texto);
+  const total = contar(cobranza.reduce((n, c) => n + c.cantidad, 0), ['aviso de cobranza', 'avisos de cobranza']);
+  // `contenidos` viene en el orden de `PARTES`: la cobranza es un tramo seguido.
+  const desde = contenidos.indexOf(cobranza[0]!);
+  return [
+    ...contenidos.slice(0, desde).map(texto),
+    `${total}: ${enumerar(cobranza.map(texto))}`,
+    ...contenidos.slice(desde + cobranza.length).map(texto),
   ];
-  const aclaracion = partes.length === 0 ? '' : ` (${r.mensajes === 1 ? 'incluye' : 'incluyen'} ${enumerar(partes)})`;
-  return `Aprobar ${mensajes(r.mensajes)}${aclaracion}`;
 }
 
 export function textoConfirmacion(r: ResumenAprobacion): { titulo: string; destino: string; contenidos: string[] } {
@@ -88,6 +89,6 @@ export function textoConfirmacion(r: ResumenAprobacion): { titulo: string; desti
   return {
     titulo: `¿Aprobar ${mensajes(r.mensajes)}?`,
     destino: `${enumerar([...aClientes, ...aInternos])}.`,
-    contenidos: r.contenidos.map((c) => contar(c.cantidad, NOMBRE_CONTENIDO[c.parte])),
+    contenidos: renglones(r.contenidos),
   };
 }
