@@ -21,21 +21,34 @@ export type SemanaCobranza = {
   saldoAlCierre: Centavos;
 };
 
+/** Lo mínimo para saber cuánto faltaba cobrar de un préstamo en una fecha. */
+export type PrestamoConPagos = { prestamo: Cliente['prestamo']; pagos: readonly Pago[] };
+
 /** Saldo de un préstamo en una fecha: lo que faltaba pagar ese día. 0 si todavía no se había otorgado. */
-function saldoEn({ cliente, pagos }: CobranzaCliente, fecha: FechaISO): Centavos {
-  if (cliente.prestamo.fechaInicio > fecha) return 0;
+function saldoEn({ prestamo, pagos }: PrestamoConPagos, fecha: FechaISO): Centavos {
+  if (prestamo.fechaInicio > fecha) return 0;
   const pagado = pagos.filter((p) => p.fecha <= fecha).reduce((suma, p) => suma + p.monto, 0);
-  return Math.max(0, cliente.prestamo.totalAPagar - pagado);
+  return Math.max(0, prestamo.totalAPagar - pagado);
 }
 
-const saldoCartera = (clientes: readonly CobranzaCliente[], fecha: FechaISO): Centavos => clientes.reduce((suma, c) => suma + saldoEn(c, fecha), 0);
+const saldoTotal = (prestamos: readonly PrestamoConPagos[], fecha: FechaISO): Centavos => prestamos.reduce((suma, p) => suma + saldoEn(p, fecha), 0);
+const saldoCartera = (clientes: readonly CobranzaCliente[], fecha: FechaISO): Centavos => saldoTotal(clientes.map((c) => ({ prestamo: c.cliente.prestamo, pagos: c.pagos })), fecha);
+
+/** Domingo de cada una de las últimas `semanas` semanas (en la del corte, el corte), la más vieja primero. */
+function cierresDeSemana(corte: FechaISO, semanas: number): FechaISO[] {
+  const lunes = lunesDeSemana(corte);
+  return Array.from({ length: semanas }, (_, k) => (k === semanas - 1 ? corte : sumarDias(lunes, 6 - 7 * (semanas - 1 - k))));
+}
+
+/** Saldo por cobrar de esos préstamos al cierre de cada semana. */
+export const saldosSemanales = (prestamos: readonly PrestamoConPagos[], corte: FechaISO, semanas: number): Centavos[] =>
+  cierresDeSemana(corte, semanas).map((fin) => saldoTotal(prestamos, fin));
 
 /** Las últimas `semanas` semanas lunes-domingo hasta el corte, la más vieja primero. La última llega solo hasta el corte. */
 export function cobranzaSemanal(clientes: readonly CobranzaCliente[], corte: FechaISO, semanas = 8): SemanaCobranza[] {
   const lunes = lunesDeSemana(corte);
-  return Array.from({ length: semanas }, (_, k) => {
+  return cierresDeSemana(corte, semanas).map((fin, k) => {
     const inicio = sumarDias(lunes, -7 * (semanas - 1 - k));
-    const fin = k === semanas - 1 ? corte : sumarDias(inicio, 6);
     let esperado = 0;
     let cobrado = 0;
     for (const { cliente, pagos } of clientes) {

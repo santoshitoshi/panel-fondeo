@@ -1,0 +1,77 @@
+// Pantalla de Sector (D97): líneas al pie de las KPI, mini tendencias, búsqueda por nombre y la URL de sus filtros. Funciones puras.
+
+import type { Centavos, FechaISO, Rubro, Sector } from '../domain/types.ts';
+import type { Alerta } from './alertas.ts';
+import type { FilaCartera } from './cartera.ts';
+import { saldosSemanales, type PrestamoConPagos } from './cobranza.ts';
+import { formatearCentavos, etiquetaTipoAlerta } from './formato.ts';
+import type { PuntoDiario } from './metricas.ts';
+import type { OrdenComercios } from './rubros.ts';
+import { sectorDeRubro } from './sectores.ts';
+
+/** Semanas de la mini línea del saldo, las mismas que en Inicio. */
+export const SEMANAS_SALDO_SECTOR = 8;
+/** Días de la mini línea de ventas de cada tarjeta. */
+export const DIAS_TENDENCIA_VENTAS = 30;
+const LARGO_BUSQUEDA = 80;
+const NOMBRES_A_LA_VISTA = 2;
+/** Orden de desempate: el de las reglas de alertas. */
+const TIPOS: readonly Alerta['tipo'][] = ['caida_ventas', 'cobertura_baja', 'conciliacion', 'pagos_atrasados'];
+
+export type DetalleSector = {
+  riesgo: number; atencion: number; promedioPrestado: Centavos;
+  /** La alerta de severidad Riesgo que más se repite en el sector; null sin ninguna. */
+  motivoPrincipal: Alerta['tipo'] | null;
+  /** Nombres de los candidatos a renovar, en orden alfabético. */
+  candidatos: string[];
+};
+
+export function detalleKpisSector(filas: readonly FilaCartera[], sector: Sector): DetalleSector {
+  const del = filas.filter((f) => sectorDeRubro(f.rubro) === sector);
+  const motivos = del.flatMap((f) => f.alertas.filter((a) => a.severidad === 'riesgo').map((a) => a.tipo));
+  const veces = (tipo: Alerta['tipo']) => motivos.filter((m) => m === tipo).length;
+  const principal = TIPOS.reduce((mejor, tipo) => (veces(tipo) > veces(mejor) ? tipo : mejor));
+  return {
+    riesgo: del.filter((f) => f.estado === 'riesgo').length,
+    atencion: del.filter((f) => f.estado === 'atencion').length,
+    promedioPrestado: del.length === 0 ? 0 : Math.round(del.reduce((suma, f) => suma + f.montoPrestamo, 0) / del.length),
+    motivoPrincipal: veces(principal) === 0 ? null : principal,
+    candidatos: del.filter((f) => f.candidatoRenovar).map((f) => f.nombre).sort((a, b) => a.localeCompare(b, 'es')),
+  };
+}
+
+export const textoEstados = (riesgo: number, atencion: number): string => `${riesgo} en Riesgo · ${atencion} en Atención`;
+export const textoPromedio = (promedio: Centavos, comercios: number): string => (comercios === 0 ? 'Sin préstamos' : `Promedio ${formatearCentavos(promedio)} por comercio`);
+export const textoMotivo = (motivo: Alerta['tipo'] | null): string => (motivo === null ? 'Ningún comercio en Riesgo' : `Motivo principal: ${etiquetaTipoAlerta(motivo)}`);
+
+/** "A", "A y B" o "A, B y 2 más". */
+export function textoCandidatos(nombres: readonly string[]): string {
+  if (nombres.length === 0) return 'Ninguno por ahora';
+  if (nombres.length === 1) return nombres[0]!;
+  if (nombres.length === NOMBRES_A_LA_VISTA) return nombres.join(' y ');
+  return `${nombres.slice(0, NOMBRES_A_LA_VISTA).join(', ')} y ${nombres.length - NOMBRES_A_LA_VISTA} más`;
+}
+
+/** Saldo por cobrar del sector al cierre de cada una de las últimas semanas, la más vieja primero. */
+export function saldosDeSector(clientes: readonly (PrestamoConPagos & { rubro: Rubro })[], sector: Sector, corte: FechaISO, semanas: number = SEMANAS_SALDO_SECTOR): Centavos[] {
+  return saldosSemanales(clientes.filter((c) => sectorDeRubro(c.rubro) === sector), corte, semanas);
+}
+
+/** Ventas de cada día (caja más web) de los últimos `dias` de la serie. */
+export const ventasDiarias = (serie: readonly PuntoDiario[], dias: number = DIAS_TENDENCIA_VENTAS): Centavos[] => serie.slice(-dias).map((p) => p.caja + p.web);
+
+const normalizar = (texto: string): string => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+export const coincideNombre = (nombre: string, busqueda: string): boolean => normalizar(nombre).includes(normalizar(busqueda));
+
+/** El valor de ?q=: un solo texto, recortado. */
+export const leerBusqueda = (valor: string | readonly string[] | null | undefined): string => (typeof valor === 'string' ? valor.slice(0, LARGO_BUSQUEDA) : '');
+
+/** Consulta de la pantalla de sector: "Todos", el orden alfabético y la búsqueda vacía se omiten. */
+export function consultaSector({ subrubro, orden, q }: { subrubro: Rubro | null; orden: OrdenComercios; q: string }): string {
+  const consulta = new URLSearchParams();
+  if (subrubro) consulta.set('subrubro', subrubro);
+  if (orden !== 'alfabetico') consulta.set('orden', orden);
+  if (q !== '') consulta.set('q', q);
+  return `?${consulta.toString()}`;
+}
