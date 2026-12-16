@@ -3,7 +3,7 @@ import { carteraDeLaPeticion } from '../../../../ui/datos/carteraDeLaPeticion.ts
 import { EncabezadoSector } from '../../../../ui/componentes/KpisSector.tsx';
 import { TarjetaComercio } from '../../../../ui/componentes/TarjetaComercio.tsx';
 import { ComerciosDeSector } from '../../../../ui/componentes/ComerciosDeSector.tsx';
-import { detalleKpisSector, saldosDeSector, ventasDiarias } from '../../../../core/pantallaSector.ts';
+import { detalleKpisSector, saldosDeSector, tendenciaVentas } from '../../../../core/pantallaSector.ts';
 import { ordenDesdeTexto } from '../../../../core/rubros.ts';
 import { comerciosDeSector, esSector, kpisDeSector, subrubroDesdeTexto, subrubrosConComercios } from '../../../../core/sectores.ts';
 
@@ -20,7 +20,7 @@ export default async function PaginaSector({ params, searchParams }: Props) {
   const consulta = await searchParams;
   const orden = ordenDesdeTexto(texto(consulta.orden));
   const { cartera, clientes, fechaCorte, fechasHabilitadas } = await carteraDeLaPeticion();
-  const ventas = new Map(clientes.map((c) => [c.clienteId, ventasDiarias(c.serie)]));
+  const ventas = new Map(clientes.map((c) => [c.clienteId, tendenciaVentas(c.serie, c.diasDeHistoria)]));
   const chips = subrubrosConComercios(cartera, sector);
   const pedido = subrubroDesdeTexto(texto(consulta.subrubro), sector);
   const subrubro = pedido !== null && chips.includes(pedido) ? pedido : null; // un subrubro sin comercios en la URL cae en Todos

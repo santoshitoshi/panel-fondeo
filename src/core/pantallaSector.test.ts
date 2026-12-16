@@ -4,7 +4,7 @@ import type { Rubro } from '../domain/types.ts';
 import type { Alerta, Estado } from './alertas.ts';
 import type { FilaCartera } from './cartera.ts';
 import {
-  coincideNombre, consultaSector, detalleKpisSector, leerBusqueda, saldosDeSector, textoCandidatos, textoEstados, textoMotivo, textoPromedio, ventasDiarias,
+  coincideNombre, consultaSector, detalleKpisSector, leerBusqueda, saldosDeSector, textoCandidatos, textoEstados, textoMotivo, tendenciaVentas, textoPromedio,
 } from './pantallaSector.ts';
 
 const alerta = (tipo: Alerta['tipo'], severidad: 'atencion' | 'riesgo') => ({ tipo, severidad }) as unknown as Alerta;
@@ -68,10 +68,20 @@ test('saldosDeSector: saldo al cierre de cada semana de los préstamos del secto
   assert.deepEqual(saldos, [10_000, 9000, 8000]);
 });
 
-test('ventasDiarias: caja más web de los últimos días de la serie', () => {
-  const serie = [{ fecha: '2026-12-11', caja: 1, web: 1 }, { fecha: '2026-12-12', caja: 2, web: 3 }, { fecha: '2026-12-13', caja: 0, web: 4 }];
-  assert.deepEqual(ventasDiarias(serie, 2), [5, 4]);
-  assert.deepEqual(ventasDiarias(serie, 30), [2, 5, 4]);
+test('tendenciaVentas: promedio móvil de 7 días de caja más web, un punto por cada uno de los últimos 30 días', () => {
+  // 40 días: el día i vende 700 * i centavos, así que el promedio de los 7 que terminan en i es 700 * (i - 3).
+  const serie = Array.from({ length: 40 }, (_, i) => ({ fecha: '2026-01-01', caja: 600 * i, web: 100 * i }));
+  const puntos = tendenciaVentas(serie, 40);
+  assert.equal(puntos.length, 30);
+  assert.equal(puntos[0], 700 * 7); // día 10
+  assert.equal(puntos.at(-1), 700 * 36); // día 39
+});
+
+test('tendenciaVentas: los días anteriores al primer dato no cuentan como ventas en cero', () => {
+  const serie = Array.from({ length: 40 }, (_, i) => ({ fecha: '2026-01-01', caja: i < 12 ? 0 : 500, web: 0 }));
+  // 28 días con datos: el primer promedio completo es el 7.º, quedan 22 puntos, todos parejos.
+  assert.deepEqual(tendenciaVentas(serie, 28), Array(22).fill(500));
+  assert.deepEqual(tendenciaVentas(serie, 6), []);
 });
 
 test('búsqueda: ignora acentos, mayúsculas y espacios de más; vacía coincide con todo', () => {

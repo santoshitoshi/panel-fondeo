@@ -5,6 +5,7 @@ import type { Alerta } from './alertas.ts';
 import type { FilaCartera } from './cartera.ts';
 import { saldosSemanales, type PrestamoConPagos } from './cobranza.ts';
 import { formatearCentavos, etiquetaTipoAlerta } from './formato.ts';
+import { promedioMovil } from './grafico.ts';
 import type { PuntoDiario } from './metricas.ts';
 import type { OrdenComercios } from './rubros.ts';
 import { sectorDeRubro } from './sectores.ts';
@@ -13,6 +14,7 @@ import { sectorDeRubro } from './sectores.ts';
 export const SEMANAS_SALDO_SECTOR = 8;
 /** Días de la mini línea de ventas de cada tarjeta. */
 export const DIAS_TENDENCIA_VENTAS = 30;
+const VENTANA_PROMEDIO = 7;
 const LARGO_BUSQUEDA = 80;
 const NOMBRES_A_LA_VISTA = 2;
 /** Orden de desempate: el de las reglas de alertas. */
@@ -57,8 +59,14 @@ export function saldosDeSector(clientes: readonly (PrestamoConPagos & { rubro: R
   return saldosSemanales(clientes.filter((c) => sectorDeRubro(c.rubro) === sector), corte, semanas);
 }
 
-/** Ventas de cada día (caja más web) de los últimos `dias` de la serie. */
-export const ventasDiarias = (serie: readonly PuntoDiario[], dias: number = DIAS_TENDENCIA_VENTAS): Centavos[] => serie.slice(-dias).map((p) => p.caja + p.web);
+/**
+ * La mini línea de ventas de cada tarjeta: el promedio móvil de 7 días en cada uno de los últimos 30, para que se vea la tendencia y no el
+ * vaivén de la semana. Solo cuentan los días con datos: los anteriores vienen en cero y dibujarían una subida que no existió.
+ */
+export function tendenciaVentas(serie: readonly PuntoDiario[], diasDeHistoria: number): Centavos[] {
+  const conDatos = serie.slice(Math.max(0, serie.length - diasDeHistoria));
+  return promedioMovil(conDatos, VENTANA_PROMEDIO).filter((p): p is Centavos => p !== null).slice(-DIAS_TENDENCIA_VENTAS);
+}
 
 const normalizar = (texto: string): string => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
