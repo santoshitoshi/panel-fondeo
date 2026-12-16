@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ETIQUETA_ROL, ROLES, decidirEnvio, esRol, motivoSinPermiso, puede } from './permisos.ts';
+import { ETIQUETA_ROL, ROLES, capacidadesDe, decidirEnvio, esRol, motivoSinPermiso, puede } from './permisos.ts';
 
 test('aprobar envíos: solo Supervisor y Administrador', () => {
   assert.equal(puede('analista', 'aprobar_envios'), false);
@@ -53,4 +53,21 @@ test('D71: decidirEnvio — Supervisor y Administrador envían, aprueben o no', 
 test('D71: decidirEnvio — sin sesión no se envía nada', () => {
   assert.equal(decidirEnvio(null, true), 'rechazar');
   assert.equal(decidirEnvio(undefined, false), 'pendiente');
+});
+
+test('D116: capacidadesDe coincide con puede() para cada permiso que tiene pantalla', () => {
+  for (const rol of ROLES) {
+    const lista = capacidadesDe(rol);
+    assert.ok(lista.length >= 3 && lista.length <= 4, rol);
+    for (const permiso of ['aprobar_envios', 'desactivar_aprobacion'] as const) {
+      assert.equal(lista.find((c) => c.permiso === permiso)?.permitido, puede(rol, permiso), `${rol} ${permiso}`);
+    }
+    assert.equal(lista.some((c) => c.permiso === 'configuracion'), false, 'sin pantalla de Configuración no se promete nada');
+  }
+});
+
+test('D116: lo que el Analista no puede hacer nombra a los roles que sí, según los permisos', () => {
+  const textos = capacidadesDe('analista').filter((c) => !c.permitido).map((c) => c.texto).join(' ');
+  assert.match(textos, /Supervisor o (un )?Administrador/);
+  assert.equal(capacidadesDe('supervisor').every((c) => c.permitido), true);
 });

@@ -32,6 +32,41 @@ export function motivoSinPermiso(permiso: Permiso): string {
   return MOTIVO[permiso];
 }
 
+export interface Capacidad {
+  /** null: es de todos los roles (ningún permiso la limita). */
+  permiso: Permiso | null;
+  permitido: boolean;
+  texto: string;
+}
+
+const PARA_TODOS = ['Ves toda la cartera y descargas los informes en PDF.', 'Preparas mensajes y simulas los agentes.'];
+
+const quienes = (permiso: Permiso): string => PERMISOS[permiso].map((r) => `un ${ETIQUETA_ROL[r]}`).join(' o ');
+
+// Un permiso nuevo obliga a decidir su texto. null = todavía no tiene pantalla, así que "Mi perfil" no lo promete.
+const TEXTO_CAPACIDAD: Record<Permiso, { si: string; no: string } | null> = {
+  aprobar_envios: {
+    si: 'Apruebas o rechazas los envíos a clientes y al prestamista.',
+    no: `No puedes aprobar envíos: eso lo hace ${quienes('aprobar_envios')}.`,
+  },
+  desactivar_aprobacion: {
+    si: 'Puedes desactivar "Requiere aprobación" en los envíos.',
+    no: 'No puedes desactivar "Requiere aprobación": lo que preparas queda pendiente.',
+  },
+  configuracion: null,
+};
+
+/** Lo que "Mi perfil" dice de un rol (D116): sale de los mismos `PERMISOS` que valida el servidor. */
+export function capacidadesDe(rol: Rol): Capacidad[] {
+  const propias = (Object.keys(TEXTO_CAPACIDAD) as Permiso[]).flatMap((permiso) => {
+    const texto = TEXTO_CAPACIDAD[permiso];
+    if (texto === null) return [];
+    const permitido = puede(rol, permiso);
+    return [{ permiso, permitido, texto: permitido ? texto.si : texto.no }];
+  });
+  return [...PARA_TODOS.map((texto) => ({ permiso: null, permitido: true, texto })), ...propias];
+}
+
 export type DecisionDeEnvio = 'enviar' | 'pendiente' | 'rechazar';
 
 /**
