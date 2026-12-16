@@ -8,7 +8,7 @@ import { aplicarEntrega, aplicarPreparacion, proximaEnTexto } from '../../core/e
 import type { ComercioEnvio, Contacto } from '../../core/centralEnvios.ts';
 import type { CanalEnvio } from '../../core/envios.ts';
 import { formatearFechaCorta, formatearFechaLarga } from '../../core/formato.ts';
-import { aplicarResolucion, filasDeBandeja, type FilaBandeja } from '../../core/resolucionBandeja.ts';
+import { aplicarResolucion, avisoDeResolucion, filasDeBandeja, type FilaBandeja } from '../../core/resolucionBandeja.ts';
 import { entregarResumenAhora, prepararAgenteAhora, resolverMensajes } from '../agentes/acciones.ts';
 import { useAlmacenAgentes } from '../agentes/useAlmacenAgentes.ts';
 import { useEnviosMensuales } from '../agentes/useEnviosMensuales.ts';
@@ -130,7 +130,7 @@ export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAproba
         sonar('error');
         setError(`${plural(hecho.fallidas, 'mensaje', 'mensajes')} sin poder procesar: siguen pendientes.`);
       } else if (decision === 'aprobar') sonar(lista.length > 1 ? 'aprobar-todos' : 'envio-aprobado');
-      if (hecho.resueltas > 0) setAviso(decision === 'aprobar' ? `${plural(hecho.resueltas, 'mensaje aprobado', 'mensajes aprobados')} y enviados (simulado).` : `${plural(hecho.resueltas, 'mensaje rechazado', 'mensajes rechazados')}.`);
+      if (hecho.resueltas > 0) setAviso(avisoDeResolucion(decision, hecho.resueltas));
     } catch (e) {
       sonar('error');
       setError(e instanceof Error && e.message !== '' ? e.message : 'No pudimos procesar la bandeja. Intenta de nuevo.');

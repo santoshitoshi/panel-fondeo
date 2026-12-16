@@ -95,3 +95,9 @@ export function aplicarResolucion(
   }
   return { almacen: { ...almacen, bandeja, actividad }, guardados: g, resueltas, fallidas };
 }
+
+/** La frase que confirma cuántos mensajes se aprobaron o rechazaron en la bandeja. */
+export function avisoDeResolucion(decision: 'aprobar' | 'rechazar', n: number): string {
+  if (decision === 'aprobar') return n === 1 ? '1 mensaje aprobado y enviado (simulado).' : `${n} mensajes aprobados y enviados (simulado).`;
+  return n === 1 ? '1 mensaje rechazado.' : `${n} mensajes rechazados.`;
+}

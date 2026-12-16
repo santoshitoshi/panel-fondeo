@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ALMACEN_VACIO, type AlmacenAgentes } from './almacenAgentes.ts';
 import type { ItemBandeja } from './bandeja.ts';
 import { CONFIG_PREDETERMINADA, agregarPendiente, type Guardado } from './envios.ts';
-import { aplicarResolucion, filasDeBandeja } from './resolucionBandeja.ts';
+import { aplicarResolucion, avisoDeResolucion, filasDeBandeja } from './resolucionBandeja.ts';
 
 const ana = { usuario: 'analista', rol: 'analista' } as const;
 const sup = { usuario: 'supervisor', rol: 'supervisor' } as const;
@@ -98,4 +98,11 @@ test('un ítem de la bandeja sin registro de quién lo preparó queda con prepar
   const filas = filasDeBandeja([prestamista], {}, nombres);
   const r = aplicarResolucion({ almacen: conAlmacen([prestamista]), guardados: {} }, filas, [{ origenes: filas[0]!.origenes, ok: true }], 'aprobar', sup);
   assert.equal(r.almacen.actividad[0]!.preparadoPor, null);
+});
+
+test('avisoDeResolucion concuerda en singular y en plural', () => {
+  assert.equal(avisoDeResolucion('aprobar', 1), '1 mensaje aprobado y enviado (simulado).');
+  assert.equal(avisoDeResolucion('aprobar', 6), '6 mensajes aprobados y enviados (simulado).');
+  assert.equal(avisoDeResolucion('rechazar', 1), '1 mensaje rechazado.');
+  assert.equal(avisoDeResolucion('rechazar', 2), '2 mensajes rechazados.');
 });
