@@ -58,7 +58,7 @@ npm run build && npm start          # versión de producción
 node scripts/generar-imagenes.mjs   # regenera las imágenes de la marca y los favicons desde public/fondos
 ```
 
-No hace falta crear un `.env`: sin él usa datos simulados y las credenciales de demo.
+No hace falta crear un `.env` para `npm run dev`: sin él usa datos simulados y las credenciales de demo. La versión de producción (`npm start`) exige `AUTH_SECRETO` (ver "Publicar en Vercel"); en PowerShell, antes de arrancar: `$env:AUTH_SECRETO = 'una-cadena-larga-al-azar'`.
 
 ## Credenciales de demo
 | Usuario | Clave | Rol |
@@ -232,7 +232,7 @@ Antes de usar datos reales, ver "Antes de usar datos reales".
 - **El control puede rechazar de más** (una cortesía normal con una palabra de la lista); entonces sale la plantilla. Cuántas veces pasa con el modelo real no se ha medido.
 
 ### Antes de publicarla
-- **Guardado en disco.** Con `PROVIDERS=claude` los textos se guardan en `.datos/`, fuera de git, sin cifrar y sin limpieza automática. En un hosting sin disco persistente (serverless) o con varias instancias hace falta una base de datos que implemente `AlmacenTextos` (`src/providers/interfaces.ts`); si no, se paga de nuevo y se puede perder el texto aprobado.
+- **Guardado en disco.** Con `PROVIDERS=claude` los textos se guardan en `.datos/`, fuera de git, sin cifrar y sin limpieza automática. En Vercel van a la carpeta temporal y se pueden reiniciar (ver "Publicar en Vercel"). En un hosting sin disco persistente (serverless) o con varias instancias hace falta una base de datos que implemente `AlmacenTextos` (`src/providers/interfaces.ts`); si no, se paga de nuevo y se puede perder el texto aprobado.
 - **Combinar con datos reales.** `PROVIDERS` elige el conjunto completo y el caso `claude` usa los datos de la demostración. Cuando exista `real`, ese caso debe usar `analisisClaude()`, `redaccionClaude()` y un almacén en base de datos.
 
 ### Modelo y costo
@@ -274,9 +274,48 @@ Qué falta para usarlos de verdad:
 ### Antes de usar datos reales
 Hoy a Claude no le llega ningún dato de clientes. Aun así, la empresa debe **aprobar el uso de un proveedor externo** para redactar mensajes a sus clientes (legal/compliance). Si más adelante se le mandan datos, eso se revisa aparte (contrato, retención y aviso a los clientes); en Salud, nunca datos de pacientes.
 
+## Publicar en Vercel
+La app está preparada para publicarse como demo sin cambiar la configuración de build. Se probó en local con `next build` + `next start` y con un paquete `standalone` en una carpeta de solo lectura; **todavía no se publicó en Vercel**.
+
+**Plan Hobby:** Vercel lo limita a uso personal y no comercial ([condiciones](https://vercel.com/docs/limits/fair-use-guidelines)). Si la demo es para una empresa o para vender el producto, hace falta el plan Pro.
+
+### Variables de entorno
+| Variable | Valor para la demo | Para qué |
+|---|---|---|
+| `AUTH_SECRETO` | Una cadena al azar (abajo) | **Obligatoria.** Firma la cookie de sesión. Sin ella, o con el valor de demo del código, en producción toda la app responde 503 con el motivo. |
+| `PROVIDERS` | `mock` | Datos, análisis y mensajes de demostración. Es el valor por defecto; cargarlo lo deja explícito. |
+| `ANTHROPIC_API_KEY` | No la cargues | Solo con `PROVIDERS=claude`. En una demo pública cualquiera que entre puede generar costo. |
+
+No hay otras: `VERCEL` la define Vercel sola. Los nombres de `.env.example` de otras integraciones todavía no se usan.
+
+Para generar el secreto en PowerShell (copia el resultado al portapapeles):
+
+```powershell
+$b = New-Object byte[] 32
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+[Convert]::ToBase64String($b) | Set-Clipboard
+```
+
+No lo guardes en el repo ni lo compartas. Si lo cambias, las sesiones abiertas se cierran.
+
+### Pasos
+1. En [vercel.com](https://vercel.com), entra con tu cuenta de GitHub.
+2. **Add New… > Project** e importa el repositorio `panel-fondeo`.
+3. Deja **Framework Preset: Next.js** y los comandos por defecto.
+4. En **Environment Variables**, agrega `AUTH_SECRETO` y `PROVIDERS`.
+5. **Deploy**.
+6. Abre la dirección publicada, entra con una cuenta de demo y descarga un PDF.
+
+Si ves el error de `AUTH_SECRETO`, cárgalo en **Settings > Environment Variables** y haz **Redeploy**: un cambio de variables no afecta a lo ya publicado. Después, cada `git push` a `main` se publica solo.
+
+### Qué cambia en la demo publicada
+- **Cualquiera con la dirección puede entrar:** las tres cuentas se muestran en el login. Los datos son simulados.
+- **Lo guardado se puede reiniciar.** Con `PROVIDERS=claude` los textos van a la carpeta temporal de cada instancia (no a `.datos/`), que Vercel borra cuando quiere. Un texto redactado o aprobado puede perderse, volver a generarse (y cobrarse) o no coincidir con el que viste. Para eso hace falta una base de datos.
+- **El bloqueo por intentos fallidos no es confiable:** el conteo vive en la memoria de cada instancia.
+- La bandeja, la actividad, las preferencias y el diseño siguen en el navegador de cada persona, igual que en local.
+
 ## Qué falta para producción
 - **Autenticación real.** Hacen falta usuarios y claves en una base (o un proveedor de identidad), el conteo de intentos en un servicio y claves nuevas.
-- **Definir `AUTH_SECRETO`** antes de publicar la app. Sin él, la cookie se firma con un valor de demo que está en el código, y cualquiera que lo lea podría fabricar una sesión.
 - **Base de datos** con las ventas, depósitos, pagos y alertas históricas, y sincronización programada.
 - **Envíos reales** y un programador que dispare los agentes.
 - **Configuración, bandeja, historial, actividad y diseño del detalle en el servidor.** Hoy viven en el `localStorage` del navegador.
@@ -285,5 +324,5 @@ Hoy a Claude no le llega ningún dato de clientes. Aun así, la empresa debe **a
 
 ## Más documentación
 - [`docs/PLAN.md`](docs/PLAN.md): especificación inicial.
-- [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones D1–D127.
+- [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones D1–D129.
 - [`CLAUDE.md`](CLAUDE.md): arquitectura y reglas para trabajar con Claude Code.
