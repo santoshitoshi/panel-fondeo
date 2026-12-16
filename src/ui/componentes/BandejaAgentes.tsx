@@ -118,13 +118,13 @@ export function BandejaAgentes({ filas, internos, nombres, configCobranza, puede
     <div className="bj">
       {filas.length > 0 && (
         <div className="bj-barra">
-          <div ref={filtros} className="chips-filtro" role="group" aria-label="Filtrar por agente">
+          <div ref={filtros} className="bj-filtros" role="group" aria-label="Filtrar por agente">
             {FILTROS_BANDEJA.map((f) => (
-              <button key={f.id} type="button" className="chip-filtro" aria-pressed={filtro === f.id} onClick={() => elegir(f.id)}>{f.etiqueta} ({conteo[f.id]})</button>
+              <button key={f.id} type="button" className="bj-filtro" aria-pressed={filtro === f.id} onClick={() => elegir(f.id)}>{f.etiqueta} ({conteo[f.id]})</button>
             ))}
           </div>
           {filtradas.length > 0 && (filtro !== 'todos' || filtradas.length > 1) && (
-            <button type="button" className="boton boton-primario bj-lote" {...bloqueado} aria-haspopup="dialog" onClick={() => setPorConfirmar(filtradas)}>
+            <button type="button" className="boton boton-primario bj-lote-todos" {...bloqueado} aria-haspopup="dialog" onClick={() => setPorConfirmar(filtradas)}>
               {textoBotonAprobar(resumenDeAprobacion(filtradas))}
             </button>
           )}

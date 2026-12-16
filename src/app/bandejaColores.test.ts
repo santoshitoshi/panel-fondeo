@@ -34,3 +34,34 @@ test('D107: las etiquetas de la bandeja no bajan de 13 px (0.8667rem)', () => {
     for (const [, rem] of linea.matchAll(/font-size: ([\d.]+)rem/g)) assert.ok(Number(rem) >= 0.8667, linea.slice(0, 40));
   }
 });
+
+const regla = (selector: string) => {
+  const linea = css.split('\n').find((l) => l.startsWith(selector));
+  assert.ok(linea, `falta la regla ${selector}`);
+  return linea;
+};
+const valor = (selector: string, propiedad: string) => {
+  const m = regla(selector).match(new RegExp(`(?<![-\\w])${propiedad}: ([^;]+);`));
+  assert.ok(m, `falta ${propiedad} en ${selector}`);
+  return m[1]!;
+};
+
+test('D108: "Cobranza" va en el carmesí del aviso firme, no en el violeta de los botones', () => {
+  assert.equal(buscar(/\.bj-seccion \{ --bj-color: (#[0-9a-f]{6})/), buscar(/\.bj-chip\[data-parte='firme'\] \{ --bj-color: (#[0-9a-f]{6})/));
+});
+
+test('D108: los títulos de sección miden lo mismo que el de la bandeja', () => {
+  assert.equal(valor('.bj-seccion-cabeza h3 {', 'font-size'), valor('.bj-pestania {', 'font-size'));
+});
+
+test('D108: filtros y botón de lote miden 40 px o más, con texto de 15 px, y el filtro activo es sólido', () => {
+  const comun = '.bj-filtro, .bj-lote-todos {';
+  assert.ok(parseFloat(valor(comun, 'min-height')) * 15 >= 40);
+  assert.equal(valor(comun, 'font-size'), '1rem');
+  aaConBlanco(buscar(/\.bj-filtro\[aria-pressed='true'\] \{ background: (#[0-9a-f]{6})/));
+});
+
+test('D108: el indicador de pestaña se desliza en 200 ms y no con prefers-reduced-motion', () => {
+  assert.match(regla('.bj-cabeza::before {'), /transition: transform 200ms/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.bj-cabeza::before,[^{]*\{ transition: none; \}/);
+});

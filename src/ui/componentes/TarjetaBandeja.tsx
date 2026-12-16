@@ -32,7 +32,7 @@ export function TarjetaBandeja({ pestania, onPestania, pendientes, registros, ba
 
   return (
     <section id="bandeja" className="bj-panel" aria-label="Bandeja de aprobación y actividad">
-      <div className="bj-cabeza" role="tablist" aria-label="Bandeja y actividad">
+      <div className="bj-cabeza" data-activa={pestania} role="tablist" aria-label="Bandeja y actividad">
         {pestanias.map((p) => (
           <button
             key={p.id} id={`${idBase}-tab-${p.id}`} type="button" role="tab" className="bj-pestania"
