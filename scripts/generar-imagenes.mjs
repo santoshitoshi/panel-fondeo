@@ -1,0 +1,85 @@
+// Genera las imágenes de la marca a partir de los originales de public/fondos (D92).
+// Usa `sharp`, que ya viene instalado con Next.js (no se agrega a package.json). Correr: node scripts/generar-imagenes.mjs
+import sharp from 'sharp';
+
+const CARPETA = new URL('../public/fondos/', import.meta.url);
+const ruta = (nombre) => decodeURIComponent(new URL(nombre, CARPETA).pathname).replace(/^\/(\w:)/, '$1');
+
+const AZUL_DEL_2_EN_FONDO_CLARO = [11, 37, 69];
+
+await sharp(ruta('banner.jpeg')).webp({ quality: 84 }).toFile(ruta('banner.webp'));
+
+// El original tiene el fondo blanco opaco y el "2" también es blanco: se separan por zonas blancas conectadas.
+const { data, info } = await sharp(ruta('logo-b2b.png')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+const { width: W, height: H } = info;
+const rojo = (p) => data[p * 4];
+const esBlanco = (p) => rojo(p) > 200 && data[p * 4 + 1] > 225;
+const vecinos = (p) => [p % W > 0 ? p - 1 : -1, p % W < W - 1 ? p + 1 : -1, p - W, p + W].filter((q) => q >= 0 && q < W * H);
+
+// La zona blanca más grande es el "2"; las demás (huecos de las B y exterior derecho) son fondo.
+const visto = new Uint8Array(W * H);
+const zonas = [];
+for (let inicio = 0; inicio < W * H; inicio++) {
+  if (visto[inicio] || !esBlanco(inicio)) continue;
+  const zona = [inicio];
+  visto[inicio] = 1;
+  for (let i = 0; i < zona.length; i++) {
+    for (const q of vecinos(zona[i])) if (!visto[q] && esBlanco(q)) { visto[q] = 1; zona.push(q); }
+  }
+  zonas.push(zona);
+}
+zonas.sort((a, b) => b.length - a.length);
+const [dos, ...fondo] = zonas;
+
+const FONDO = 1;
+const DOS = 2;
+const clase = new Uint8Array(W * H);
+for (const p of dos) clase[p] = DOS;
+for (const zona of fondo) for (const p of zona) clase[p] = FONDO;
+
+const cerca = (p, buscada) => {
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    const x = (p % W) + dx;
+    const y = Math.floor(p / W) + dy;
+    if (x >= 0 && x < W && y >= 0 && y < H && clase[y * W + x] === buscada) return true;
+  }
+  return false;
+};
+const AZULES = [[25, 118, 210], [58, 183, 250]];
+// El azul del borde es el del píxel azul pleno más cercano (el hueco del "2" es azul oscuro aunque caiga a la derecha del centro).
+const azulDe = (p) => {
+  for (let radio = 0; radio <= 8; radio++) {
+    for (let dy = -radio; dy <= radio; dy++) for (let dx = -radio; dx <= radio; dx++) {
+      const x = (p % W) + dx;
+      const y = Math.floor(p / W) + dy;
+      if (x < 0 || x >= W || y < 0 || y >= H) continue;
+      const q = y * W + x;
+      const azul = AZULES.find(([r, g, b]) => Math.abs(rojo(q) - r) + Math.abs(data[q * 4 + 1] - g) + Math.abs(data[q * 4 + 2] - b) < 24);
+      if (azul) return azul;
+    }
+  }
+  return AZULES[p % W < W / 2 ? 0 : 1];
+};
+// Cuánto de blanco tiene un píxel de borde sobre su azul (0 = azul, 1 = blanco).
+const blancura = (p) => Math.min(1, Math.max(0, (rojo(p) - azulDe(p)[0]) / (255 - azulDe(p)[0])));
+
+// El original deja una línea blanca de 2 px arriba y abajo: se recorta.
+const MARGEN = 2;
+
+async function logo(colorDel2, nombre) {
+  const salida = Buffer.from(data);
+  for (let p = 0; p < W * H; p++) {
+    const pintar = ([r, g, b], a) => salida.set([r, g, b, a], p * 4);
+    if (clase[p] === FONDO) pintar(azulDe(p), 0);
+    else if (clase[p] === DOS) { if (colorDel2) pintar(colorDel2, 255); }
+    else if (cerca(p, FONDO)) pintar(azulDe(p), Math.round(255 * (1 - blancura(p))));
+    else if (colorDel2 && cerca(p, DOS)) {
+      const t = blancura(p);
+      pintar(azulDe(p).map((c, i) => Math.round(c + (colorDel2[i] - c) * t)), 255);
+    }
+  }
+  await sharp(salida, { raw: { width: W, height: H, channels: 4 } }).extract({ left: 0, top: MARGEN, width: W, height: H - 2 * MARGEN }).png({ compressionLevel: 9 }).toFile(ruta(nombre));
+}
+
+await logo(null, 'logo-b2b-fondo-oscuro.png');
+await logo(AZUL_DEL_2_EN_FONDO_CLARO, 'logo-b2b-fondo-claro.png');
