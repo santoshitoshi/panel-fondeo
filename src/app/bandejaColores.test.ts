@@ -24,7 +24,7 @@ test('D107: cada tipo de mensaje tiene su color, el mismo en la tarjeta y en el 
 });
 
 test('D107: pestañas, secciones y contacto directo con texto blanco AA', () => {
-  aaConBlanco(buscar(/\.bj-cabeza \{[^}]*background: (#[0-9a-f]{6})/));
+  
   aaConBlanco(buscar(/\.bj-contacto summary \{[^}]*background: (#[0-9a-f]{6})/));
   for (const s of [/\.bj-seccion \{ --bj-color: (#[0-9a-f]{6})/, /data-seccion='informes'\] \{ --bj-color: (#[0-9a-f]{6})/, /data-seccion='prestamista'\] \{ --bj-color: (#[0-9a-f]{6})/]) aaConBlanco(buscar(s));
 });
@@ -46,8 +46,13 @@ const valor = (selector: string, propiedad: string) => {
   return m[1]!;
 };
 
-test('D108: "Cobranza" va en el carmesí del aviso firme, no en el violeta de los botones', () => {
-  assert.equal(buscar(/\.bj-seccion \{ --bj-color: (#[0-9a-f]{6})/), buscar(/\.bj-chip\[data-parte='firme'\] \{ --bj-color: (#[0-9a-f]{6})/));
+test('D109: el carmesí queda solo para el aviso firme; las secciones usan otro color', () => {
+  const firme = buscar(/\.bj-chip\[data-parte='firme'\] \{ --bj-color: (#[0-9a-f]{6})/);
+  assert.notEqual(buscar(/\.bj-seccion \{ --bj-color: (#[0-9a-f]{6})/), firme);
+});
+
+test('D109: títulos de sección casi negros, sin el color de la sección', () => {
+  assert.equal(valor('.bj-seccion-cabeza h3 {', 'color'), 'var(--texto)');
 });
 
 test('D108: los títulos de sección miden lo mismo que el de la bandeja', () => {
@@ -64,4 +69,28 @@ test('D108: filtros y botón de lote miden 40 px o más, con texto de 15 px, y e
 test('D108: el indicador de pestaña se desliza en 200 ms y no con prefers-reduced-motion', () => {
   assert.match(regla('.bj-cabeza::before {'), /transition: transform 200ms/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.bj-cabeza::before,[^{]*\{ transition: none; \}/);
+});
+
+const contraste = (a: string, b: string) => {
+  const [alto, bajo] = [luminancia(a), luminancia(b)].sort((x, y) => y - x) as [number, number];
+  return (alto + 0.05) / (bajo + 0.05);
+};
+const hex = (selector: string, propiedad: string) => {
+  const v = valor(selector, propiedad);
+  return v === '#fff' ? '#ffffff' : v;
+};
+
+test('D109: pestañas claras con contraste AA, activas e inactivas', () => {
+  const fondo = hex('.bj-cabeza {', 'background');
+  assert.ok(contraste(hex('.bj-pestania {', 'color'), fondo) >= 4.5);
+  assert.ok(contraste(hex(".bj-pestania[aria-selected='true'] {", 'color'), '#ffffff') >= 4.5);
+  assert.ok(contraste(hex('.bj-pestania-cuenta {', 'color'), hex('.bj-pestania-cuenta {', 'background')) >= 4.5);
+});
+
+test('D109: "Agentes activos" en gris cuando no hay ninguno, con la misma tinta que los agentes apagados y transición de 200 ms', () => {
+  const gris = buscar(/\.ag-tarjeta\[data-apagado\] \{ --ag-banda: (#[0-9a-f]{6})/);
+  assert.equal(buscar(/\.ag-resumen \.kb-verde\.ag-sin-activos \{ --agv-verde: (#[0-9a-f]{6})/), gris);
+  aaConBlanco(gris);
+  assert.match(regla('.ag-resumen .kb-banda, .ag-resumen .kb-icono {'), /200ms/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.ag-resumen \.kb-banda, \.ag-resumen \.kb-icono \{ transition: none; \} \}/);
 });

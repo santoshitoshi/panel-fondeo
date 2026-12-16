@@ -150,8 +150,8 @@ export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAproba
           pie={pendientes === 0 ? 'Nada por aprobar' : puedeAprobar ? 'Puedes aprobarlos en la bandeja' : 'Requieren Supervisor o Administrador'}
         />
         <TarjetaKpi
-          tono="verde" icono={<IconoPower />} etiqueta="Agentes activos" valor={<>{agentesActivos}<small> de {AGENTES.length}</small></>}
-          pie={agentesActivos === AGENTES.length ? 'Todos encendidos' : plural(AGENTES.length - agentesActivos, 'apagado', 'apagados')}
+          tono="verde" icono={<IconoPower />} etiqueta="Agentes activos" className={agentesActivos === 0 ? 'ag-sin-activos' : undefined} valor={<>{agentesActivos}<small> de {AGENTES.length}</small></>}
+          pie={agentesActivos === AGENTES.length ? 'Todos encendidos' : agentesActivos === 0 ? 'Todos apagados' : plural(AGENTES.length - agentesActivos, 'apagado', 'apagados')}
         />
         <TarjetaKpi tono="violeta" icono={<IconoCheck />} etiqueta={`Ejecutados el ${formatearFechaCorta(fecha)}`} valor={ejecutados.length} pie={ejecutados.length === 0 ? 'Ninguno todavía' : ejecutados.map((a) => CATALOGO[a].corto).join(', ')} />
       </dl>

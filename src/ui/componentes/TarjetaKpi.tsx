@@ -5,7 +5,7 @@ export type Tono = 'indigo' | 'cian' | 'violeta' | 'azul' | 'fucsia' | 'rojo' | 
 
 /** La tarjeta de KPI de todo el panel: banda de color con ícono y título; valor, mini tendencia y línea al pie sobre blanco. Va dentro de un `<dl>`. */
 export function TarjetaKpi({ tono, icono, etiqueta, valor, tendencia, pie, className }: {
-  tono: Tono; icono: ReactNode; etiqueta: string; valor: ReactNode; tendencia?: ReactNode; pie?: ReactNode; className?: string;
+  tono: Tono; icono: ReactNode; etiqueta: string; valor: ReactNode; tendencia?: ReactNode; pie?: ReactNode; className?: string | undefined;
 }) {
   return (
     <div className={['kb-kpi', `kb-${tono}`, className].filter(Boolean).join(' ')}>

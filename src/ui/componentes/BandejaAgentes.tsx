@@ -6,6 +6,7 @@ import type { RegistroActividad } from '../../core/actividad.ts';
 import { ETIQUETA_PARTE } from '../../core/bandeja.ts';
 import { leerTareaAnalista } from '../../core/cobranzaPreventiva.ts';
 import { ETIQUETA_CANAL } from '../../core/envios.ts';
+import { hrefComercioDesdeAgentes } from '../../core/origen.ts';
 import { conteoPorFiltro, filtrarFilas, FILAS_VISIBLES, FILTROS_BANDEJA, recortarFilas, resumenDeAprobacion, textoBotonAprobar, type FiltroBandeja } from '../../core/filtrosBandeja.ts';
 import { formatearFechaLarga } from '../../core/formato.ts';
 import { motivoSinPermiso } from '../../core/permisos.ts';
@@ -13,6 +14,7 @@ import type { FilaBandeja } from '../../core/resolucionBandeja.ts';
 import { seccionesDeBandeja, textoBotonInformes, tipoDeMensaje, type IdSeccion } from '../../core/seccionesBandeja.ts';
 import { Trazos } from './Casilla.tsx';
 import { ConfirmarAprobacion } from './ConfirmarAprobacion.tsx';
+import { Enlace } from './Enlace.tsx';
 import { IconoBuzon, IconoCanal, IconoCandado } from './IconosEnvio.tsx';
 import { MensajeDeBandeja } from './MensajeDeBandeja.tsx';
 import { VacioAgentes } from './VacioAgentes.tsx';
@@ -32,6 +34,11 @@ const Flecha = () => (
   <svg className="bj-flecha" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
 );
 
+/** El nombre de un comercio como enlace a su detalle. Todos los roles pueden verlo; lo que se hace ahí lo controla cada acción. */
+const NombreComercio = ({ clienteId, nombre }: { clienteId: string; nombre: string }) => (
+  <Enlace className="bj-nombre" href={hrefComercioDesdeAgentes(clienteId)}>{nombre}</Enlace>
+);
+
 /** Los casos que no se resuelven con un mensaje: bloque propio, abierto, una línea por comercio. */
 function ContactoDirecto({ avisos, nombres }: { avisos: readonly RegistroActividad[]; nombres: Props['nombres'] }) {
   return (
@@ -48,7 +55,7 @@ function ContactoDirecto({ avisos, nombres }: { avisos: readonly RegistroActivid
           const datos = leerTareaAnalista(r.detalle);
           return (
             <li key={r.id}>
-              <strong>{nombre}</strong>
+              <strong>{r.clienteId === null ? nombre : <NombreComercio clienteId={r.clienteId} nombre={nombre} />}</strong>
               {datos === null
                 ? <span>{r.detalle}</span>
                 : (
@@ -58,6 +65,9 @@ function ContactoDirecto({ avisos, nombres }: { avisos: readonly RegistroActivid
                     <span>Contactar y acordar un plan de pago</span>
                   </>
                 )}
+              {r.clienteId !== null && (
+                <Enlace className="boton bj-ver-comercio" href={hrefComercioDesdeAgentes(r.clienteId)} aria-label={`Ver comercio ${nombre}`}>Ver comercio</Enlace>
+              )}
             </li>
           );
         })}
@@ -90,7 +100,7 @@ export function BandejaAgentes({ filas, internos, nombres, configCobranza, puede
     <li key={f.clave} className="bj-tarjeta" data-tipo={tipoDeMensaje(f.partes)}>
       <div className="bj-info">
         <div className="bj-titulo">
-          <strong>{f.titulo}</strong>
+          <strong>{f.clienteId === null ? f.titulo : <NombreComercio clienteId={f.clienteId} nombre={f.titulo} />}</strong>
           <span className="bj-meta">
             {f.clienteId === null ? <><IconoCandado />Correo interno</> : <><IconoCanal canal={f.canal} />{ETIQUETA_CANAL[f.canal]}</>}
             <span>· {formatearFechaLarga(f.fecha)}</span>

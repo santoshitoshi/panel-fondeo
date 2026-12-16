@@ -6,13 +6,16 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import type { ComponentProps } from 'react';
 import { conFechaEnHref, esFechaReal } from '../../core/fechaDatos.ts';
+import { conOrigen } from '../../core/origen.ts';
 
 /** Devuelve una función que le pone a un href la fecha que está en la URL (si hay una). */
 export function useConFecha(): (href: string) => string {
-  const valor = useSearchParams().get('fecha');
+  const consulta = useSearchParams();
+  const valor = consulta.get('fecha');
+  const origen = consulta.get('desde');
   const fecha = valor !== null && esFechaReal(valor) ? valor : null;
   // Con una fecha en la URL siempre es una fecha elegida (la última no se escribe, ver `conFechaEnHref`): se conserva tal cual.
-  return (href) => (fecha === null ? href : conFechaEnHref(href, fecha, ''));
+  return (href) => (fecha === null ? conOrigen(href, origen) : conFechaEnHref(conOrigen(href, origen), fecha, ''));
 }
 
 export function Enlace({ href, ...resto }: Omit<ComponentProps<typeof Link>, 'href'> & { href: string }) {

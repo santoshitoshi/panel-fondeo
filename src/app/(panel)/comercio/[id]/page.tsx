@@ -10,7 +10,7 @@ import { DisenioDetalle } from '../../../../ui/componentes/DisenioDetalle.tsx';
 import { KpisVentas } from '../../../../ui/componentes/KpisVentas.tsx';
 import { MediosDePago, ProductoTop } from '../../../../ui/componentes/MediosYProducto.tsx';
 import { SelectorFecha } from '../../../../ui/componentes/SelectorFecha.tsx';
-import { ChipSector, ChipTexto, migaInicio, migaSector, Migas } from '../../../../ui/componentes/Cabecera.tsx';
+import { ChipSector, ChipTexto, IconoAgentes, migaInicio, migaSector, Migas } from '../../../../ui/componentes/Cabecera.tsx';
 import { periodosDesdeConsulta, tiposDesdeConsulta, vistaDelPeriodo } from '../../../../core/periodo.ts';
 import { Prestamo } from '../../../../ui/componentes/Prestamo.tsx';
 import { EstadoEtiqueta } from '../../../../ui/componentes/EstadoEtiqueta.tsx';
@@ -18,6 +18,7 @@ import { sectorDeRubro } from '../../../../core/sectores.ts';
 import { InformeIA } from '../../../../ui/componentes/InformeIA.tsx';
 import { EnvioMensual } from '../../../../ui/componentes/EnvioMensual.tsx';
 import { destinatarioDe } from '../../../../ui/datos/cargarCartera.ts';
+import { vieneDeAgentes } from '../../../../core/origen.ts';
 import { puede } from '../../../../core/permisos.ts';
 import { sesionActual } from '../../../../ui/sesion/sesionActual.ts';
 import { informeParaClienteDe, mesParaEnviar } from '../../../../core/informeParaCliente.ts';
@@ -25,7 +26,7 @@ import { etiquetaRubro, fraseEstado, nombreMes } from '../../../../core/formato.
 
 export const dynamic = 'force-dynamic';
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ periodo?: string | string[]; medios?: string | string[]; producto?: string | string[]; grafico?: string | string[]; graficomedios?: string | string[] }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ periodo?: string | string[]; medios?: string | string[]; producto?: string | string[]; grafico?: string | string[]; graficomedios?: string | string[]; desde?: string | string[] }> };
 
 export default async function Detalle({ params, searchParams }: Props) {
   const { id } = await params;
@@ -60,7 +61,8 @@ export default async function Detalle({ params, searchParams }: Props) {
         estado={<EstadoEtiqueta estado={c.estado} frase={fraseEstado(c.alertas)} />}
         identidad={(
           <>
-            <Migas items={[migaInicio, migaSector(sector, `/sector/${sector}`), { texto: c.nombre }]} />
+            {/* Desde Agentes la miga intermedia vuelve a la bandeja en lugar de ir al sector (D109). */}
+            <Migas items={[migaInicio, vieneDeAgentes(consulta.desde) ? { texto: 'Agentes', href: '/agentes#bandeja', icono: <IconoAgentes /> } : migaSector(sector, `/sector/${sector}`), { texto: c.nombre }]} />
             <div className="banda-titulo">
               <h1>{c.nombre}</h1>
               <div className="chips-cabecera">
