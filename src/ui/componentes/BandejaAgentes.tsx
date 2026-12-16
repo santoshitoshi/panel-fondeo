@@ -11,7 +11,7 @@ import { conteoPorFiltro, filtrarFilas, FILAS_VISIBLES, FILTROS_BANDEJA, recorta
 import { formatearFechaLarga } from '../../core/formato.ts';
 import { motivoSinPermiso } from '../../core/permisos.ts';
 import type { FilaBandeja } from '../../core/resolucionBandeja.ts';
-import { seccionesDeBandeja, textoBotonInformes, tipoDeMensaje, type IdSeccion } from '../../core/seccionesBandeja.ts';
+import { cuentaDeInformes, seccionesDeBandeja, textoBotonInformes, tipoDeMensaje, type IdSeccion } from '../../core/seccionesBandeja.ts';
 import { Trazos } from './Casilla.tsx';
 import { ConfirmarAprobacion } from './ConfirmarAprobacion.tsx';
 import { Enlace } from './Enlace.tsx';
@@ -130,7 +130,7 @@ export function BandejaAgentes({ filas, internos, nombres, configCobranza, puede
         <div className="bj-barra">
           <div ref={filtros} className="bj-filtros" role="group" aria-label="Filtrar por agente">
             {FILTROS_BANDEJA.map((f) => (
-              <button key={f.id} type="button" className="bj-filtro" aria-pressed={filtro === f.id} onClick={() => elegir(f.id)}>{f.etiqueta} ({conteo[f.id]})</button>
+              <button key={f.id} type="button" className="bj-filtro" aria-pressed={filtro === f.id} onClick={() => elegir(f.id)}>{f.etiqueta} ({f.id === 'informe_cliente' ? cuentaDeInformes(filas) : conteo[f.id]})</button>
             ))}
           </div>
           {filtradas.length > 0 && (filtro !== 'todos' || filtradas.length > 1) && (

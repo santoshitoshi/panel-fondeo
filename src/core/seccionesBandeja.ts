@@ -30,4 +30,12 @@ export function seccionesDeBandeja<F extends ConPartes>(filas: readonly F[]): Se
   });
 }
 
+/** Lo que dice el filtro "Informe mensual" (D111): primero los que van solos, el mismo número que su sección, y aparte los combinados. */
+export function cuentaDeInformes(filas: readonly ConPartes[]): string {
+  const conInforme = filas.filter((f) => f.partes.includes('informe_mensual'));
+  const solos = conInforme.filter((f) => seccionDe(f) === 'informes').length;
+  const conCobranza = conInforme.length - solos;
+  return conCobranza === 0 ? String(solos) : `${solos} + ${conCobranza} con cobranza`;
+}
+
 export const textoBotonInformes = (n: number): string => (n === 1 ? 'Aprobar el informe' : `Aprobar los ${n} informes`);
