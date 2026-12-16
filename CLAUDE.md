@@ -1,7 +1,10 @@
 # Panel de Fondeo — instrucciones para Claude Code
 
 Demo funcional de un panel de salud financiera y conciliación para una empresa de fondeo de pequeños negocios (32 comercios simulados, 5 sectores).
-Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D121): `docs/DECISIONES.md`. Leer ambas antes de un cambio grande.
+Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D122): `docs/DECISIONES.md`. Leer ambas antes de un cambio grande.
+
+## Estado (2026-12-16)
+Demo terminada y revisada de punta a punta (D122). Sigue la fase 2: autenticación real, base de datos, integraciones y envíos reales (README, "Qué falta para producción"). Pendiente menor abierto: textos repetidos entre `informePdf.ts` y la pantalla (D42). Las capturas del README están en `docs/capturas/` (WebP, 1500 px); si cambia una pantalla principal, hay que rehacer la suya.
 
 ## Arquitectura
 - `src/domain/` — modelo de dominio (`types.ts`) y helpers de fechas. Dinero en centavos enteros, fechas 'YYYY-MM-DD'.

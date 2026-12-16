@@ -17,6 +17,28 @@ el sistema de cobranza. Este panel la junta y responde:
 
 Cada comercio recibe un estado: **Riesgo**, **Atención** o **Estable**, con la evidencia de cada alerta.
 
+## Capturas
+Tomadas a 1500 px, con datos simulados.
+
+| Login | Inicio |
+|---|---|
+| ![Pantalla de login con las tres cuentas de demostración](docs/capturas/login.webp) | ![Inicio: indicadores de la cartera y cobranza semanal](docs/capturas/inicio.webp) |
+
+| Sector | Detalle del comercio |
+|---|---|
+| ![Sector Gastronomía: indicadores, filtros y tarjetas de comercio](docs/capturas/sector.webp) | ![Detalle de un comercio con su alerta de conciliación](docs/capturas/comercio.webp) |
+
+| Informe IA (demostración) | Agentes |
+|---|---|
+| ![Panel del análisis mensual de un comercio](docs/capturas/informe-ia.webp) | ![Sección Agentes con sus indicadores y tarjetas](docs/capturas/agentes.webp) |
+
+| Mi perfil | |
+|---|---|
+| ![Mi perfil de un Supervisor](docs/capturas/perfil.webp) | |
+
+## Estado
+La demo está terminada y revisada de punta a punta con los tres roles (D122). Lo que no se probó: un celular, un lector de pantalla, el audio de oído y una llamada real a la API de Claude.
+
 ## Cómo correrla
 Requiere Node.js 22.6 o superior.
 
@@ -160,7 +182,7 @@ src/
   proxy.ts     redirige a /login sin sesión y pasa ?fecha= al servidor
 public/fondos/ imágenes originales y sus versiones generadas
 scripts/       generar-imagenes.mjs y sin-red.mjs (los tests no salen a internet)
-docs/          PLAN.md, DECISIONES.md y ARRANQUE.md (histórico)
+docs/          PLAN.md, DECISIONES.md, ARRANQUE.md (histórico) y capturas/
 ```
 
 Usa Next.js 16, React 19, TypeScript, `pdfkit` y `react-grid-layout`. Los tests van junto al código (`*.test.ts`). El dinero se maneja en centavos enteros y las fechas como `YYYY-MM-DD`.
@@ -239,5 +261,5 @@ La empresa debe **aprobar el envío de datos de sus clientes a un proveedor exte
 
 ## Más documentación
 - [`docs/PLAN.md`](docs/PLAN.md): especificación inicial.
-- [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones D1–D121.
+- [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones D1–D122.
 - [`CLAUDE.md`](CLAUDE.md): arquitectura y reglas para trabajar con Claude Code.
