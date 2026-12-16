@@ -80,3 +80,7 @@ test('D114: el banner de Inicio y Agentes sale sin las líneas de la grilla', as
     assert.ok(marcados / 500 < 0.2, `fila ${y}: ${(marcados / 500).toFixed(2)}`);
   }
 });
+
+test('D115: en el login la marca deja aire contra el borde derecho', () => {
+  assert.match(css, /\.login \.fg-marca \{ right: 5vw; width: min\(660px, calc\(50vw - 19rem\)\); \}/);
+});

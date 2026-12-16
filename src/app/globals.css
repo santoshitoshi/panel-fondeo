@@ -1601,7 +1601,7 @@ button.boton[data-motivo]:disabled::after { content: attr(data-motivo); display:
 .fg-marca { position: absolute; top: 44%; right: 4vw; width: min(44vw, 660px); aspect-ratio: 661 / 294; transform: translateY(-50%); background: url('../../public/fondos/logo-b2b-marca-agua.png') center / contain no-repeat; opacity: 0.15; }
 @media (max-width: 640px) { .fg-marca { width: 72vw; } }
 /* D113: en el login la tarjeta va al centro, así que la marca ocupa el espacio libre a su derecha; en angostas, debajo. */
-.login .fg-marca { right: 2vw; width: min(660px, calc(50vw - 17rem)); }
+.login .fg-marca { right: 5vw; width: min(660px, calc(50vw - 19rem)); }
 @media (max-width: 999px) { .login .fg-marca { top: auto; bottom: 1.2rem; right: 50%; width: 16rem; transform: translateX(50%); } }
 /* El texto suelto sobre el fondo usa un gris más oscuro. */
 .contenido .subtitulo { color: var(--texto); }
