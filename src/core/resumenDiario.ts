@@ -15,6 +15,8 @@ export type EntradaResumenDiario = {
   fecha: FechaISO;
 };
 
+export const TITULO_AVISOS_AL_ANALISTA = 'Cobranza: toca contacto directo';
+
 const ETIQUETA_TIPO: Record<AccionHoy['tipo'], string> = { riesgo: 'Riesgo', renovar: 'Renovación' };
 
 export function textoResumenDiario({ acciones, avisosAlAnalista, fecha }: EntradaResumenDiario): { asunto: string; cuerpo: string } {
@@ -22,7 +24,7 @@ export function textoResumenDiario({ acciones, avisosAlAnalista, fecha }: Entrad
     `${tituloAccionesFechado(fecha)}.`,
     '',
     ...(acciones.length === 0 ? [textoSinAccionesFechado(fecha)] : acciones.map((a) => `- ${a.nombre} (${ETIQUETA_TIPO[a.tipo]}): ${a.texto}`)),
-    ...(avisosAlAnalista.length === 0 ? [] : ['', 'Cobranza: toca contacto directo', ...avisosAlAnalista.map((c) => `- ${textoTareaAnalista(c)}`)]),
+    ...(avisosAlAnalista.length === 0 ? [] : ['', TITULO_AVISOS_AL_ANALISTA, ...avisosAlAnalista.map((c) => `- ${textoTareaAnalista(c)}`)]),
   ];
   return { asunto: tituloAccionesFechado(fecha), cuerpo: lineas.join('\n') };
 }

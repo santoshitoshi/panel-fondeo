@@ -7,18 +7,20 @@ import type { Providers } from './interfaces.ts';
 import { providersMock } from './mock/index.ts';
 import { almacenEnArchivos } from './almacen.ts';
 import { analisisClaude } from './claude/analisisClaude.ts';
+import { redaccionClaude } from './claude/redaccionClaude.ts';
 
 // En el proceso y no en el módulo: Next empaqueta por separado las acciones y las rutas, y el panel y el PDF
 // tienen que compartir las llamadas en vuelo y los fallos recordados.
 const compartido = globalThis as { __providersConClaude?: Providers };
 
-// Los datos siguen siendo los de la demostración; cambian el análisis (D121) y dónde se guardan los textos (.datos/, fuera de git).
+// Los datos siguen siendo los de la demostración; cambian el análisis (D121), la redacción de los mensajes de los agentes (D125) y dónde se guardan los textos (.datos/, fuera de git).
 // Cuando exista 'real', ese caso combina las fuentes reales con este mismo análisis.
 function providersConClaude(): Providers {
   const directorio = (nombre: string) => join(process.cwd(), '.datos', nombre);
   return {
     ...providersMock,
     analisis: analisisClaude({ almacen: almacenEnArchivos(directorio('analisis')) }),
+    redaccion: redaccionClaude({ almacen: almacenEnArchivos(directorio('mensajes')) }),
     aprobados: almacenEnArchivos(directorio('aprobados')),
   };
 }

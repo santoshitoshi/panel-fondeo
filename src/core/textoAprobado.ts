@@ -2,7 +2,8 @@
 
 import type { PedidoMensaje } from './pedidoMensaje.ts';
 
-export type TextoMensaje = { asunto: string; cuerpo: string };
+/** `conIA`: el cuerpo lo redactó un modelo; entonces no sale sin que alguien haya podido verlo y aprobarlo (D126). */
+export type TextoMensaje = { asunto: string; cuerpo: string; conIA?: true };
 
 /** El mismo mensaje (comercio, fecha, canal, partes y mes) tiene siempre la misma clave, venga de la bandeja o de la Central. */
 export const claveDeMensaje = ({ clienteId, fecha, canal, partes, mes }: Omit<PedidoMensaje, 'origenes'>): string =>
@@ -10,6 +11,6 @@ export const claveDeMensaje = ({ clienteId, fecha, canal, partes, mes }: Omit<Pe
 
 export function leerTextoMensaje(crudo: unknown): TextoMensaje | null {
   if (typeof crudo !== 'object' || crudo === null) return null;
-  const { asunto, cuerpo } = crudo as Record<string, unknown>;
-  return typeof asunto === 'string' && typeof cuerpo === 'string' ? { asunto, cuerpo } : null;
+  const { asunto, cuerpo, conIA } = crudo as Record<string, unknown>;
+  return typeof asunto === 'string' && typeof cuerpo === 'string' ? { asunto, cuerpo, ...(conIA === true ? { conIA } : {}) } : null;
 }

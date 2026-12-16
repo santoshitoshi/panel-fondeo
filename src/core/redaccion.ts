@@ -6,7 +6,7 @@
 
 export type Redaccion = { titular: string; puntos: string[]; recomendacion: string | null };
 
-export type MotivoDeRechazo = 'cifras_distintas';
+export type MotivoDeRechazo = 'cifras_distintas' | 'texto_no_permitido';
 
 const MAX_TEXTO = 600;
 
@@ -31,25 +31,46 @@ const SUBE = /(?<!\p{L})(subi|sube|aument|creci|crece|mejor)/u;
 const BAJA = /(?<!\p{L})(baj|cay|cae|disminu|empeor|reduj)/u;
 
 /** Las cifras de un texto, en forma comparable: "$4,120.00" y "$4,120" son la misma. */
-function cifrasDe(texto: string): Set<string> {
+function listaDeCifras(texto: string): string[] {
   const limpio = texto.toLowerCase().replaceAll('−', '-');
   const numeros = [...limpio.matchAll(NUMERO)].map(([, signo = '', peso, entero, decimales = '', sufijo = '']) =>
     `${signo}${peso === undefined ? '' : '$'}${Number(entero!.replaceAll(',', '') + decimales)}${sufijo.trim()}`);
-  return new Set([...numeros, ...[...limpio.matchAll(NUMERO_EN_PALABRAS)].map((m) => m[0])]);
+  return [...numeros, ...[...limpio.matchAll(NUMERO_EN_PALABRAS)].map((m) => m[0])];
 }
 
 function cambiaLasCifras(original: string, nuevo: string): boolean {
-  const permitidas = cifrasDe(original);
-  if ([...cifrasDe(nuevo)].some((c) => !permitidas.has(c))) return true;
+  const permitidas = new Set(listaDeCifras(original));
+  if (listaDeCifras(nuevo).some((c) => !permitidas.has(c))) return true;
   const [a, b] = [original.toLowerCase(), nuevo.toLowerCase()];
   return (SUBE.test(b) && !SUBE.test(a)) || (BAJA.test(b) && !BAJA.test(a));
 }
 
-export function motivoDeRechazo(borrador: Redaccion, redaccion: Redaccion): MotivoDeRechazo | null {
-  const pares: [string, string][] = [
+const paresDe = (borrador: Redaccion, redaccion: Redaccion): [string, string][] => [
     [borrador.titular, redaccion.titular],
     ...borrador.puntos.map((p, i): [string, string] => [p, redaccion.puntos[i]!]),
     ...(borrador.recomendacion === null ? [] : [[borrador.recomendacion, redaccion.recomendacion!] as [string, string]]),
-  ];
-  return pares.some(([a, b]) => cambiaLasCifras(a, b)) ? 'cifras_distintas' : null;
+];
+
+export function motivoDeRechazo(borrador: Redaccion, redaccion: Redaccion): MotivoDeRechazo | null {
+  return paresDe(borrador, redaccion).some(([a, b]) => cambiaLasCifras(a, b)) ? 'cifras_distintas' : null;
+}
+
+// Un mensaje que sale a alguien se compara más estricto que un análisis (D125): no puede perder una cifra ni un nombre, ni ganar
+// presión o datos internos.
+
+const MES = /(?<!\p{L})(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)(?!\p{L})/gu;
+const PRESION = /embarg|legal|demanda|judicial|multa|penaliz|recargo|cr[ée]dito|bur[óo]|consecuencia|amenaz|urgente|[úu]ltimo aviso|inmediat|obligad|exigimos|sanci/iu;
+const INTERNO = /alerta|conciliaci|cobertura|renovaci|riesgo|score|candidato|nota interna/iu;
+
+/** Todas las cifras y meses, contando repeticiones. */
+const huella = (texto: string): string => [...listaDeCifras(texto), ...[...texto.toLowerCase().matchAll(MES)].map((m) => m[0])].sort().join('|');
+
+export function motivoDeRechazoDeMensaje(borrador: Redaccion, redaccion: Redaccion, literales: readonly string[]): MotivoDeRechazo | null {
+  for (const [original, nuevo] of paresDe(borrador, redaccion)) {
+    if (huella(original) !== huella(nuevo) || cambiaLasCifras(original, nuevo)) return 'cifras_distintas';
+    const agrega = (patron: RegExp): boolean => patron.test(nuevo) && !patron.test(original);
+    if (/[\r\n]/.test(nuevo) || agrega(PRESION) || agrega(INTERNO)) return 'texto_no_permitido';
+    if (literales.some((l) => original.includes(l) && !nuevo.includes(l))) return 'texto_no_permitido';
+  }
+  return null;
 }

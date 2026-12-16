@@ -83,7 +83,7 @@ function lineasDelAviso(a: AvisoDeCobranzaParaCliente, conSaldo: boolean): strin
   }
 }
 
-const lineaDeContacto = (c: ContactoDeCobranza): string =>
+export const lineaDeContacto = (c: ContactoDeCobranza): string =>
   `Para acordar el pago o buscar una alternativa que te acomode, escríbenos a ${c.correo} o llámanos al ${c.telefono}.`;
 
 const ASUNTO: Record<TipoAviso, (comercio: string) => string> = {

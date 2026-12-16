@@ -7,6 +7,7 @@ import { almacenEnMemoria } from '../almacen.ts';
 import { billeteraMock } from './billetera.ts';
 import { CLIENTES, DATOS, DIAS, FECHA_FIN, PAGOS } from './datos.ts';
 import { enviosSimulados } from './envios.ts';
+import { redaccionDePlantilla } from '../../core/redaccionMensajes.ts';
 
 const enRango = (fecha: string, r: RangoFechas) => fecha >= r.desde && fecha <= r.hasta;
 
@@ -44,6 +45,7 @@ export const providersMock: Providers = {
   billetera: billeteraMock,
   analisis: analisisDemo,
   envios: enviosSimulados,
+  redaccion: redaccionDePlantilla,
   aprobados: almacenEnMemoria(),
   fechaCorte: () => FECHA_FIN,
   primerDia: () => sumarDias(FECHA_FIN, -(DIAS - 1)),

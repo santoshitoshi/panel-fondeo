@@ -11,6 +11,7 @@ import type { ResumenCartera } from '../core/resumenCartera.ts';
 import type { AvisoDeCobranzaParaCliente } from '../core/avisoParaCliente.ts';
 import type { InformeParaCliente } from '../core/informeParaCliente.ts';
 import type { TextoMensaje } from '../core/textoAprobado.ts';
+import type { EntradaResumenDiario } from '../core/resumenDiario.ts';
 import type { Cliente, Deposito, FechaISO, Pago, RangoFechas, TransferenciaCripto, Venta } from '../domain/types.ts';
 
 export interface ClientesProvider {
@@ -77,6 +78,21 @@ export type DestinoInterno = 'prestamista' | 'analista';
 export type SolicitudInterna = { destino: DestinoInterno; destinatario: string; asunto: string; cuerpo: string; /** Nombre del PDF adjunto, si lo lleva. */ adjunto: string | null; /** Fecha de los datos del envío. */ fecha: FechaISO };
 export type ResultadoEnvio = { estado: 'enviado_simulado'; fecha: FechaISO };
 
+/**
+ * Lo que se le pide redactar a `RedaccionProvider` (D125), el mismo contrato para el informe mensual, la cobranza y el resumen
+ * diario. A un cliente solo se le puede pedir su contenido de lista blanca; el resumen interno es solo para el analista.
+ */
+export type PedidoRedaccion =
+  | { para: 'cliente'; destinatarioId: string; /** Mes informado o fecha de los datos. */ periodo: string; contenido: ContenidoParaCliente }
+  | { para: 'analista'; periodo: FechaISO; resumen: EntradaResumenDiario };
+
+/** Hoy: plantillas. Con PROVIDERS=claude, Claude reescribe la plantilla y, ante cualquier fallo, sale la plantilla. */
+export interface RedaccionProvider {
+  /** true si puede redactar con un modelo: entonces los mensajes a clientes exigen aprobación (D126). */
+  activa(): boolean;
+  redactar(pedido: PedidoRedaccion): Promise<TextoMensaje>;
+}
+
 // Envío del informe mensual al comercio (D63). Hoy: simulado, no sale nada de la app. Fase 2: email y WhatsApp
 // reales, siempre del lado del servidor y con las claves en variables de entorno (ver providers/mock/envios.ts).
 export interface EnviosProvider {
@@ -95,6 +111,7 @@ export type Providers = {
   billetera: BilleteraProvider;
   analisis: AnalisisProvider;
   envios: EnviosProvider;
+  redaccion: RedaccionProvider;
   aprobados: AlmacenTextos;
   // Último día con datos completos. La lógica de negocio la recibe por parámetro y
   // nunca usa Date.now() (D2). El mock devuelve una fecha fija; el real devolverá "ayer".
