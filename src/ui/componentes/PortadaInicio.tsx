@@ -1,4 +1,5 @@
 import type { ComercioEnvio, Contacto } from '../../core/centralEnvios.ts';
+import type { Persona } from '../../core/actividad.ts';
 import { CentralEnvios } from './CentralEnvios.tsx';
 import { SelectorFecha } from './SelectorFecha.tsx';
 import { momentoDeFecha } from '../../core/cobranza.ts';
@@ -14,10 +15,11 @@ type Props = {
   comercios: readonly ComercioEnvio[];
   contactos: Readonly<Record<string, Contacto>>;
   puedeAprobar: boolean;
+  persona?: Persona | null | undefined;
 };
 
 /** Portada de Inicio: saludo, frase resumen y corte sobre un degradado índigo → violeta, y los botones "Informe IA" (resumen de la cartera) y "Agentes" (central de envíos). */
-export function PortadaInicio({ saludo, nombre, frase, fechas, comercios, contactos, puedeAprobar }: Props) {
+export function PortadaInicio({ saludo, nombre, frase, fechas, comercios, contactos, puedeAprobar, persona }: Props) {
   return (
     <header className="portada">
       <div className="portada-texto">
@@ -27,7 +29,7 @@ export function PortadaInicio({ saludo, nombre, frase, fechas, comercios, contac
       </div>
       <div className="portada-acciones">
         <ResumenCarteraPanel corte={fechas.fecha} momento={momentoDeFecha(fechas.fecha, fechas.hasta)} />
-        <CentralEnvios comercios={comercios} contactos={contactos} fechaCorte={fechas.fecha} puedeAprobar={puedeAprobar} />
+        <CentralEnvios comercios={comercios} contactos={contactos} fechaCorte={fechas.fecha} puedeAprobar={puedeAprobar} persona={persona} />
       </div>
     </header>
   );

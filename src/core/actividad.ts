@@ -28,7 +28,8 @@ export type RegistroActividad = {
   accion: AccionActividad;
   detalle: string;
   clienteId: string | null;
-  preparadoPor: Persona;
+  /** null: no se sabe quién lo preparó (por ejemplo, un informe mensual guardado antes de registrarlo). */
+  preparadoPor: Persona | null;
   aprobadoPor: Persona | null;
 };
 
@@ -51,8 +52,8 @@ function leerRegistro(x: unknown): RegistroActividad | null {
   const { id, fecha, agente, accion, detalle, clienteId } = x;
   if (typeof id !== 'string' || !esFecha(fecha) || !esAgente(agente) || !esAccion(accion) || typeof detalle !== 'string') return null;
   if (clienteId !== null && typeof clienteId !== 'string') return null;
-  const preparadoPor = leerPersona(x.preparadoPor);
-  if (preparadoPor === null) return null;
+  const preparadoPor = x.preparadoPor === null ? null : leerPersona(x.preparadoPor);
+  if (x.preparadoPor !== null && preparadoPor === null) return null;
   const aprobadoPor = x.aprobadoPor === null ? null : leerPersona(x.aprobadoPor);
   if (x.aprobadoPor !== null && aprobadoPor === null) return null;
   return { id, fecha, agente, accion, detalle, clienteId, preparadoPor, aprobadoPor };

@@ -30,3 +30,9 @@ test('leerActividad: descarta lo inválido registro por registro y nunca lanza',
   assert.deepEqual(lista, [bueno]);
   for (const malo of [null, undefined, 3, 'x', {}]) assert.deepEqual(leerActividad(malo), []);
 });
+
+test('un registro sin dato de quién preparó se conserva con null (no se inventa una persona)', () => {
+  const sin = { ...base, id: 'a2', preparadoPor: null };
+  assert.deepEqual(leerActividad([sin]), [sin]);
+  assert.deepEqual(leerActividad([{ ...base, preparadoPor: { usuario: 5, rol: 'x' } }]), []);
+});

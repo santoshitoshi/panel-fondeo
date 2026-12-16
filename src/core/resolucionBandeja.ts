@@ -72,9 +72,11 @@ export function aplicarResolucion(
       const agente = origen.split(':')[0];
       if (!esAgente(agente)) continue;
       let resumen = fila.titulo;
+      let preparadoPor: Persona | null = actividad.find((a) => a.id === `preparado:${origen}`)?.preparadoPor ?? null;
       if (origen.startsWith(PREFIJO_INFORME) && fila.clienteId !== null) {
         const entrada = origen.slice(`${PREFIJO_INFORME}${fila.clienteId}:`.length);
         const actual = g[fila.clienteId];
+        preparadoPor = actual?.historial.find((e) => e.id === entrada)?.preparadoPor ?? null; // antes de descartar la entrada
         if (actual !== undefined) g = { ...g, [fila.clienteId]: decision === 'aprobar' ? aprobar(actual, entrada, fila.fecha) : descartarPendiente(actual, entrada) };
         resumen = `${fila.titulo}: informe mensual`;
       } else {
@@ -84,7 +86,6 @@ export function aplicarResolucion(
       }
       const id = `resuelto:${origen}`;
       if (actividad.some((a) => a.id === id)) continue;
-      const preparadoPor = actividad.find((a) => a.id === `preparado:${origen}`)?.preparadoPor ?? por;
       const registro: RegistroActividad = decision === 'aprobar'
         ? { id, fecha: fila.fecha, agente, accion: 'aprobado_enviado', detalle: resumen, clienteId: fila.clienteId, preparadoPor, aprobadoPor: por }
         : { id, fecha: fila.fecha, agente, accion: 'rechazado', detalle: `${resumen} (rechazado por ${por.usuario})`, clienteId: fila.clienteId, preparadoPor, aprobadoPor: null };

@@ -27,7 +27,7 @@ test('simular la cobranza: los avisos quedan pendientes, las tareas del analista
   const acciones = almacen.actividad.map((r) => r.accion);
   assert.equal(acciones.filter((a) => a === 'preparado').length, 5);
   assert.equal(acciones.filter((a) => a === 'tarea_analista').length, 3);
-  assert.ok(almacen.actividad.every((r) => r.agente === 'cobranza' && r.preparadoPor.usuario === 'analista' && r.aprobadoPor === null && r.fecha === '2026-12-13'));
+  assert.ok(almacen.actividad.every((r) => r.agente === 'cobranza' && r.preparadoPor?.usuario === 'analista' && r.aprobadoPor === null && r.fecha === '2026-12-13'));
   assert.deepEqual(almacen.ultimos.cobranza, { fecha: '2026-12-13', texto: '5 mensajes pendientes de aprobación · 3 avisos al analista', tono: 'pendiente' });
   assert.deepEqual(resumen, { nuevos: 5, repetidos: 0, pospuestos: 0, tareas: 3 });
 });

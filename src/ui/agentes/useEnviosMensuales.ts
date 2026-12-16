@@ -7,15 +7,16 @@ import {
   registrarEnviados, registrarPendientes, simularEnvioDelMes, textoResultadoSimulacion,
   type ComercioEnvio, type Contacto, type GuardadosPorComercio, type PedidoEnvio,
 } from '../../core/centralEnvios.ts';
+import type { Persona } from '../../core/actividad.ts';
 import { claveGuardado, leerGuardado, serializarGuardado } from '../../core/envios.ts';
 import { enviarInformesDelMes } from '../envios/acciones.ts';
 import { sonar } from '../sonido/sonar.ts';
 
 export type Aviso = { texto: string; error: boolean };
 
-type Entrada = { comercios: readonly ComercioEnvio[]; contactos: Readonly<Record<string, Contacto>>; fechaCorte: string; puedeAprobar: boolean };
+type Entrada = { comercios: readonly ComercioEnvio[]; contactos: Readonly<Record<string, Contacto>>; fechaCorte: string; puedeAprobar: boolean; /** Quién está en la sesión: queda anotado como quien preparó cada pendiente. */ persona?: Persona | null | undefined };
 
-export function useEnviosMensuales({ comercios, contactos, fechaCorte, puedeAprobar }: Entrada) {
+export function useEnviosMensuales({ comercios, contactos, fechaCorte, puedeAprobar, persona = null }: Entrada) {
   const [guardados, setGuardados] = useState<GuardadosPorComercio>({});
   const [cargado, setCargado] = useState(false); // hasta leer localStorage no se guarda nada, para no pisar lo que había
   const [sinAlmacenamiento, setSinAlmacenamiento] = useState(false);
@@ -75,7 +76,7 @@ export function useEnviosMensuales({ comercios, contactos, fechaCorte, puedeApro
     if (ocupado) return null;
     setOcupado(true);
     setAviso(null);
-    const r = simularEnvioDelMes(comercios, guardados, contactos, fechaCorte, !puedeAprobar);
+    const r = simularEnvioDelMes(comercios, guardados, contactos, fechaCorte, !puedeAprobar, persona);
     setGuardados(r.guardados);
     let enviados = 0;
     let aPendiente = 0; // los que el servidor dejó pendientes porque el rol no puede enviar sin aprobación (D71)
@@ -85,7 +86,7 @@ export function useEnviosMensuales({ comercios, contactos, fechaCorte, puedeApro
       enviados = respuesta.enviados.length;
       aPendiente = respuesta.pendientes.length;
       error = respuesta.error;
-      setGuardados((g) => registrarPendientes(registrarEnviados(g, respuesta.enviados, contactos), respuesta.pendientes, contactos, fechaCorte));
+      setGuardados((g) => registrarPendientes(registrarEnviados(g, respuesta.enviados, contactos), respuesta.pendientes, contactos, fechaCorte, persona));
     }
     const fallo = error !== null && enviados === 0 && r.enviar.length > 0;
     if (fallo) sonar('error');

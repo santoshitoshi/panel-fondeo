@@ -31,7 +31,7 @@ const plural = (n: number, uno: string, varios: string): string => `${n} ${n ===
 /** La sección "Agentes" (D87): los cuatro agentes con su tarjeta. La bandeja y la actividad comparten este mismo almacén. */
 export function PanelAgentes({ fecha, comercios, contactos, puedeAprobar, persona }: Props) {
   const { almacen, setAlmacen, leer: leerAlmacen, sinAlmacenamiento } = useAlmacenAgentes();
-  const envios = useEnviosMensuales({ comercios, contactos, fechaCorte: fecha, puedeAprobar });
+  const envios = useEnviosMensuales({ comercios, contactos, fechaCorte: fecha, puedeAprobar, persona });
   const { leer: leerEnvios, guardados } = envios;
   const [ejecutando, setEjecutando] = useState<AgenteId | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -150,7 +150,7 @@ export function PanelAgentes({ fecha, comercios, contactos, puedeAprobar, person
             contexto={agente === 'informe_cliente' ? `${plural(activos.length, 'comercio tiene', 'comercios tienen')} el envío activo, de ${comercios.length}.` : undefined}
             ocupado={ejecutando === agente || (agente === 'informe_cliente' && envios.ocupado)}
             onSimular={() => void simular(agente)}
-            pie={agente === 'informe_cliente' ? <CentralEnvios variante="enlace" envios={envios} comercios={comercios} contactos={contactos} fechaCorte={fecha} puedeAprobar={puedeAprobar} /> : undefined}
+            pie={agente === 'informe_cliente' ? <CentralEnvios variante="enlace" envios={envios} comercios={comercios} contactos={contactos} fechaCorte={fecha} puedeAprobar={puedeAprobar} persona={persona} /> : undefined}
           />
         ))}
       </div>

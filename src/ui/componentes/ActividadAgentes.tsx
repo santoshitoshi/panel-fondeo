@@ -22,7 +22,7 @@ export function ActividadAgentes({ registros }: { registros: readonly RegistroAc
                 </div>
                 <p>{r.detalle}</p>
                 <small>
-                  {formatearFechaLarga(r.fecha)} · Preparó {r.preparadoPor.usuario}{r.aprobadoPor !== null ? ` · Aprobó ${r.aprobadoPor.usuario}` : ''}
+                  {formatearFechaLarga(r.fecha)} · Preparó: {r.preparadoPor?.usuario ?? '—'}{r.aprobadoPor !== null ? ` · Aprobó: ${r.aprobadoPor.usuario}` : ''}
                 </small>
               </li>
             ))}

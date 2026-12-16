@@ -200,3 +200,18 @@ test('D71: registrarPendientes deja Pendiente de aprobación lo que el servidor 
   assert.equal(una.a!.historial[0]!.destinatario, 'a@x.example');
   assert.equal(registrarPendientes(una, pedidos, contactos, FECHA).a!.historial.length, 1);
 });
+
+test('simular el envío del mes anota quién preparó cada pendiente (y sin dato no se inventa)', async () => {
+  const informe = await cargarCartera();
+  const contactos = await destinatariosDe(informe.clientes.map((c) => c.clienteId));
+  const mes = mesParaEnviar(informe.clientes[0]!.meses)!;
+  const comercios: ComercioEnvio[] = [{ clienteId: informe.clientes[0]!.clienteId, nombre: 'Uno', mes }];
+  const g = { [comercios[0]!.clienteId]: { config: { ...CONFIG_PREDETERMINADA, activo: true }, historial: [] } };
+  const ana = { usuario: 'analista', rol: 'analista' } as const;
+  const con = simularEnvioDelMes(comercios, g, contactos, FECHA, false, ana);
+  assert.deepEqual(con.guardados[comercios[0]!.clienteId]!.historial[0]!.preparadoPor, ana);
+  const sin = simularEnvioDelMes(comercios, g, contactos, FECHA);
+  assert.ok(!('preparadoPor' in sin.guardados[comercios[0]!.clienteId]!.historial[0]!));
+  const pend = registrarPendientes(g, [{ clienteId: comercios[0]!.clienteId, mes, canal: 'email' }], contactos, FECHA, ana);
+  assert.deepEqual(pend[comercios[0]!.clienteId]!.historial[0]!.preparadoPor, ana);
+});

@@ -53,7 +53,7 @@ export default async function Detalle({ params, searchParams }: Props) {
             />
             {destinatario !== undefined && (
               // Al navegador solo viaja el informe del cliente (lista blanca), nunca el informe interno (D63).
-              <EnvioMensual clienteId={c.clienteId} nombre={c.nombre} fechaCorte={c.fechaCorte} destinatario={destinatario} informe={mesEnvio === null ? null : informeParaClienteDe(c, mesEnvio)} puedeAprobar={puede(sesion?.rol, 'aprobar_envios')} />
+              <EnvioMensual clienteId={c.clienteId} nombre={c.nombre} fechaCorte={c.fechaCorte} destinatario={destinatario} informe={mesEnvio === null ? null : informeParaClienteDe(c, mesEnvio)} puedeAprobar={puede(sesion?.rol, 'aprobar_envios')} persona={sesion === null ? null : { usuario: sesion.usuario, rol: sesion.rol }} />
             )}
           </>
         )}

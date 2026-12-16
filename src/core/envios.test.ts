@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CONFIG_PREDETERMINADA, agregarPendiente, aprobar, descartarPendiente, leerGuardado, puedeSimular, type Guardado } from './envios.ts';
+import { CONFIG_PREDETERMINADA, agregarPendiente, aprobar, descartarPendiente, leerGuardado, puedeSimular, serializarGuardado, type Guardado } from './envios.ts';
 
 const vacio: Guardado = { config: CONFIG_PREDETERMINADA, historial: [] };
 
@@ -68,4 +68,19 @@ test('descartarPendiente: quita solo una entrada pendiente (rechazar en la bande
   assert.equal(descartarPendiente(p, 'otro'), p);
   const enviado = aprobar(p, '2026-11-email', '2026-12-14');
   assert.equal(descartarPendiente(enviado, '2026-11-email'), enviado);
+});
+
+test('quién preparó el envío se guarda en la entrada, sobrevive a aprobar y a recargar; sin dato no se inventa', () => {
+  const ana = { usuario: 'analista', rol: 'analista' } as const;
+  const con = agregarPendiente(vacio, { mes: '2026-11', canal: 'email', destinatario: 'a@b.example', fecha: '2026-12-13', preparadoPor: ana }, '2026-11-email');
+  assert.deepEqual(con.historial[0]!.preparadoPor, ana);
+  assert.deepEqual(aprobar(con, '2026-11-email', '2026-12-14').historial[0]!.preparadoPor, ana);
+  assert.deepEqual(leerGuardado(serializarGuardado(con)).historial[0]!.preparadoPor, ana);
+  const sin = agregarPendiente(vacio, { mes: '2026-11', canal: 'email', destinatario: 'a@b.example', fecha: '2026-12-13' }, '2026-11-email');
+  assert.ok(!('preparadoPor' in sin.historial[0]!));
+  const roto = JSON.parse(serializarGuardado(con));
+  roto.historial[0].preparadoPor = { usuario: 5, rol: 'jefe' };
+  const leido = leerGuardado(JSON.stringify(roto));
+  assert.equal(leido.historial.length, 1);
+  assert.ok(!('preparadoPor' in leido.historial[0]!));
 });

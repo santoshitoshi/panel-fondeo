@@ -1,5 +1,6 @@
 'use client';
 
+import type { Persona } from '../../core/actividad.ts';
 import { Enlace } from './Enlace.tsx';
 import { useRef } from 'react';
 import {
@@ -22,6 +23,8 @@ type Props = {
   fechaCorte: string;
   /** Si el rol de la sesión puede aprobar (D70). El servidor lo vuelve a validar: esto solo deshabilita los botones. */
   puedeAprobar: boolean;
+  /** Quién está en la sesión: queda anotado como quien preparó lo que simule la Central. */
+  persona?: Persona | null | undefined;
   /** 'portada' (por defecto): el botón blanco de la portada de Inicio. 'enlace': un enlace de tarjeta, desde la sección Agentes (D87). */
   variante?: 'portada' | 'enlace';
   /** Estado compartido con quien lo abre (la sección Agentes); si no viene, la Central lleva el suyo. */
@@ -36,9 +39,9 @@ const ETIQUETA_ESTADO: Record<EstadoMes, string> = {
  * Botón "Agentes" de la portada de Inicio y su panel "Central de envíos" (D68): el envío mensual de D63 para toda la cartera.
  * Lee y escribe lo mismo que el panel "Agentes" de cada comercio (localStorage). Todo es simulado: no se envía nada real.
  */
-export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar, variante = 'portada', envios }: Props) {
+export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar, persona, variante = 'portada', envios }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
-  const propio = useEnviosMensuales({ comercios, contactos, fechaCorte, puedeAprobar });
+  const propio = useEnviosMensuales({ comercios, contactos, fechaCorte, puedeAprobar, persona });
   const { guardados, sinAlmacenamiento, ocupado, aviso, setAviso, leer, activar, activarTodos, simular } = envios ?? propio;
 
   const abrir = () => {

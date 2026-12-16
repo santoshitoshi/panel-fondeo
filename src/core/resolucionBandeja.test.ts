@@ -48,7 +48,7 @@ test('aprobar un mensaje combinado resuelve las dos fuentes y anota quién aprob
   const nuevos = r.almacen.actividad.filter((a) => a.accion === 'aprobado_enviado');
   assert.deepEqual(nuevos.map((a) => a.agente).sort(), ['cobranza', 'informe_cliente']);
   assert.ok(nuevos.every((a) => a.aprobadoPor?.usuario === 'supervisor' && a.clienteId === 'c-1' && a.fecha === '2026-12-13'));
-  assert.equal(nuevos.find((a) => a.agente === 'cobranza')!.preparadoPor.usuario, 'analista'); // lo preparó el analista
+  assert.equal(nuevos.find((a) => a.agente === 'cobranza')!.preparadoPor?.usuario, 'analista'); // lo preparó el analista
   assert.deepEqual(r.resueltas, 1);
   assert.deepEqual(filasDeBandeja(r.almacen.bandeja, r.guardados, nombres), []);
 });
@@ -80,4 +80,22 @@ test('resolver dos veces no duplica la actividad', () => {
   const una = aplicarResolucion({ almacen: conAlmacen([prestamista]), guardados: {} }, filas, resueltos, 'aprobar', sup);
   const dos = aplicarResolucion({ almacen: una.almacen, guardados: una.guardados }, filas, resueltos, 'aprobar', sup);
   assert.equal(dos.almacen.actividad.length, una.almacen.actividad.length);
+});
+
+test('el informe mensual conserva quién lo preparó; si no hay dato queda null y nunca el nombre de quien aprobó', () => {
+  for (const [preparadoPor, esperado] of [[ana, ana], [undefined, null]] as const) {
+    const g = conInformePendiente();
+    const entrada = g['c-1']!.historial[0]!;
+    const guardados = { 'c-1': { ...g['c-1']!, historial: [preparadoPor === undefined ? entrada : { ...entrada, preparadoPor }] } };
+    const filas = filasDeBandeja([], guardados, nombres);
+    const r = aplicarResolucion({ almacen: conAlmacen([]), guardados }, filas, [{ origenes: filas[0]!.origenes, ok: true }], 'aprobar', sup);
+    assert.deepEqual(r.almacen.actividad[0]!.preparadoPor, esperado);
+    assert.equal(r.almacen.actividad[0]!.aprobadoPor?.usuario, 'supervisor');
+  }
+});
+
+test('un ítem de la bandeja sin registro de quién lo preparó queda con preparadoPor null', () => {
+  const filas = filasDeBandeja([prestamista], {}, nombres);
+  const r = aplicarResolucion({ almacen: conAlmacen([prestamista]), guardados: {} }, filas, [{ origenes: filas[0]!.origenes, ok: true }], 'aprobar', sup);
+  assert.equal(r.almacen.actividad[0]!.preparadoPor, null);
 });

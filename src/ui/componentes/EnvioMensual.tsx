@@ -9,6 +9,7 @@ import { formatearFechaLarga, nombreMes } from '../../core/formato.ts';
 import type { InformeParaCliente } from '../../core/informeParaCliente.ts';
 import { motivoSinPermiso } from '../../core/permisos.ts';
 import type { Destinatario } from '../../providers/interfaces.ts';
+import type { Persona } from '../../core/actividad.ts';
 import { cambiarRequiereAprobacion, enviarInformeMensual } from '../envios/acciones.ts';
 import { IconoAgentes, IconoCalendario, IconoDescarga } from './Cabecera.tsx';
 import { IconoBuzon, IconoCandado, IconoCanal, IconoInfo, IconoPower, IconoReloj } from './IconosEnvio.tsx';
@@ -28,13 +29,15 @@ type Props = {
   informe: InformeParaCliente | null;
   /** Si el rol de la sesión puede aprobar (D70). El servidor lo vuelve a validar: esto solo deshabilita el botón. */
   puedeAprobar: boolean;
+  /** Quién está en la sesión: queda anotado como quien preparó el envío. */
+  persona?: Persona | null | undefined;
 };
 
 const DIAS = Array.from({ length: DIA_MAXIMO - DIA_MINIMO + 1 }, (_, i) => DIA_MINIMO + i);
 const direccion = (d: Destinatario, canal: CanalEnvio): string => (canal === 'email' ? d.email : d.whatsapp);
 
 /** Botón "Agentes" del encabezado del detalle y su panel: envío automático (simulado) del informe mensual al cliente (D63). */
-export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, informe, puedeAprobar }: Props) {
+export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, informe, puedeAprobar, persona = null }: Props) {
   const conFecha = useConFecha();
   const dialogo = useRef<HTMLDialogElement>(null);
   const idBase = useId();
@@ -85,7 +88,7 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
   // No hay un programador real: este botón hace como si hubiera llegado el día de envío.
   const simular = async () => {
     if (informe === null || !config.activo || !puedeSimular(guardado, informe.mes, config.canal)) return;
-    const entrada = { mes: informe.mes, canal: config.canal, destinatario: destino, fecha: fechaCorte };
+    const entrada = { mes: informe.mes, canal: config.canal, destinatario: destino, fecha: fechaCorte, preparadoPor: persona };
     const id = idEntrada(informe.mes, config.canal);
     const alPendiente = (g: Guardado) => agregarPendiente(g, entrada, id);
     if (config.requiereAprobacion || !puedeDesactivarAprobacion) { // quien no puede saltarse la aprobación siempre deja pendiente (D71)

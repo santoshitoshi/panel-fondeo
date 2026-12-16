@@ -3,7 +3,9 @@
 // de una versión vieja), así que `leerGuardado` valida todo y nunca lanza.
 
 import type { FechaISO } from '../domain/types.ts';
+import type { Persona } from './actividad.ts';
 import type { Mes } from './analisis.ts';
+import { esRol } from './permisos.ts';
 
 export type CanalEnvio = 'email' | 'whatsapp';
 export const CANALES: readonly CanalEnvio[] = ['email', 'whatsapp'];
@@ -38,6 +40,8 @@ export type EntradaHistorial = {
   estado: EstadoEnvio;
   /** Cuándo se generó (pendiente) o se envió (enviado). */
   fecha: FechaISO;
+  /** Quién lo preparó (D87). Ausente en lo que se guardó antes de registrarlo: no se inventa. */
+  preparadoPor?: Persona;
 };
 
 export type Guardado = { config: ConfigEnvio; historial: EntradaHistorial[] };
@@ -67,7 +71,9 @@ function leerEntrada(x: unknown): EntradaHistorial | null {
   if (typeof id !== 'string' || typeof mes !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return null;
   if (!esCanal(canal) || typeof destinatario !== 'string' || !esEstado(estado)) return null;
   if (typeof fecha !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return null;
-  return { id, mes, canal, destinatario, estado, fecha };
+  const p = x.preparadoPor;
+  const preparadoPor = esObjeto(p) && typeof p.usuario === 'string' && esRol(p.rol) ? { usuario: p.usuario, rol: p.rol } : null;
+  return { id, mes, canal, destinatario, estado, fecha, ...(preparadoPor === null ? {} : { preparadoPor }) };
 }
 
 /** Lo que había en localStorage. Cualquier cosa que no sea una versión válida cae en el predeterminado. */
@@ -88,13 +94,21 @@ export const serializarGuardado = (g: Guardado): string => JSON.stringify({ vers
 /** Un envío por mes y canal: así "simular" varias veces no llena el historial de repetidos. */
 export const puedeSimular = (g: Guardado, mes: Mes, canal: CanalEnvio): boolean => !g.historial.some((e) => e.mes === mes && e.canal === canal);
 
-export function agregarPendiente(g: Guardado, e: Pick<EntradaHistorial, 'mes' | 'canal' | 'destinatario' | 'fecha'>, id: string): Guardado {
-  return { ...g, historial: [{ id, ...e, estado: 'pendiente_aprobacion' }, ...g.historial] };
+export type DatosEntrada = Pick<EntradaHistorial, 'mes' | 'canal' | 'destinatario' | 'fecha'> & { preparadoPor?: Persona | null | undefined };
+
+/** `preparadoPor` null o ausente no deja marca. */
+const conPreparador = (e: DatosEntrada): Omit<DatosEntrada, 'preparadoPor'> & { preparadoPor?: Persona } => {
+  const { preparadoPor, ...resto } = e;
+  return preparadoPor == null ? resto : { ...resto, preparadoPor };
+};
+
+export function agregarPendiente(g: Guardado, e: DatosEntrada, id: string): Guardado {
+  return { ...g, historial: [{ id, ...conPreparador(e), estado: 'pendiente_aprobacion' }, ...g.historial] };
 }
 
 /** Agrega una entrada ya enviada (cuando no se pide aprobación). */
-export function agregarEnviado(g: Guardado, e: Pick<EntradaHistorial, 'mes' | 'canal' | 'destinatario' | 'fecha'>, id: string): Guardado {
-  return { ...g, historial: [{ id, ...e, estado: 'enviado_simulado' }, ...g.historial] };
+export function agregarEnviado(g: Guardado, e: DatosEntrada, id: string): Guardado {
+  return { ...g, historial: [{ id, ...conPreparador(e), estado: 'enviado_simulado' }, ...g.historial] };
 }
 
 /** La entrada pendiente pasa a "Enviado (simulado)". Una entrada que no existe o ya se envió no cambia nada. */
