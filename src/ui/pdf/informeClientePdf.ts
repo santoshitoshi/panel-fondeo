@@ -5,7 +5,7 @@
 import PDFDocument from 'pdfkit';
 import type { InformeParaCliente } from '../../core/informeParaCliente.ts';
 import { formatearCentavos, formatearFechaLarga, formatearVariacion } from '../../core/formato.ts';
-import { ANCHO, BASE, COLOR, grilla, MARGEN, parrafo, titulo } from './informePdf.ts';
+import { ANCHO, ANCHO_CABECERA, BASE, COLOR, grilla, logo, MARGEN, parrafo, titulo } from './informePdf.ts';
 
 export const nombreArchivoInformeCliente = (clienteId: string, mes: string): string =>
   `resumen-${clienteId.replace(/[^A-Za-z0-9_-]/g, '_')}-${mes}.pdf`;
@@ -18,8 +18,9 @@ export function generarInformeClientePdf(i: InformeParaCliente, { comprimir = tr
     doc.on('end', () => resolver(new Uint8Array(Buffer.concat(partes))));
     doc.on('error', rechazar);
 
+    logo(doc);
     doc.font('Helvetica').fontSize(8).fillColor(COLOR.suave).text('TU RESUMEN MENSUAL', MARGEN, MARGEN, { characterSpacing: 0.6 });
-    doc.font('Helvetica-Bold').fontSize(20).fillColor(COLOR.texto).text(i.comercio, MARGEN, doc.y + 2);
+    doc.font('Helvetica-Bold').fontSize(20).fillColor(COLOR.texto).text(i.comercio, MARGEN, doc.y + 2, { width: ANCHO_CABECERA });
     doc.font('Helvetica').fontSize(10).fillColor(COLOR.suave).text(`${i.etiquetaMes}${i.parcial ? ' (en lo que va del mes)' : ''}`);
 
     titulo(doc, 'Ventas del mes');

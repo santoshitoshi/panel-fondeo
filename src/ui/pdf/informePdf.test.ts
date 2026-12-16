@@ -73,3 +73,9 @@ test('D84: el PDF de un comercio con cripto trae el medio Cripto y la columna de
   const sin = textoDelPdf(await generarInformePdf(clientes.find((c) => c.clienteId === 'c-ganaderia')!, { comprimir: false }));
   assert.ok(!sin.includes('Cripto'));
 });
+
+test('D93: el encabezado lleva el logo B2B', async () => {
+  const { clientes } = await cargarCartera();
+  const pdf = await generarInformePdf(clientes[0]!, { comprimir: false });
+  assert.match(Buffer.from(pdf).toString('latin1'), /\/Subtype \/Image/);
+});

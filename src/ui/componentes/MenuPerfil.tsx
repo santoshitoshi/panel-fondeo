@@ -52,9 +52,9 @@ export function MenuPerfil({ usuario, rol }: { usuario: string; rol: Rol }) {
 
   return (
     <div className="menu-perfil" ref={raiz} onKeyDown={alTeclear} data-abierto={abierto}>
-      <button ref={disparador} type="button" className="usuario-nav usuario-boton" data-tic="perfil-usuario" aria-haspopup="menu" aria-expanded={abierto} aria-controls={idMenu} onClick={() => setAbierto((a) => !a)}>
-        <span className="avatar-nav" aria-hidden="true">{etiqueta.slice(0, 2).toUpperCase()}</span>
-        <span className="usuario-texto"><strong>{etiqueta}</strong><span>{usuario}</span></span>
+      <button ref={disparador} type="button" className="bl-usuario" data-tic="perfil-usuario" aria-haspopup="menu" aria-expanded={abierto} aria-controls={idMenu} onClick={() => setAbierto((a) => !a)}>
+        <span className="bl-avatar" aria-hidden="true">{etiqueta.slice(0, 2).toUpperCase()}</span>
+        <span className="usuario-texto"><strong>{etiqueta}</strong><span>{usuario}</span><span className="solo-lectores">, conectado</span></span>
         <svg className="usuario-flecha" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" {...trazo} strokeWidth={2.2}><path d="M6 15l6-6 6 6" /></svg>
       </button>
       <div id={idMenu} className="menu-lista" role="menu" aria-label="Cuenta">

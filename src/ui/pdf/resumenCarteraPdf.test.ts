@@ -32,3 +32,8 @@ test('el PDF del resumen dice "Acciones al 5 dic" cuando la fecha no es el últi
   assert.ok(hoy.includes('Acciones de hoy'));
   assert.ok(!hoy.includes('Acciones al'));
 });
+
+test('D93: el encabezado lleva el logo B2B', async () => {
+  const pdf = await generarResumenCarteraPdf(await resumirCartera(await cargarCartera()), { comprimir: false });
+  assert.match(Buffer.from(pdf).toString('latin1'), /\/Subtype \/Image/);
+});

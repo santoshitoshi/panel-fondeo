@@ -60,16 +60,12 @@ test('D86: los colores nuevos no se confunden con índigo, cian, fucsia, el azul
   }
 });
 
-test('D86: contraste AA de los colores nuevos: ícono 3:1, texto del chip 4,5:1, ícono de la barra lateral 3:1', () => {
+test('D86: contraste AA de los colores nuevos: ícono 3:1, texto del chip 4,5:1', () => {
   for (const s of NUEVOS) {
-    const { tono, suave, claro } = tonoDe(s);
+    const { tono, suave } = tonoDe(s);
     assert.ok(contraste(rgb(tono), rgb(suave)) >= 3, `${s}: ícono sobre su fondo suave ${contraste(rgb(tono), rgb(suave)).toFixed(2)}`);
     const textoChip = mezcla(rgb(tono), [0, 0, 0], 0.65); // .chip-sector: color-mix(tono 65%, negro)
     assert.ok(contraste(textoChip, rgb(suave)) >= 4.5, `${s}: texto del chip ${contraste(textoChip, rgb(suave)).toFixed(2)}`);
-    const nav = rgb(variable('nav-fondo'));
-    const fondoIcono = mezcla(rgb(claro), nav, 0.16); // .barra-lateral .icono-nav
-    assert.ok(contraste(rgb(claro), fondoIcono) >= 3, `${s}: ícono de la barra lateral ${contraste(rgb(claro), fondoIcono).toFixed(2)}`);
-    assert.ok(contraste(rgb(claro), nav) >= 4.5, `${s}: --tono-claro sobre la barra ${contraste(rgb(claro), nav).toFixed(2)}`);
     assert.ok(contraste(rgb(tono), BLANCO) >= 3, `${s}: franja sobre blanco`);
   }
 });

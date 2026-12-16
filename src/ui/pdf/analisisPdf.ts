@@ -8,14 +8,15 @@ import type { ProyeccionHorizonte } from '../../core/proyeccion.ts';
 import { etiquetaEstado, etiquetaRubro, formatearCentavos, formatearCobertura, formatearFechaLarga } from '../../core/formato.ts';
 import { maximoDelEje } from '../../core/grafico.ts';
 import { etiquetaSector, sectorDeRubro } from '../../core/sectores.ts';
-import { ANCHO, asegurar, BASE, COLOR, COLOR_ESTADO, grilla, MARGEN, parrafo, titulo, type Doc } from './informePdf.ts';
+import { ANCHO, ANCHO_CABECERA, asegurar, BASE, COLOR, COLOR_ESTADO, grilla, logo, MARGEN, parrafo, titulo, type Doc } from './informePdf.ts';
 
 export const nombreArchivoAnalisis = (clienteId: string, mes: string, dias: number): string =>
   `analisis-${clienteId.replace(/[^A-Za-z0-9_-]/g, '_')}-${mes}-${dias}d.pdf`;
 
 function cabecera(doc: Doc, c: InformeCliente, origen: string): void {
+  logo(doc);
   doc.font('Helvetica').fontSize(8).fillColor(COLOR.suave).text('ANÁLISIS DEL COMERCIO', MARGEN, MARGEN, { characterSpacing: 0.6 });
-  doc.font('Helvetica-Bold').fontSize(20).fillColor(COLOR.texto).text(c.nombre, MARGEN, doc.y + 2);
+  doc.font('Helvetica-Bold').fontSize(20).fillColor(COLOR.texto).text(c.nombre, MARGEN, doc.y + 2, { width: ANCHO_CABECERA });
   doc.font('Helvetica').fontSize(10).fillColor(COLOR.suave)
     .text(`${etiquetaSector(sectorDeRubro(c.rubro))} · ${etiquetaRubro(c.rubro)} · Datos al ${formatearFechaLarga(c.fechaCorte)}`);
   doc.font('Helvetica-Bold').fontSize(9).fillColor(COLOR.caja).text(origen, MARGEN, doc.y + 4);

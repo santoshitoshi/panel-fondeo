@@ -1,5 +1,6 @@
 // Genera las imágenes de la marca a partir de los originales de public/fondos (D92).
 // Usa `sharp`, que ya viene instalado con Next.js (no se agrega a package.json). Correr: node scripts/generar-imagenes.mjs
+import { writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 
 const CARPETA = new URL('../public/fondos/', import.meta.url);
@@ -8,6 +9,7 @@ const ruta = (nombre) => decodeURIComponent(new URL(nombre, CARPETA).pathname).r
 const AZUL_DEL_2_EN_FONDO_CLARO = [11, 37, 69];
 
 await sharp(ruta('banner.jpeg')).webp({ quality: 84 }).toFile(ruta('banner.webp'));
+await sharp(ruta('barra.jpeg')).webp({ quality: 82 }).toFile(ruta('barra.webp')); // fondo de la barra lateral (D93)
 
 // El original tiene el fondo blanco opaco y el "2" también es blanco: se separan por zonas blancas conectadas.
 const { data, info } = await sharp(ruta('logo-b2b.png')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -83,3 +85,38 @@ async function logo(colorDel2, nombre) {
 
 await logo(null, 'logo-b2b-fondo-oscuro.png');
 await logo(AZUL_DEL_2_EN_FONDO_CLARO, 'logo-b2b-fondo-claro.png');
+
+// Íconos de la pestaña (D93): el logo para fondo oscuro sobre un cuadro azul noche, porque su "2" blanco se pierde en una pestaña clara.
+const APP = ruta('../../src/app/');
+const AZUL_NOCHE = '#0b2038';
+
+/** Un PNG cuadrado de `lado` px. `ancho` es la parte del lado que ocupa el logo; `radio`, la de las esquinas (0: cuadrado). */
+async function icono(lado, { ancho = 0.86, radio = 0.18 } = {}) {
+  const marca = await sharp(ruta('logo-b2b-fondo-oscuro.png')).resize({ width: Math.round(lado * ancho) }).png().toBuffer();
+  const fondo = Buffer.from(`<svg width="${lado}" height="${lado}"><rect width="${lado}" height="${lado}" rx="${lado * radio}" fill="${AZUL_NOCHE}"/></svg>`);
+  return sharp(fondo).composite([{ input: marca, gravity: 'center' }]).png({ compressionLevel: 9 }).toBuffer();
+}
+
+/** Un .ico es un índice seguido de las imágenes; cada una puede ser un PNG tal cual. */
+function ico(imagenes) {
+  const cabecera = Buffer.alloc(6 + 16 * imagenes.length);
+  cabecera.writeUInt16LE(1, 2);
+  cabecera.writeUInt16LE(imagenes.length, 4);
+  let posicion = cabecera.length;
+  imagenes.forEach(({ lado, png }, i) => {
+    const e = 6 + 16 * i;
+    cabecera.writeUInt8(lado, e);
+    cabecera.writeUInt8(lado, e + 1);
+    cabecera.writeUInt16LE(1, e + 4);
+    cabecera.writeUInt16LE(32, e + 6);
+    cabecera.writeUInt32LE(png.length, e + 8);
+    cabecera.writeUInt32LE(posicion, e + 12);
+    posicion += png.length;
+  });
+  return Buffer.concat([cabecera, ...imagenes.map((x) => x.png)]);
+}
+
+const chicos = await Promise.all([16, 32, 48].map(async (lado) => ({ lado, png: await icono(lado, { ancho: 0.94 }) })));
+await writeFile(APP + 'favicon.ico', ico(chicos));
+await writeFile(APP + 'icon.png', await icono(192));
+await writeFile(APP + 'apple-icon.png', await icono(180, { radio: 0 })); // iOS redondea solo

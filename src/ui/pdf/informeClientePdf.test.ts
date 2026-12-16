@@ -62,3 +62,9 @@ test('D84: el PDF del cliente muestra lo cobrado en cripto solo si lo hubo, sin 
   const sin = textoDelPdf(await generarInformeClientePdf(informeParaClienteDe(clientes.find((c) => c.clienteId === 'c-lavadero')!, '2026-11'), { comprimir: false }));
   assert.ok(!sin.includes('Cripto'));
 });
+
+test('D93: el encabezado lleva el logo B2B', async () => {
+  const { clientes } = await cargarCartera();
+  const pdf = await generarInformeClientePdf(informeParaClienteDe(clientes[0]!, '2026-11'), { comprimir: false });
+  assert.match(Buffer.from(pdf).toString('latin1'), /\/Subtype \/Image/);
+});

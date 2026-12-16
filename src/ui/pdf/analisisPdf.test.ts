@@ -38,3 +38,9 @@ test('nombreArchivoAnalisis: id, mes y horizonte, sin caracteres raros', () => {
   assert.equal(nombreArchivoAnalisis('c-salon', '2026-11', 90), 'analisis-c-salon-2026-11-90d.pdf');
   assert.equal(nombreArchivoAnalisis('a/b c', '2026-11', 60), 'analisis-a_b_c-2026-11-60d.pdf');
 });
+
+test('D93: el encabezado lleva el logo B2B', async () => {
+  const { clientes } = await cargarCartera();
+  const pdf = await generarAnalisisPdf(clientes[0]!, await analizarMes(clientes[0]!, '2026-11'), null, { comprimir: false });
+  assert.match(Buffer.from(pdf).toString('latin1'), /\/Subtype \/Image/);
+});

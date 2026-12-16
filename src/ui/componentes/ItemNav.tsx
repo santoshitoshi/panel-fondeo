@@ -9,7 +9,7 @@ export function ItemNav({ href, children }: { href: string; children: ReactNode 
   const ruta = usePathname();
   const activo = href === '/' ? ruta === '/' : ruta === href || ruta.startsWith(`${href}/`);
   return (
-    <Enlace href={href} className="item-nav" data-tic="item-barra" aria-current={activo ? 'page' : undefined}>
+    <Enlace href={href} className="bl-item" data-tic="item-barra" aria-current={activo ? 'page' : undefined}>
       {children}
     </Enlace>
   );

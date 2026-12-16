@@ -1,6 +1,7 @@
 // Informe del comercio como PDF (PLAN sección 5, D41). Corre en el servidor y arma el archivo desde el
 // `InformeCliente` plano: no depende del navegador ni de la pantalla. Los textos salen de core/formato.ts.
 
+import { join } from 'node:path';
 import PDFDocument from 'pdfkit';
 import type { InformeCliente } from '../../core/informe.ts';
 import type { Comparacion } from '../../core/conciliacion.ts';
@@ -33,6 +34,20 @@ export const COLOR_ESTADO: Record<Estado, { fuerte: string; suave: string }> = {
 };
 
 export const nombreArchivoInforme = (clienteId: string, corte: string): string => `informe-${clienteId.replace(/[^A-Za-z0-9_-]/g, '_')}-${corte}.pdf`;
+
+// Logo B2B de la versión para fondo claro (D93). Se lee del disco desde la raíz del proyecto, igual que las fuentes de pdfkit.
+const LOGO = join(process.cwd(), 'public/fondos/logo-b2b-fondo-claro.png');
+const ANCHO_LOGO = 64;
+/** Ancho que le queda al texto del encabezado para no pisar el logo. */
+export const ANCHO_CABECERA = ANCHO - ANCHO_LOGO - 16;
+
+/** Arriba a la derecha de la primera página. No mueve el cursor del texto. */
+export function logo(doc: Doc): void {
+  const { x, y } = doc;
+  doc.image(LOGO, MARGEN + ANCHO - ANCHO_LOGO, MARGEN, { width: ANCHO_LOGO });
+  doc.x = x;
+  doc.y = y;
+}
 
 /** Baja a una página nueva si lo que viene no entra. */
 export function asegurar(doc: Doc, alto: number): void {
@@ -70,8 +85,9 @@ export function grilla(doc: Doc, items: { etiqueta: string; valor: string; nota?
 
 function cabecera(doc: Doc, c: InformeCliente): void {
   const { fuerte, suave } = COLOR_ESTADO[c.estado];
+  logo(doc);
   doc.font('Helvetica').fontSize(8).fillColor(COLOR.suave).text('INFORME PARA EL PRESTAMISTA', MARGEN, MARGEN, { characterSpacing: 0.6 });
-  doc.font('Helvetica-Bold').fontSize(20).fillColor(COLOR.texto).text(c.nombre, MARGEN, doc.y + 2);
+  doc.font('Helvetica-Bold').fontSize(20).fillColor(COLOR.texto).text(c.nombre, MARGEN, doc.y + 2, { width: ANCHO_CABECERA });
   doc.font('Helvetica').fontSize(10).fillColor(COLOR.suave).text(`${etiquetaSector(sectorDeRubro(c.rubro))} · ${etiquetaRubro(c.rubro)} · Datos al ${formatearFechaLarga(c.fechaCorte)}`);
   const y = doc.y + 10;
   doc.rect(MARGEN, y, ANCHO, 40).fill(suave);

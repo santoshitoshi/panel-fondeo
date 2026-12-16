@@ -9,11 +9,8 @@
   --indigo-oscuro: #4338ca;
   --indigo-suave: #eef0ff;
   --nav-fondo: #0f172a;
-  --nav-borde: #1e293b;
   --nav-texto: #cbd5e1;
   --nav-suave: #94a3b8;
-  --nav-activo: #c7d2fe;
-  --nav-activo-fondo: rgba(129, 140, 248, 0.16);
   --nav-activo-franja: #818cf8;
   --c-caja: #4338ca;
   --c-web: #0891b2;
@@ -125,29 +122,7 @@ li.tarjeta:has(.enlace-tarjeta):hover { border-color: var(--texto-suave); }
 .contenido { min-width: 0; }
 .solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.barra-lateral {
-  position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 1.3333rem 0.8rem;
-  display: flex; flex-direction: column; gap: 2px; background: var(--nav-fondo); border-right: 1px solid var(--nav-borde);
-}
-.marca { margin: 0 0.5333rem 1.3333rem; color: #f1f5f9; font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; }
-.nav-titulo { margin: 1.3333rem 0.5333rem 0.4rem; color: var(--nav-suave); font-size: 0.8667rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
-.item-nav {
-  position: relative; display: flex; align-items: center; gap: 0.6667rem; padding: 0.5333rem 0.6667rem; border-radius: 0.5333rem; color: var(--nav-texto); font-weight: 500;
-  transition: background-color var(--dur-press) var(--ease-out), color var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out);
-}
-.item-nav svg { flex: none; }
-.item-nav[aria-current='page'] { background: var(--nav-activo-fondo); color: var(--nav-activo); font-weight: 600; }
-.item-nav[aria-current='page']::before { content: ''; position: absolute; left: 0; top: 0.4rem; bottom: 0.4rem; width: 0.2rem; border-radius: 0 0.2rem 0.2rem 0; background: var(--nav-activo-franja); }
-.item-nav:active { transform: scale(0.98); }
-.item-nav:focus-visible { outline: 2px solid var(--nav-activo-franja); outline-offset: 2px; }
 .tarjeta-rubro:focus-visible, .boton:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
-.item-texto { flex: 1; }
-.item-riesgo { display: inline-flex; align-items: center; min-width: 1.4667rem; justify-content: center; padding: 1px 0.5333rem; border-radius: 66.6rem; background: rgba(248, 113, 113, 0.16); color: #fca5a5; font-size: 0.8667rem; font-weight: 700; }
-@media (hover: hover) and (pointer: fine) {
-  .item-nav:hover { background: rgba(148, 163, 184, 0.12); color: #f8fafc; }
-  .item-nav[aria-current='page']:hover { background: var(--nav-activo-fondo); color: var(--nav-activo); }
-}
-
 /* ---------- Inicio ---------- */
 .subtitulo { margin: 0 0 0.8rem; font-size: 0.8667rem; font-weight: 600; color: var(--texto-suave); text-transform: uppercase; letter-spacing: 0.06em; }
 
@@ -159,16 +134,10 @@ li.tarjeta:has(.enlace-tarjeta):hover { border-color: var(--texto-suave); }
 
 @media (max-width: 820px) {
   .app { grid-template-columns: 1fr; }
-  .barra-lateral { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.2667rem; padding: 0.8rem; border-right: 0; border-bottom: 1px solid var(--nav-borde); }
-  .item-nav[aria-current='page']::before { inset: auto 0.6667rem 0 0.6667rem; width: auto; height: 0.2rem; border-radius: 0.2rem 0.2rem 0 0; }
-  .barra-lateral { overflow: visible; }
-  .pie-nav { margin: 0 0 0 auto; padding: 0; border-top: 0; flex-direction: row; align-items: center; }
-  .marca { width: 100%; margin: 0 0.2667rem 0.2667rem; }
-  .nav-titulo { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .item-nav, .tarjeta-rubro, .boton { transition-property: background-color, border-color, color; }
-  .item-nav:active, .tarjeta-rubro:active, .boton:active { transform: none; }
+  .tarjeta-rubro, .boton { transition-property: background-color, border-color, color; }
+  .tarjeta-rubro:active, .boton:active { transform: none; }
 }
 
 /* ---------- Detalle del comercio (D46) ---------- */
@@ -307,9 +276,6 @@ li.medio-item { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6
 .sector-minorista { --tono: #6d4c41; --tono-suave: #f1e8e4; --tono-claro: #d7b8a8; }
 .sector-salud { --tono: #db2777; --tono-suave: #fde8f1; --tono-claro: #f9a8d4; }
 .sector-turismo { --tono: #2563eb; --tono-suave: #e0eafd; --tono-claro: #93c5fd; }
-/* En la barra oscura los íconos usan la versión clara del mismo color (D53). */
-.barra-lateral .icono-nav { background: color-mix(in srgb, var(--tono-claro, #94a3b8) 16%, transparent); color: var(--tono-claro, #94a3b8); }
-.icono-nav { display: grid; place-items: center; flex: none; width: 1.8667rem; height: 1.8667rem; border-radius: 0.5333rem; background: var(--tono-suave); color: var(--tono); }
 
 /* ---------- Selector de período (D49) ---------- */
 .barra-periodo { display: flex; align-items: center; gap: 0.8rem; margin: 0 0 0.8rem; color: var(--texto-suave); font-size: 0.8667rem; font-weight: 600; }
@@ -361,14 +327,6 @@ li.medio-item { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6
 /* Las casillas del final se reparten todo el ancho: la última fila no deja hueco a la derecha (D51). */
 .casillas-fluidas { display: flex; flex-wrap: wrap; }
 .casillas-fluidas > .casilla-prestamo { flex: 1 1 12rem; }
-
-/* ---------- Salir (barra lateral, abajo) ---------- */
-.pie-nav { margin: auto 0 0; padding-top: 0.8rem; border-top: 1px solid var(--nav-borde); display: flex; flex-direction: column; gap: 0.2667rem; }
-.usuario-nav { display: flex; align-items: center; gap: 0.6667rem; padding: 0.4rem 0.5333rem; }
-
-.avatar-nav { flex: none; display: grid; place-items: center; width: 2.1333rem; height: 2.1333rem; border-radius: 50%; background: #4f46e5; color: #fff; font-size: 0.8667rem; font-weight: 700; letter-spacing: 0.02em; }
-.usuario-nav strong { display: block; color: #f1f5f9; font-size: 0.8667rem; line-height: 1.2; }
-.usuario-nav span:not(.avatar-nav) { display: block; color: var(--nav-suave); font-size: 0.8667rem; }
 
 /* ---------- Login (D52) ---------- */
 .login { min-height: 100vh; display: grid; place-items: center; padding: 1.6rem; }
@@ -468,15 +426,10 @@ li.medio-item { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6
 
 /* ---------- Menú de perfil (D56) ---------- */
 .menu-perfil { position: relative; }
-.usuario-boton { width: 100%; border: 0; border-radius: 0.6667rem; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
-  transition: background-color var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out); }
-.usuario-boton:active { transform: scale(0.98); }
-.usuario-boton:focus-visible, .menu-item:focus-visible { outline: 2px solid var(--nav-activo-franja); outline-offset: -2px; }
-.usuario-boton[aria-expanded='true'] { background: rgba(148, 163, 184, 0.12); }
+.menu-item:focus-visible { outline: 2px solid var(--nav-activo-franja); outline-offset: -2px; }
 .usuario-texto { flex: 1; min-width: 0; }
-.usuario-flecha { flex: none; color: var(--nav-suave); transition: transform 150ms var(--ease-out); }
-.usuario-boton[aria-expanded='true'] .usuario-flecha { transform: rotate(180deg); }
-@media (hover: hover) and (pointer: fine) { .usuario-boton:hover { background: rgba(148, 163, 184, 0.12); } }
+.usuario-flecha { flex: none; color: var(--bl-texto-suave); transition: transform 150ms var(--ease-out); }
+.bl-usuario[aria-expanded='true'] .usuario-flecha { transform: rotate(180deg); }
 
 /* Se abre hacia arriba desde el bloque de usuario: nace en su esquina de abajo (origen = el disparador). Salir es más rápido que entrar. */
 .menu-lista { position: absolute; left: 0; right: 0; bottom: calc(100% + 0.5333rem); z-index: 50; padding: 0.4rem; border: 1px solid #334155; border-radius: 0.8rem; background: #1e293b; box-shadow: 0 0.8rem 2.1333rem rgba(2, 6, 23, 0.45);
@@ -504,15 +457,14 @@ li.medio-item { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6
 /* En la franja de arriba (pantallas angostas) no hay lugar arriba: se abre hacia abajo, desde la esquina de arriba a la derecha. */
 @media (max-width: 820px) {
   .menu-perfil { min-width: 0; }
-  .usuario-boton { width: auto; }
   .usuario-texto { flex: none; }
   .menu-lista { left: auto; right: 0; bottom: auto; top: calc(100% + 0.5333rem); width: 14.9333rem; transform-origin: top right; }
 }
 @media (prefers-reduced-motion: reduce) {
   .menu-lista, .menu-perfil[data-abierto='true'] .menu-lista { transform: none; transition: none; }
-  .usuario-flecha, .usuario-boton, .menu-item { transition-property: background-color; }
-  .usuario-boton:active, .menu-item:active { transform: none; }
-  .usuario-boton[aria-expanded='true'] .usuario-flecha { transform: none; }
+  .usuario-flecha, .menu-item { transition-property: background-color; }
+  .menu-item:active { transform: none; }
+  .bl-usuario[aria-expanded='true'] .usuario-flecha { transform: none; }
 }
 
 /* ---------- Pantalla de sector rediseñada (D57) ---------- */
@@ -1366,7 +1318,6 @@ button { font-size: 0.8667rem; }
 .b2b-saludo { min-width: 0; }
 .b2b-logo-portada { flex: none; width: auto; height: 3.7333rem; }
 .b2b-separador { flex: none; align-self: stretch; width: 1px; background: rgba(255, 255, 255, 0.32); }
-.b2b-marca { display: flex; align-items: center; gap: 0.6667rem; }
 .b2b-logo-nav { flex: none; width: auto; height: 1.4667rem; }
 
 .b2b-vidrio {
@@ -1390,4 +1341,59 @@ button { font-size: 0.8667rem; }
   .b2b-encabezado { flex-direction: column; align-items: flex-start; gap: 0.8rem; }
   .b2b-logo-portada { height: 2.6667rem; }
   .b2b-separador { display: none; }
+}
+
+/* ---------- Barra lateral de vidrio (D93) ---------- */
+.bl-barra {
+  --bl-velo-arriba: rgba(5, 12, 28, 0.74);
+  --bl-vidrio: rgba(7, 18, 38, 0.62);
+  --bl-vidrio-hover: rgba(18, 40, 70, 0.7);
+  --bl-vidrio-activo: rgba(22, 48, 82, 0.72);
+  --bl-borde: rgba(226, 240, 255, 0.18);
+  --bl-texto: #ffffff;
+  --bl-texto-suave: #e8f0fc;
+  --bl-riesgo: #b42318;
+  --bl-avatar-cian: #0e7490;
+  --bl-avatar-violeta: #7c3aed;
+  --bl-cian: #22d3ee;
+  /* El fondo es de la caja y no del contenido: cubre toda la altura aunque la lista se desplace. */
+  position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 1.3333rem 0.8rem 0.8rem;
+  display: flex; flex-direction: column; gap: 0.4rem; border-right: 1px solid var(--bl-borde);
+  background: linear-gradient(180deg, var(--bl-velo-arriba) 0%, var(--bl-velo-arriba) 7%, rgba(5, 12, 28, 0.38) 40%, rgba(5, 12, 28, 0.22) 100%),
+    var(--nav-fondo) url('../../public/fondos/barra.webp') center / cover no-repeat;
+}
+.bl-marca { display: flex; flex: none; align-items: center; gap: 0.6667rem; margin: 0 0.4rem 0.8rem; color: var(--bl-texto); font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; }
+.bl-item, .bl-usuario, .bl-titulo { border: 1px solid var(--bl-borde); background: var(--bl-vidrio); -webkit-backdrop-filter: blur(10px) saturate(130%); backdrop-filter: blur(10px) saturate(130%); }
+.bl-titulo { align-self: flex-start; flex: none; margin: 0.6667rem 0 0; padding: 0.1333rem 0.6667rem; border-radius: 66.6rem; color: var(--bl-texto-suave); font-size: 0.8667rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.bl-item, .bl-usuario { transition: background-color var(--dur-press) var(--ease-out), border-color var(--dur-press) var(--ease-out), box-shadow var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+.bl-item { display: flex; flex: none; align-items: center; gap: 0.6667rem; min-height: 2.9333rem; padding: 0.4rem 0.5333rem 0.4rem 0.4667rem; border-radius: 0.8rem; color: var(--bl-texto); font-weight: 500; line-height: 1.25; }
+.bl-item[aria-current='page'] { border-color: var(--bl-cian); background: var(--bl-vidrio-activo); font-weight: 600; box-shadow: 0 0 0.6667rem rgba(34, 211, 238, 0.45), inset 0 0 0.6667rem rgba(34, 211, 238, 0.14); }
+.bl-item:active, .bl-usuario:active { transform: scale(0.98); }
+.bl-item:focus-visible, .bl-usuario:focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
+.bl-icono { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border: 1px solid color-mix(in srgb, var(--tono-claro) 70%, transparent); border-radius: 0.5333rem; background: var(--tono); color: #fff; }
+.bl-icono svg { flex: none; }
+.bl-texto { flex: 1; min-width: 0; }
+.bl-riesgo { display: grid; place-items: center; flex: none; min-width: 1.6rem; height: 1.6rem; padding: 0 0.2667rem; border: 1.5px solid #fca5a5; border-radius: 66.6rem; background: var(--bl-riesgo); color: var(--bl-texto); font-size: 0.8667rem; font-weight: 700; }
+.bl-pie { flex: none; margin: auto 0 0; padding-top: 0.4rem; }
+.bl-usuario { display: flex; align-items: center; gap: 0.6667rem; width: 100%; padding: 0.4667rem 0.5333rem; border-radius: 0.8rem; color: var(--bl-texto); font: inherit; text-align: left; cursor: pointer; }
+.bl-usuario strong { display: block; font-size: 0.8667rem; line-height: 1.2; }
+.bl-usuario .usuario-texto > span:not(.solo-lectores) { display: block; color: var(--bl-texto-suave); font-size: 0.8667rem; }
+.bl-usuario[aria-expanded='true'] { background: var(--bl-vidrio-activo); }
+.bl-avatar { position: relative; display: grid; place-items: center; flex: none; width: 2.2667rem; height: 2.2667rem; border-radius: 50%; background: linear-gradient(135deg, var(--bl-avatar-cian), var(--bl-avatar-violeta)); color: var(--bl-texto); font-size: 0.8667rem; font-weight: 700; letter-spacing: 0.02em; }
+.bl-avatar::after { content: ''; position: absolute; right: -1px; bottom: -1px; width: 0.6667rem; height: 0.6667rem; border: 2px solid #0b1a33; border-radius: 50%; background: #22c55e; }
+@media (hover: hover) and (pointer: fine) {
+  .bl-item:not([aria-current='page']):hover, .bl-usuario:hover { border-color: rgba(226, 240, 255, 0.36); background: var(--bl-vidrio-hover); }
+}
+/* Franja de arriba: los mismos vidrios, en fila. */
+@media (max-width: 820px) {
+  .bl-barra { position: static; height: auto; overflow: visible; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 0.8rem; border-right: 0; border-bottom: 1px solid var(--bl-borde); }
+  .bl-marca { width: 100%; margin: 0 0.2667rem 0.2667rem; }
+  .bl-titulo { display: none; }
+  .bl-pie { margin: 0 0 0 auto; padding: 0; }
+  .bl-usuario { width: auto; }
+  .bl-usuario .usuario-texto { flex: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bl-item, .bl-usuario { transition-property: background-color, border-color; }
+  .bl-item:active, .bl-usuario:active { transform: none; }
 }

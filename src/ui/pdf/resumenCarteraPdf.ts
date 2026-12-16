@@ -7,13 +7,14 @@ import { etiquetaSector } from '../../core/sectores.ts';
 import { formatearCentavos, formatearFechaLarga, formatearPorcentaje, formatearVariacion } from '../../core/formato.ts';
 import type { ProyeccionCobranza } from '../../core/proyeccionCartera.ts';
 import type { ResumenCartera } from '../../core/resumenCartera.ts';
-import { ANCHO, asegurar, BASE, COLOR, grilla, MARGEN, parrafo, titulo, type Doc } from './informePdf.ts';
+import { ANCHO, asegurar, BASE, COLOR, grilla, logo, MARGEN, parrafo, titulo, type Doc } from './informePdf.ts';
 
 export const nombreArchivoResumenCartera = (corte: string): string => `resumen-cartera-${corte}.pdf`;
 
 const TONO = { neutro: COLOR.texto, atencion: '#855a00', riesgo: '#b42318' } as const;
 
 function cabecera(doc: Doc, r: ResumenCartera): void {
+  logo(doc);
   doc.font('Helvetica').fontSize(8).fillColor(COLOR.suave).text('RESUMEN DE LA CARTERA', MARGEN, MARGEN, { characterSpacing: 0.6 });
   doc.font('Helvetica-Bold').fontSize(20).fillColor(COLOR.texto).text(`Cartera · ${r.etiquetaMes}`, MARGEN, doc.y + 2);
   doc.font('Helvetica').fontSize(10).fillColor(COLOR.suave).text(`Datos al ${formatearFechaLarga(r.corte)}${r.parcial ? ' · mes en curso' : ''}`);

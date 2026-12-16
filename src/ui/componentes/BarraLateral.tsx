@@ -10,31 +10,31 @@ import { MenuPerfil } from './MenuPerfil.tsx';
 /** Navegación fija: Inicio y los sectores, cada uno con la cantidad de comercios en Riesgo (número y punto, no solo color). */
 export function BarraLateral({ sectores, sesion }: { sectores: ResumenSector[]; sesion: Sesion }) {
   return (
-    <nav className="barra-lateral" aria-label="Principal">
-      <p className="marca b2b-marca"><Image src={logo} alt="B2B" className="b2b-logo-nav" />Panel de Fondeo</p>
+    <nav className="bl-barra" aria-label="Principal">
+      <p className="bl-marca"><Image src={logo} alt="B2B" className="b2b-logo-nav" />Panel de Fondeo</p>
       <ItemNav href="/">
-        <span className="icono-nav rubro-inicio"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <span className="bl-icono rubro-inicio"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M4 10.5L12 4l8 6.5V20H4z" /><path d="M10 20v-5h4v5" />
         </svg></span>
         Inicio
       </ItemNav>
       <ItemNav href="/agentes">
-        <span className="icono-nav rubro-agentes"><IconoAgentes /></span>
+        <span className="bl-icono rubro-agentes"><IconoAgentes /></span>
         Agentes
       </ItemNav>
-      <p className="nav-titulo">Sectores</p>
+      <p className="bl-titulo">Sectores</p>
       {sectores.map((r) => (
         <ItemNav key={r.sector} href={`/sector/${r.sector}`}>
-          <span className={`icono-nav sector-${r.sector}`}><IconoSector sector={r.sector} tamano={18} /></span>
-          <span className="item-texto">{etiquetaSector(r.sector)}</span>
+          <span className={`bl-icono sector-${r.sector}`}><IconoSector sector={r.sector} tamano={18} /></span>
+          <span className="bl-texto">{etiquetaSector(r.sector)}</span>
           {r.riesgo > 0 && (
-            <span className="item-riesgo" title={`${r.riesgo} en Riesgo`}>
+            <span className="bl-riesgo" title={`${r.riesgo} en Riesgo`}>
               {r.riesgo}<span className="solo-lectores"> en Riesgo</span>
             </span>
           )}
         </ItemNav>
       ))}
-      <div className="pie-nav"><MenuPerfil usuario={sesion.usuario} rol={sesion.rol} /></div>
+      <div className="bl-pie"><MenuPerfil usuario={sesion.usuario} rol={sesion.rol} /></div>
     </nav>
   );
 }
