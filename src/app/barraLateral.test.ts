@@ -48,3 +48,19 @@ test('D93: el ícono blanco cumple 3:1 sobre el color de Inicio, Agentes y cada 
     assert.ok(c >= 3, `${clase}: ${c.toFixed(2)}`);
   }
 });
+
+test('D102: la barra flota a 12 px de los bordes, con esquinas de 20 px, y la columna le hace lugar', () => {
+  assert.match(css, /\.bl-barra\s*\{[^}]*margin:\s*12px 0 12px 12px[^}]*border-radius:\s*20px/);
+  assert.match(css, /grid-template-columns:\s*calc\(17\.2rem \+ 12px\)/);
+});
+
+test('D102: el indicador activo se mueve solo con transform, 250 ms y ease-out', () => {
+  assert.match(css, /\.bf-indicador\[data-bf-desliza\]\s*\{\s*transition:\s*transform 250ms var\(--ease-out\);?\s*\}/);
+});
+
+test('D102: el fondo vivo se detiene con la pestaña oculta y se apaga con reducir movimiento', () => {
+  assert.match(css, /\.bf-fondo\[data-bf-pausa\] \*\s*\{[^}]*animation-play-state:\s*paused/);
+  const bloques = css.split('@media (prefers-reduced-motion: reduce)').slice(1);
+  assert.ok(bloques.some((b) => /\.bf-foto, \.bf-particula\s*\{[^}]*animation:\s*none/.test(b)));
+  assert.ok(bloques.some((b) => /\.bf-indicador\[data-bf-desliza\]\s*\{[^}]*transition:\s*none/.test(b)));
+});
