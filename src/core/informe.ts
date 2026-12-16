@@ -16,6 +16,8 @@ import {
 } from './metricas.ts';
 import { pagosHastaCorte, resumirPrestamo, type ResumenPrestamo } from './prestamo.ts';
 import { proyectar, type Proyeccion } from './proyeccion.ts';
+import { temporadaDeSector } from './estacionalidad.ts';
+import { sectorDeRubro } from './sectores.ts';
 import { PERIODOS, type DetallePeriodo, type Periodo } from './periodo.ts';
 import { resumenesMensuales, type ResumenMes } from './analisis.ts';
 import { evaluarRenovacion, type Renovacion } from './renovacion.ts';
@@ -97,7 +99,7 @@ export function informeCliente(datos: DatosCliente): InformeCliente {
     estadoPrestamo: resumirPrestamo(cliente.prestamo, pagos, corte),
     pagos: pagosHastaCorte(pagos, corte),
     renovacion: evaluarRenovacion(cliente.prestamo, pagos, alertas, corte),
-    proyeccion: proyectar(ventas, cliente.prestamo.cuotaSemanal, rango),
+    proyeccion: proyectar(ventas, cliente.prestamo.cuotaSemanal, rango, temporadaDeSector(sectorDeRubro(cliente.rubro))),
     productoTop: productoMasVendido(ventas, corte, DIAS_DETALLE),
     porPeriodo: Object.fromEntries(PERIODOS.map((dias) => [dias, {
       mezclaMedios: mezclaMedios(ventas, corte, dias),

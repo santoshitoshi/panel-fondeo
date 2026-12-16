@@ -44,3 +44,16 @@ test('D93: el encabezado lleva el logo B2B', async () => {
   const pdf = await generarAnalisisPdf(clientes[0]!, await analizarMes(clientes[0]!, '2026-11'), null, { comprimir: false });
   assert.match(Buffer.from(pdf).toString('latin1'), /\/Subtype \/Image/);
 });
+
+test('D134: el PDF de un comercio de Turismo dice que incluye la temporada alta; los demás, que no la consideran', async () => {
+  const { clientes } = await cargarCartera();
+  const textoDe = async (id: string): Promise<string> => {
+    const c = clientes.find((x) => x.clienteId === id)!;
+    const horizonte = proyectarHorizonte(c.proyeccion!, c.estadoPrestamo, c.fechaCorte, 90);
+    return textoDelPdf(await generarAnalisisPdf(c, await analizarMes(c, '2026-11'), horizonte, { comprimir: false }));
+  };
+  const hotel = await textoDe('c-hotel');
+  assert.ok(hotel.includes('Incluye temporada alta'));
+  assert.ok(!hotel.includes('estacionalidad'));
+  assert.ok((await textoDe('c-restaurante')).includes('estacionalidad'));
+});

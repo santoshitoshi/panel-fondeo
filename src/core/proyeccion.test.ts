@@ -5,6 +5,7 @@ import type { Venta } from '../domain/types.ts';
 import { sumarDias } from '../domain/fechas.ts';
 import { ventasSemanalesPromedio } from './metricas.ts';
 import { PESOS_SEMANAS, proyectar, SEMANAS_BANDA, SEMANAS_PROYECCION } from './proyeccion.ts';
+import { temporadaDeSector } from './estacionalidad.ts';
 
 const CORTE = '2026-12-13';
 const RANGO = { desde: '2026-08-16', hasta: CORTE };
@@ -205,4 +206,47 @@ test('horizonte: con el préstamo saldado no hay cuotas que cubrir ni cobertura'
 
 test('horizonte: días inválidos', () => {
   for (const d of [0, -5, 30.5, NaN]) assert.throws(() => proyectarHorizonte(base(), prestamoResumen(), CORTE, d), RangeError);
+});
+
+// --- Temporada (D134) ----------------------------------------------------------------------------------------
+
+const TURISMO = temporadaDeSector('turismo');
+/** Cuatro semanas completas de temporada baja (40%) que terminan el 25 de octubre, con 40.000 centavos cada una. */
+const BAJA = { desde: '2026-09-28', hasta: '2026-10-25' };
+const ventasBaja = [0, 1, 2, 3].map((i) => v(sumarDias(BAJA.hasta, -7 * i - 3), 40_000));
+
+test('D134: sin temporada la proyección no cambia', () => {
+  const p = proyectar(ventasBaja, 10_000, BAJA)!;
+  assert.equal(p.temporada, null);
+  assert.equal(p.ventasSemanales.central, 40_000);
+  assert.deepEqual(p.base, p.ventasSemanales);
+});
+
+test('D134: en temporada baja, con las próximas 4 semanas todavía bajas, estima lo mismo que se viene vendiendo', () => {
+  const agosto = { desde: '2026-08-03', hasta: '2026-08-30' };
+  const ventas = [0, 1, 2, 3].map((i) => v(sumarDias(agosto.hasta, -7 * i - 3), 40_000));
+  const q = proyectar(ventas, 10_000, agosto, TURISMO)!;
+  assert.equal(q.base.central, 100_000); // 40.000 al 40% son 100.000 en temporada alta
+  assert.equal(q.ventasSemanales.central, 40_000);
+});
+
+test('D134: si las próximas semanas son de temporada alta, la estimación sube', () => {
+  const corte = '2026-11-29'; // las 4 semanas siguientes: 1 día al 55% y 27 al 100%
+  const rango = { desde: '2026-11-02', hasta: corte };
+  const ventas = [0, 1, 2, 3].map((i) => v(sumarDias(corte, -7 * i - 3), 55_000));
+  const p = proyectar(ventas, 10_000, rango, TURISMO)!;
+  assert.equal(p.base.central, 100_000);
+  assert.equal(p.ventasSemanales.central, Math.round((100_000 * (55 + 27 * 100)) / (28 * 100)));
+  assert.equal(p.cobertura.central, p.ventasSemanales.central / 10_000);
+  assert.equal(p.historial.at(-1)!.total, 55_000); // el historial sigue siendo lo vendido de verdad
+});
+
+test('D134: el horizonte suma cada día con su temporada', () => {
+  const corte = '2026-11-29';
+  const ventas = [0, 1, 2, 3].map((i) => v(sumarDias(corte, -7 * i - 3), 55_000));
+  const p = proyectar(ventas, 10_000, { desde: '2026-11-02', hasta: corte }, TURISMO)!;
+  const prestamo = { saldado: false, saldo: 1_000_000, cuotasAtrasadas: 0, cuotaSemanal: 10_000, fechaSaldo: '2027-12-01' } as ResumenPrestamo;
+  const h = proyectarHorizonte(p, prestamo, corte, 60);
+  assert.equal(h.ventas.central, Math.round((100_000 * (55 + 59 * 100)) / 700));
+  assert.equal(h.puntos[0]!.central, 0);
 });

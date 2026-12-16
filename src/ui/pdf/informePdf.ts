@@ -391,7 +391,7 @@ function estimaciones(doc: Doc, p: InformeCliente['proyeccion']): void {
   dato('Estimada', formatearCentavos(central), 'center');
   dato('Mejor semana', formatearCentavos(alto), 'right');
   // Nota en una caja de información al pie.
-  const nota = `${TITULO_ESTIMACION} ${notaEstimacion(p.historial[p.historial.length - 1]!.hasta)}`;
+  const nota = `${TITULO_ESTIMACION} ${notaEstimacion(p.historial[p.historial.length - 1]!.hasta, p.temporada)}`;
   const yn = yr + 62;
   doc.font('Helvetica').fontSize(7.5);
   const altoNota = doc.heightOfString(nota, { width: ANCHO - 44 }) + 14;

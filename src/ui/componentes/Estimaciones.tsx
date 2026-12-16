@@ -46,7 +46,9 @@ export function Estimaciones({ proyeccion }: { proyeccion: InformeCliente['proye
       ) : (
         <>
           <dl className="casillas-prestamo casillas-estimacion">
-            <Casilla icono={ICONOS.ventas} tono="indigo" etiqueta="Ventas por semana (estimadas)">{formatearCentavos(proyeccion.ventasSemanales.central)}</Casilla>
+            <Casilla icono={ICONOS.ventas} tono="indigo" etiqueta="Ventas por semana (estimadas)">{formatearCentavos(proyeccion.ventasSemanales.central)}
+              {proyeccion.temporada && <small>{proyeccion.temporada.nota}</small>}
+            </Casilla>
             <Casilla icono={ICONOS.proximas} tono="azul" etiqueta={`Próximas ${proyeccion.semanasProyectadas} semanas (estimadas)`}>
               {formatearCentavos(proyeccion.ventasSemanales.central * proyeccion.semanasProyectadas)}
             </Casilla>
@@ -62,7 +64,7 @@ export function Estimaciones({ proyeccion }: { proyeccion: InformeCliente['proye
           <p className="caja-info">
             <span className="caja-info-icono">{ICONOS.info}</span>
             <span>
-              <strong>{TITULO_ESTIMACION}</strong> {notaEstimacion(proyeccion.historial[proyeccion.historial.length - 1]!.hasta)}
+              <strong>{TITULO_ESTIMACION}</strong> {notaEstimacion(proyeccion.historial[proyeccion.historial.length - 1]!.hasta, proyeccion.temporada)}
             </span>
           </p>
         </>

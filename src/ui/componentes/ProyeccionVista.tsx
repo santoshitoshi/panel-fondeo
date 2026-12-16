@@ -5,7 +5,7 @@ import { etiquetaEstado, formatearCentavos, formatearCobertura, formatearFechaLa
 
 const ANCHO = 460;
 const ALTO = 220;
-const M = { izq: 56, der: 8, arriba: 12, abajo: 28 };
+const M = { izq: 66, der: 8, arriba: 12, abajo: 28 };
 
 const dolares = (centavos: number): string => formatearCentavos(Math.round(centavos / 100) * 100).slice(0, -3);
 
@@ -64,7 +64,7 @@ export function ProyeccionVista({ proyeccion, horizonte }: { proyeccion: Proyecc
       </dl>
       <TarjetaPanel titulo="Ventas acumuladas estimadas" icono={ICONO_PROYECCION.ventas}><Grafico h={h} /></TarjetaPanel>
       <p className="caja-info" role="note">
-        <span><strong>Es una estimación, no una garantía.</strong> Repite el ritmo de las últimas semanas: no considera tendencia, estacionalidad ni feriados.
+        <span><strong>Es una estimación, no una garantía.</strong> {proyeccion.temporada ? ` ${proyeccion.temporada.nota}. Repite el ritmo de las últimas semanas, ajustado a la temporada: no considera tendencia ni feriados. ` : ' Repite el ritmo de las últimas semanas: no considera tendencia, estacionalidad ni feriados. '}
           Cuanto más lejos, más se abre la banda, porque la peor y la mejor semana pesan más.</span>
       </p>
     </div>

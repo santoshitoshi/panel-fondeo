@@ -5,6 +5,7 @@ import type { Alerta, Estado } from './alertas.ts';
 import type { FilaCartera } from './cartera.ts';
 import {
   coincideNombre, consultaSector, detalleKpisSector, leerBusqueda, saldosDeSector, textoCandidatos, textoEstados, textoMotivo, tendenciaVentas, textoPromedio,
+  proyeccionDeSector,
 } from './pantallaSector.ts';
 
 const alerta = (tipo: Alerta['tipo'], severidad: 'atencion' | 'riesgo') => ({ tipo, severidad }) as unknown as Alerta;
@@ -101,4 +102,12 @@ test('leerBusqueda: solo un texto, recortado a un largo razonable', () => {
 test('consultaSector: conserva lo que no se toca y omite los valores por defecto', () => {
   assert.equal(consultaSector({ subrubro: null, orden: 'alfabetico', q: '' }), '?');
   assert.equal(consultaSector({ subrubro: 'salon', orden: 'peor', q: 'la ñ & co' }), '?subrubro=salon&orden=peor&q=la+%C3%B1+%26+co');
+});
+
+test('D134: la proyección del sector suma las ventas estimadas de sus comercios y dice su temporada', () => {
+  const comercio = (rubro: Rubro, central: number | null) => ({ rubro, proyeccion: central === null ? null : { ventasSemanales: { central, bajo: 0, alto: 0 } } });
+  const clientes = [comercio('hotel', 1_000), comercio('tours', 500), comercio('autos', null), comercio('salon', 9_000)];
+  assert.deepEqual(proyeccionDeSector(clientes, 'turismo'), { semanal: 1_500, nota: 'Incluye temporada alta dic–abr' });
+  assert.deepEqual(proyeccionDeSector(clientes, 'comercio-y-servicios'), { semanal: 9_000, nota: null });
+  assert.deepEqual(proyeccionDeSector(clientes, 'salud'), { semanal: null, nota: null });
 });

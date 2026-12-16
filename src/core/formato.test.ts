@@ -5,6 +5,7 @@ import { sumarDias } from '../domain/fechas.ts';
 import type { Alerta } from './alertas.ts';
 import { evaluarAlertas } from './alertas.ts';
 import type { Comparacion, SemanaConciliada } from './conciliacion.ts';
+import { temporadaDeSector } from './estacionalidad.ts';
 import {
   etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, explicarAlerta, formatearFechaLarga, formatearCentavos, formatearCobertura,
   estadoCuotas, filasConciliacion, textoCuotas, formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia, nombreMes, abreviarHash, notaConciliacion, notaEstimacion, textoRenovacion } from './formato.ts';
@@ -221,5 +222,7 @@ test('los textos que comparten la pantalla y el PDF del informe salen de un solo
   assert.match(notaConciliacion({ efectivo: 100, tarjetas: 200 }, false), /efectivo \$1\.00, tarjetas \$2\.00\. En rojo/);
   assert.ok(!notaConciliacion({ efectivo: 0, tarjetas: 0 }, false).includes('Cripto'));
   assert.match(notaConciliacion({ efectivo: 0, tarjetas: 0 }, true), /Cripto \(simulado\)/);
-  assert.match(notaEstimacion('2026-12-13'), /las últimas 8 \(hasta 13 dic 2026\)\. No considera tendencia/);
+  assert.match(notaEstimacion('2026-12-13'), /las últimas 8 \(hasta 13 dic 2026\)\. No considera tendencia, estacionalidad ni feriados/);
+  const turismo = notaEstimacion('2026-12-13', temporadaDeSector('turismo'));
+  assert.match(turismo, /^Incluye temporada alta dic–abr\. .*No considera tendencia ni feriados\.$/);
 });

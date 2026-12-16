@@ -9,6 +9,8 @@ import { promedioMovil } from './grafico.ts';
 import type { PuntoDiario } from './metricas.ts';
 import type { OrdenComercios } from './rubros.ts';
 import { sectorDeRubro } from './sectores.ts';
+import { temporadaDeSector } from './estacionalidad.ts';
+import type { Proyeccion } from './proyeccion.ts';
 
 /** Semanas de la mini línea del saldo, las mismas que en Inicio. */
 export const SEMANAS_SALDO_SECTOR = 8;
@@ -52,6 +54,14 @@ export function textoCandidatos(nombres: readonly string[]): string {
   if (nombres.length === 1) return nombres[0]!;
   if (nombres.length === NOMBRES_A_LA_VISTA) return nombres.join(' y ');
   return `${nombres.slice(0, NOMBRES_A_LA_VISTA).join(', ')} y ${nombres.length - NOMBRES_A_LA_VISTA} más`;
+}
+
+/** Ventas semanales estimadas del sector (D134): la suma de sus comercios. null si ninguno tiene proyección. */
+export function proyeccionDeSector(
+  clientes: readonly { rubro: Rubro; proyeccion: Pick<Proyeccion, 'ventasSemanales'> | null }[], sector: Sector,
+): { semanal: Centavos | null; nota: string | null } {
+  const estimados = clientes.filter((c) => sectorDeRubro(c.rubro) === sector).flatMap((c) => (c.proyeccion === null ? [] : [c.proyeccion.ventasSemanales.central]));
+  return { semanal: estimados.length === 0 ? null : estimados.reduce((suma, v) => suma + v, 0), nota: temporadaDeSector(sector)?.nota ?? null };
 }
 
 /** Saldo por cobrar del sector al cierre de cada una de las últimas semanas, la más vieja primero. */

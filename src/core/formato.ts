@@ -4,6 +4,7 @@
 import type { Centavos, FechaISO, Rubro } from '../domain/types.ts';
 import type { Alerta, Estado } from './alertas.ts';
 import type { Comparacion, SemanaConciliada } from './conciliacion.ts';
+import type { Temporada } from './estacionalidad.ts';
 import type { Renovacion } from './renovacion.ts';
 
 // Formato es-PR (Puerto Rico): dólares, coma de miles y punto decimal. Se arma a mano y no con Intl,
@@ -190,9 +191,9 @@ export function textoRenovacion(r: Pick<Renovacion, 'candidato' | 'yaElegible' |
 
 export const TITULO_ESTIMACION = 'Estimación, no una garantía.';
 
-/** `hasta` es el último día de las semanas usadas. */
-export const notaEstimacion = (hasta: FechaISO): string =>
-  `Promedio de las últimas 4 semanas con más peso en las recientes (4-3-2-1); el rango es la peor y la mejor de las últimas 8 (hasta ${formatearFechaLarga(hasta)}). No considera tendencia, estacionalidad ni feriados.`;
+/** `hasta` es el último día de las semanas usadas. Con temporada (D134) la nombra y ya no dice que la ignora. */
+export const notaEstimacion = (hasta: FechaISO, temporada: Temporada | null = null): string =>
+  `${temporada === null ? '' : `${temporada.nota}. `}Promedio de las últimas 4 semanas con más peso en las recientes (4-3-2-1); el rango es la peor y la mejor de las últimas 8 (hasta ${formatearFechaLarga(hasta)}). No considera tendencia${temporada === null ? ', estacionalidad' : ''} ni feriados.`;
 
 export function notaConciliacion(pendiente: { efectivo: Centavos; tarjetas: Centavos }, cripto: boolean): string {
   const nota = `Pendiente de depositar, todavía sin vencer (no es una diferencia): efectivo ${formatearCentavos(pendiente.efectivo)}, tarjetas ${formatearCentavos(pendiente.tarjetas)}. En rojo, faltante de más de 5%. Diferencias menores a $1.00 se consideran iguales (redondeo de comisión).`;

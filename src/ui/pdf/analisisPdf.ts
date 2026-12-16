@@ -7,6 +7,7 @@ import type { InformeCliente } from '../../core/informe.ts';
 import type { ProyeccionHorizonte } from '../../core/proyeccion.ts';
 import { etiquetaEstado, etiquetaRubro, formatearCentavos, formatearCobertura, formatearFechaLarga } from '../../core/formato.ts';
 import { maximoDelEje } from '../../core/grafico.ts';
+import type { Temporada } from '../../core/estacionalidad.ts';
 import { etiquetaSector, sectorDeRubro } from '../../core/sectores.ts';
 import { ANCHO, ANCHO_CABECERA, asegurar, BASE, COLOR, COLOR_ESTADO, grilla, logo, MARGEN, parrafo, titulo, type Doc } from './informePdf.ts';
 
@@ -77,12 +78,13 @@ function grafico(doc: Doc, h: ProyeccionHorizonte): void {
   parrafo(doc, 'Línea sólida: ventas acumuladas estimadas. Zona celeste: de la peor a la mejor semana. Línea punteada: cuotas a cubrir.', { suave: true });
 }
 
-function proyeccion(doc: Doc, h: ProyeccionHorizonte | null): void {
+function proyeccion(doc: Doc, h: ProyeccionHorizonte | null, temporada: Temporada | null): void {
   titulo(doc, h === null ? 'Proyección' : `Proyección a ${h.dias} días`, 'estimación');
   if (h === null) {
     parrafo(doc, 'Faltan datos: se necesitan 4 semanas completas de ventas para estimar.');
     return;
   }
+  if (temporada !== null) parrafo(doc, `${temporada.nota}.`, { suave: true });
   const estado = h.estadoCentral;
   grilla(doc, [
     { etiqueta: 'Ventas proyectadas', valor: formatearCentavos(h.ventas.central), nota: `Entre ${formatearCentavos(h.ventas.bajo)} y ${formatearCentavos(h.ventas.alto)}` },
@@ -115,9 +117,10 @@ export function generarAnalisisPdf(
 
     cabecera(doc, c, analisis.origen.etiqueta);
     mensual(doc, analisis);
-    proyeccion(doc, horizonte);
+    const temporada = c.proyeccion?.temporada ?? null;
+    proyeccion(doc, horizonte, temporada);
     doc.moveDown(0.8);
-    parrafo(doc, `Análisis con datos al ${formatearFechaLarga(c.fechaCorte)}. ${analisis.origen.etiqueta}. Las proyecciones son estimaciones, no una garantía: no consideran tendencia, estacionalidad ni feriados. Datos de demostración.`, { suave: true });
+    parrafo(doc, `Análisis con datos al ${formatearFechaLarga(c.fechaCorte)}. ${analisis.origen.etiqueta}. Las proyecciones son estimaciones, no una garantía: no consideran tendencia${temporada === null ? ', estacionalidad' : ''} ni feriados. Datos de demostración.`, { suave: true });
 
     const total = doc.bufferedPageRange().count;
     for (let i = 0; i < total; i++) {

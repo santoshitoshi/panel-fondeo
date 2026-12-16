@@ -32,7 +32,9 @@ export function Kpi({ icono, tono, etiqueta, valor, tendencia, variacion, sub }:
 }
 
 /** Encabezado de la pantalla de sector: ícono de color, nombre y la franja de KPI del sector entero. */
-export function EncabezadoSector({ sector, kpis, detalle, saldos, fechas }: { sector: Sector; kpis: Kpis; detalle: DetalleSector; saldos: readonly number[]; fechas: FechasDeDatos }) {
+export function EncabezadoSector({ sector, kpis, detalle, saldos, proyeccion, fechas }: {
+  sector: Sector; kpis: Kpis; detalle: DetalleSector; saldos: readonly number[]; proyeccion: { semanal: number | null; nota: string | null }; fechas: FechasDeDatos;
+}) {
   return (
     <header className={`cabecera-sector sector-${sector}`}>
       <div className={`banda fx-foto fx-banda sector-${sector}`}>
@@ -51,6 +53,10 @@ export function EncabezadoSector({ sector, kpis, detalle, saldos, fechas }: { se
         <Kpi icono="saldo" tono="fucsia" etiqueta="Saldo por cobrar" valor={formatearCentavos(kpis.saldoPorCobrar)} tendencia={saldos} sub={`Últimas ${saldos.length} semanas`} />
         <Kpi icono="riesgo" tono="rojo" etiqueta="En Riesgo" valor={kpis.enRiesgo} sub={textoMotivo(detalle.motivoPrincipal)} />
         <Kpi icono="candidatos" tono="verde" etiqueta="Candidatos a renovar" valor={kpis.candidatos} sub={textoCandidatos(detalle.candidatos)} />
+        <Kpi
+          icono="cobrado" tono="violeta" etiqueta="Venta semanal estimada"
+          valor={proyeccion.semanal === null ? 'Sin datos' : formatearCentavos(proyeccion.semanal)} sub={proyeccion.nota ?? 'Estimación, no una garantía'}
+        />
       </dl>
     </header>
   );

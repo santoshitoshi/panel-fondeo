@@ -3,7 +3,7 @@ import { carteraDeLaPeticion } from '../../../../ui/datos/carteraDeLaPeticion.ts
 import { EncabezadoSector } from '../../../../ui/componentes/KpisSector.tsx';
 import { TarjetaComercio } from '../../../../ui/componentes/TarjetaComercio.tsx';
 import { ComerciosDeSector } from '../../../../ui/componentes/ComerciosDeSector.tsx';
-import { detalleKpisSector, saldosDeSector, tendenciaVentas } from '../../../../core/pantallaSector.ts';
+import { detalleKpisSector, proyeccionDeSector, saldosDeSector, tendenciaVentas } from '../../../../core/pantallaSector.ts';
 import { ordenDesdeTexto } from '../../../../core/rubros.ts';
 import { comerciosDeSector, esSector, kpisDeSector, subrubroDesdeTexto, subrubrosConComercios } from '../../../../core/sectores.ts';
 
@@ -29,6 +29,7 @@ export default async function PaginaSector({ params, searchParams }: Props) {
     <main className="pagina pagina-sector">
       <EncabezadoSector
         sector={sector} kpis={kpisDeSector(cartera, sector)} detalle={detalleKpisSector(cartera, sector)} saldos={saldosDeSector(clientes, sector, fechaCorte)}
+        proyeccion={proyeccionDeSector(clientes, sector)}
         fechas={{ fecha: fechaCorte, ...fechasHabilitadas }}
       />
       <ComerciosDeSector
