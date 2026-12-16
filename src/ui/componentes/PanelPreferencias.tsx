@@ -47,7 +47,7 @@ export function PanelPreferencias({ dialogoRef }: { dialogoRef: RefObject<HTMLDi
           <small className="pref-nota">El texto base mide 15, 17 o 19 px. El PDF no cambia.</small>
         </section>
 
-        <section className="envio-tarjeta" aria-labelledby={`${id}-sonido`}>
+        <section className="envio-tarjeta pref-sonidos" aria-labelledby={`${id}-sonido`}>
           <h3 id={`${id}-sonido`} className="envio-titulo">Sonidos</h3>
           <div className="envio-fila">
             <div className="envio-fila-texto">

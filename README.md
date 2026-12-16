@@ -189,5 +189,5 @@ Dos contratos más se cambian igual, y siempre del lado del servidor:
 
 ## Más documentación
 - [`docs/PLAN.md`](docs/PLAN.md): especificación inicial.
-- [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones D1–D116.
+- [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones D1–D117.
 - [`CLAUDE.md`](CLAUDE.md): arquitectura y reglas para trabajar con Claude Code.

@@ -1082,10 +1082,11 @@ html[data-letra='muy-grande'] { font-size: 19px; }
 .pref-letra-a[data-tam='2'] { font-size: 1.75rem; }
 .pref-letra-nombre { font-size: 0.8667rem; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
 .pref-nota { display: block; margin-top: 0.7rem; color: var(--texto-suave); font-size: 0.8667rem; line-height: 1.45; }
-.pref-volumen { padding: 0.2rem 0.7rem; border: 0; border-radius: 0.4rem; background: transparent; color: var(--texto-suave); font: inherit; font-size: 0.8667rem; font-weight: 600; cursor: pointer; transition: background-color var(--dur-press) var(--ease-out), color var(--dur-press) var(--ease-out); }
+.pref-volumen { padding: 0.2rem 0.7rem; border: 0; border-radius: 0.4rem; background: transparent; color: #55554f; font: inherit; font-size: 0.8667rem; font-weight: 600; cursor: pointer; transition: background-color var(--dur-press) var(--ease-out), color var(--dur-press) var(--ease-out); }
 .pref-volumen[aria-checked='true'] { background: var(--superficie); color: var(--indigo-oscuro); box-shadow: 0 1px 3px rgba(16, 24, 40, 0.18); }
 .pref-volumen:disabled { opacity: 0.5; cursor: default; }
 .pref-volumenes { flex: none; }
+.pref-sonidos .switch:not(:checked) { background: var(--texto-suave); } /* apagado, el gris general de .switch no se distingue de la tarjeta (D117) */
 @media (hover: hover) and (pointer: fine) {
   .pref-letra[aria-checked='false']:hover { border-color: var(--texto-suave); }
   .pref-volumen:not(:disabled):not([aria-checked='true']):hover { color: var(--texto); }
