@@ -38,6 +38,9 @@ export function formatearCobertura(cobertura: number): string {
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
+/** "13 dic": para títulos cortos. */
+export const formatearFechaCorta = (fecha: FechaISO): string => formatearFechaLarga(fecha).split(' ').slice(0, 2).join(' ');
+
 /** '2026-12-14' -> "14 dic 2026". Con el mes escrito no se confunde dd/mm con mm/dd. */
 export function formatearFechaLarga(fecha: FechaISO): string {
   const [anio, mes, dia] = fecha.split('-');

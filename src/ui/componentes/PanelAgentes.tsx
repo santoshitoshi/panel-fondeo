@@ -2,11 +2,12 @@
 
 import { useEffect, useState, type ComponentProps } from 'react';
 import type { Persona } from '../../core/actividad.ts';
-import { AGENTES, proximaEjecucion, type AgenteId, type ConfigsAgentes } from '../../core/agentes.ts';
+import { AGENTES, CATALOGO, proximaEjecucion, type AgenteId, type ConfigsAgentes } from '../../core/agentes.ts';
+import { agentesEjecutados, aplicarEjecucion } from '../../core/agentesEjecutados.ts';
 import { aplicarEntrega, aplicarPreparacion, proximaEnTexto } from '../../core/ejecucionAgentes.ts';
 import type { ComercioEnvio, Contacto } from '../../core/centralEnvios.ts';
 import type { CanalEnvio } from '../../core/envios.ts';
-import { formatearFechaLarga } from '../../core/formato.ts';
+import { formatearFechaCorta, formatearFechaLarga } from '../../core/formato.ts';
 import { aplicarResolucion, filasDeBandeja, type FilaBandeja } from '../../core/resolucionBandeja.ts';
 import { entregarResumenAhora, prepararAgenteAhora, resolverMensajes } from '../agentes/acciones.ts';
 import { useAlmacenAgentes } from '../agentes/useAlmacenAgentes.ts';
@@ -16,7 +17,7 @@ import { ActividadAgentes } from './ActividadAgentes.tsx';
 import { BandejaAgentes } from './BandejaAgentes.tsx';
 import { CentralEnvios } from './CentralEnvios.tsx';
 import { IconoBuzon, IconoCheck, IconoPower } from './IconosEnvio.tsx';
-import { ConfiguracionAgente } from './ConfiguracionAgente.tsx';
+import { ConfiguracionAgente, EnvioActivo } from './ConfiguracionAgente.tsx';
 import { TarjetaAgente } from './TarjetaAgente.tsx';
 import { TarjetaKpi } from './TarjetaKpi.tsx';
 import { TarjetaBandeja, type PestaniaBandeja } from './TarjetaBandeja.tsx';
@@ -35,11 +36,11 @@ type Props = {
 
 const plural = (n: number, uno: string, varios: string): string => `${n} ${n === 1 ? uno : varios}`;
 
-type EnTarjetaProps = Omit<ComponentProps<typeof ConfiguracionAgente>, 'agente' | 'render'> & { agente: AgenteId; children: ComponentProps<typeof ConfiguracionAgente>['render'] };
+type EnTarjetaProps = Omit<ComponentProps<typeof ConfiguracionAgente>, 'agente' | 'render'> & { agente: AgenteId; envioActivo: string; children: ComponentProps<typeof ConfiguracionAgente>['render'] };
 
-/** El agente 1 se configura por comercio (en la Central): su tarjeta no lleva ajustes ni vista previa propia. */
-function AgenteEnTarjeta({ agente, children, ...resto }: EnTarjetaProps) {
-  if (agente === 'informe_cliente') return <>{children({ campos: undefined, boton: undefined })}</>;
+/** El agente 1 se configura por comercio (en la Central): su tarjeta solo dice cuántos tienen el envío activo, sin vista previa. */
+function AgenteEnTarjeta({ agente, envioActivo, children, ...resto }: EnTarjetaProps) {
+  if (agente === 'informe_cliente') return <>{children({ campos: <EnvioActivo texto={envioActivo} />, boton: undefined })}</>;
   return <ConfiguracionAgente agente={agente} {...resto} render={children} />;
 }
 
@@ -91,7 +92,7 @@ export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAproba
       if (agente === 'informe_cliente') {
         const r = await envios.simular();
         if (r !== null) {
-          setAlmacen((a) => ({ ...a, ultimos: { ...a.ultimos, informe_cliente: { fecha, texto: r.texto, tono: r.error ? 'error' : 'pendiente' } } }));
+          setAlmacen((a) => aplicarEjecucion(a, 'informe_cliente', { fecha, texto: r.texto, tono: r.error ? 'error' : 'pendiente' }));
         }
       } else if (agente === 'resumen_diario') {
         const r = await entregarResumenAhora(configs.cobranza);
@@ -137,7 +138,7 @@ export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAproba
       setResolviendo(false);
     }
   };
-  const ejecutadosHoy = new Set(almacen.actividad.filter((r) => r.fecha === fecha).map((r) => r.agente)).size;
+  const ejecutados = agentesEjecutados(almacen, guardados, fecha);
   const agentesActivos = AGENTES.filter(activo).length;
   const internos = almacen.actividad.filter((r) => r.accion === 'tarea_analista' && r.fecha === fecha);
 
@@ -152,7 +153,7 @@ export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAproba
           tono="verde" icono={<IconoPower />} etiqueta="Agentes activos" valor={<>{agentesActivos}<small> de {AGENTES.length}</small></>}
           pie={agentesActivos === AGENTES.length ? 'Todos encendidos' : plural(AGENTES.length - agentesActivos, 'apagado', 'apagados')}
         />
-        <TarjetaKpi tono="violeta" icono={<IconoCheck />} etiqueta="Agentes ejecutados" valor={ejecutadosHoy} pie={`Con datos al ${formatearFechaLarga(fecha)}`} />
+        <TarjetaKpi tono="violeta" icono={<IconoCheck />} etiqueta={`Ejecutados el ${formatearFechaCorta(fecha)}`} valor={ejecutados.length} pie={ejecutados.length === 0 ? 'Ninguno todavía' : ejecutados.map((a) => CATALOGO[a].corto).join(', ')} />
       </dl>
 
       <div aria-live="polite">
@@ -163,7 +164,7 @@ export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAproba
 
       <div className="ag-tarjetas">
         {AGENTES.map((agente) => (
-          <AgenteEnTarjeta key={agente} agente={agente} configs={configs} onConfigs={(f) => setAlmacen((a) => ({ ...a, configs: f(a.configs) }))} fecha={fecha} momento={momento}>
+          <AgenteEnTarjeta key={agente} agente={agente} configs={configs} onConfigs={(f) => setAlmacen((a) => ({ ...a, configs: f(a.configs) }))} fecha={fecha} momento={momento} envioActivo={`${plural(activos.length, 'comercio', 'comercios')} de ${comercios.length}`}>
             {({ campos, boton }) => (
               <TarjetaAgente
                 agente={agente}
@@ -171,7 +172,6 @@ export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAproba
                 onActivo={(v) => cambiarActivo(agente, v)}
                 proxima={proximaEnTexto(proximaEjecucion(agente, configs, fecha, diasClientes))}
                 ultimo={almacen.ultimos[agente] ?? null}
-                contexto={agente === 'informe_cliente' ? `${plural(activos.length, 'comercio', 'comercios')} de ${comercios.length}` : undefined}
                 ocupado={ejecutando === agente || (agente === 'informe_cliente' && envios.ocupado)}
                 onSimular={() => void simular(agente)}
                 configuracion={campos}

@@ -55,9 +55,9 @@ test('D105: "Pendientes de aprobación" va en ámbar con texto e ícono oscuros'
   aa(color('.kb-ambar {', '--kb-tinta'), '#ffffff');
 });
 
-test('D105: "Agentes activos" en verde y "Agentes ejecutados" en violeta, ambas con texto blanco AA', () => {
+test('D105: "Agentes activos" en verde y "Ejecutados el …" en violeta, ambas con texto blanco AA', () => {
   assert.match(panel, /tono="verde"[^\n]*etiqueta="Agentes activos"/);
-  assert.match(panel, /tono="violeta"[^\n]*etiqueta="Agentes ejecutados"/);
+  assert.match(panel, /tono="violeta"[^\n]*etiqueta=\{`Ejecutados el /);
   aa('#ffffff', color('.ag-resumen .kb-verde .kb-banda', 'background'));
   aa('#ffffff', color('.kb-violeta {', '--kb-tinta'));
 });

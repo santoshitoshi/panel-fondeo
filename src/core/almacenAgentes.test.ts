@@ -5,7 +5,7 @@ import { CONFIGS_PREDETERMINADAS } from './agentes.ts';
 
 test('el almacén vacío: configuración de fábrica, sin bandeja ni actividad', () => {
   assert.equal(CLAVE_ALMACEN, 'panel-fondeo:agentes:v1');
-  assert.deepEqual(ALMACEN_VACIO, { configs: CONFIGS_PREDETERMINADAS, ultimos: {}, bandeja: [], actividad: [] });
+  assert.deepEqual(ALMACEN_VACIO, { configs: CONFIGS_PREDETERMINADAS, ultimos: {}, ejecuciones: {}, bandeja: [], actividad: [] });
 });
 
 test('leerAlmacen: texto nulo, roto o de otra versión cae en el vacío', () => {
@@ -19,6 +19,7 @@ test('ida y vuelta: lo que se guarda es lo que se lee', () => {
   const a: AlmacenAgentes = {
     configs: { ...CONFIGS_PREDETERMINADAS, prestamista: { activo: true, dia: 5 } },
     ultimos: { cobranza: { fecha: '2026-12-13', texto: '4 avisos preparados', tono: 'pendiente' } },
+    ejecuciones: { cobranza: ['2026-12-12', '2026-12-13'] },
     bandeja: [{ id: 'x', agente: 'informe_prestamista', clienteId: null, fecha: '2026-12-13', canal: 'email', partes: ['informe_prestamista'], mes: null, titulo: 'Prestamista', resumen: 'Resumen de diciembre 2026', estado: 'pendiente' }],
     actividad: [{ id: 'r1', fecha: '2026-12-13', agente: 'informe_prestamista', accion: 'preparado', detalle: 'Informe armado', clienteId: null, preparadoPor: { usuario: 'analista', rol: 'analista' }, aprobadoPor: null }],
   };

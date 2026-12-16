@@ -62,6 +62,7 @@ function Cuerpo<T>({ carga, children }: { carga: Carga<T> | null; children: (d: 
 }
 
 const ICONO_CALENDARIO = <Trazos><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8 3v4M16 3v4" /></Trazos>;
+const ICONO_COMERCIO = <Trazos><path d="M4 9l1.5-5h13L20 9" /><path d="M5 9v11h14V9" /><path d="M9 20v-6h6v6" /></Trazos>;
 const ICONO_HORA = <IconoReloj />;
 
 /** Un ajuste en su casilla con ícono. */
@@ -71,6 +72,19 @@ function Campo({ icono, etiqueta, htmlFor, children }: { icono: ReactNode; etiqu
       <span className="casilla-icono" aria-hidden="true">{icono}</span>
       <label htmlFor={htmlFor}>{etiqueta}</label>
       <div className="ag-campo-control">{children}</div>
+    </div>
+  );
+}
+
+/** El ajuste del agente 1: es de solo lectura, porque se cambia comercio por comercio en la Central. */
+export function EnvioActivo({ texto }: { texto: string }) {
+  return (
+    <div className="ag-config">
+      <div className="ag-campo">
+        <span className="casilla-icono" aria-hidden="true">{ICONO_COMERCIO}</span>
+        <span className="ag-campo-titulo">Envío activo</span>
+        <div className="ag-campo-control ag-resultado-texto">{texto}</div>
+      </div>
     </div>
   );
 }

@@ -18,6 +18,8 @@ export type DestinoAgente = 'cliente' | 'prestamista' | 'analista';
 
 export type InfoAgente = {
   nombre: string;
+  /** Para listas apretadas, como la KPI de ejecutados. */
+  corto: string;
   descripcion: string;
   destino: DestinoAgente;
   /** Lo que sale a un cliente o al prestamista pasa por la bandeja de aprobación; el resumen del analista es interno. */
@@ -27,24 +29,28 @@ export type InfoAgente = {
 export const CATALOGO: Readonly<Record<AgenteId, InfoAgente>> = {
   informe_cliente: {
     nombre: 'Informe mensual al cliente',
+    corto: 'Informe mensual',
     descripcion: 'Cada mes le envía a cada comercio el resumen de sus ventas, pagos y saldo.',
     destino: 'cliente',
     requiereAprobacion: true,
   },
   informe_prestamista: {
     nombre: 'Informe al prestamista',
+    corto: 'Prestamista',
     descripcion: 'Cada mes arma el resumen de la cartera para el inversor: cobranza, riesgos y proyección.',
     destino: 'prestamista',
     requiereAprobacion: true,
   },
   cobranza: {
     nombre: 'Cobranza preventiva',
+    corto: 'Cobranza',
     descripcion: 'Recuerda la cuota antes de que venza y da seguimiento a las atrasadas, con un tono cada vez más directo y siempre respetuoso.',
     destino: 'cliente',
     requiereAprobacion: true,
   },
   resumen_diario: {
     nombre: 'Resumen diario del analista',
+    corto: 'Resumen',
     descripcion: 'Cada día le entrega al analista las acciones de hoy de la cartera.',
     destino: 'analista',
     requiereAprobacion: false,

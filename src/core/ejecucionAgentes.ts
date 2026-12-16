@@ -6,6 +6,7 @@ import type { FechaISO } from '../domain/types.ts';
 import { registrar, type Persona, type RegistroActividad } from './actividad.ts';
 import type { AlmacenAgentes, UltimoResultado } from './almacenAgentes.ts';
 import type { AgenteId, Ejecucion } from './agentes.ts';
+import { aplicarEjecucion } from './agentesEjecutados.ts';
 import type { ItemBandeja } from './bandeja.ts';
 import type { GuardadosPorComercio } from './centralEnvios.ts';
 import { formatearFechaLarga } from './formato.ts';
@@ -71,7 +72,7 @@ export function aplicarPreparacion(
 
   const resumen: ResumenPreparacion = { nuevos: plan.agregar.length, repetidos: plan.repetidos.length, pospuestos, tareas };
   return {
-    almacen: { ...almacen, bandeja: [...plan.agregar, ...almacen.bandeja], actividad, ultimos: { ...almacen.ultimos, [agente]: { fecha, ...textoResultado(resumen) } } },
+    almacen: aplicarEjecucion({ ...almacen, bandeja: [...plan.agregar, ...almacen.bandeja], actividad }, agente, { fecha, ...textoResultado(resumen) }),
     resumen,
   };
 }
@@ -80,11 +81,10 @@ export function aplicarPreparacion(
 export function aplicarEntrega(almacen: AlmacenAgentes, e: Entregado, por: Persona): AlmacenAgentes {
   const n = almacen.actividad.filter((r) => r.agente === 'resumen_diario' && r.accion === 'entregado' && r.fecha === e.fecha).length;
   const detalle = `${plural(e.acciones, 'acción', 'acciones')} y ${plural(e.avisosAlAnalista, 'aviso', 'avisos')} de cobranza, a ${e.destinatario}`;
-  return {
+  return aplicarEjecucion({
     ...almacen,
     actividad: registrar(almacen.actividad, { id: `entregado:${e.fecha}:${n + 1}`, fecha: e.fecha, agente: 'resumen_diario', accion: 'entregado', detalle, clienteId: null, preparadoPor: por, aprobadoPor: null }),
-    ultimos: { ...almacen.ultimos, resumen_diario: { fecha: e.fecha, texto: `Entregado a ${e.destinatario}: ${plural(e.acciones, 'acción', 'acciones')}`, tono: 'ok' } },
-  };
+  }, 'resumen_diario', { fecha: e.fecha, texto: `Entregado a ${e.destinatario}: ${plural(e.acciones, 'acción', 'acciones')}`, tono: 'ok' });
 }
 
 /** "Apagado", o la fecha de la próxima ejecución y, si el agente corre a una hora, la hora. */

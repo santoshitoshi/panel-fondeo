@@ -18,13 +18,15 @@ export type UltimoResultado = { fecha: FechaISO; texto: string; tono: TonoResult
 export type AlmacenAgentes = {
   configs: ConfigsAgentes;
   ultimos: Partial<Record<AgenteId, UltimoResultado>>;
+  /** Fechas de datos en que se ejecutó cada agente (D106). */
+  ejecuciones: Partial<Record<AgenteId, FechaISO[]>>;
   bandeja: ItemBandeja[];
   actividad: RegistroActividad[];
 };
 
-export const ALMACEN_VACIO: AlmacenAgentes = { configs: CONFIGS_PREDETERMINADAS, ultimos: {}, bandeja: [], actividad: [] };
+export const ALMACEN_VACIO: AlmacenAgentes = { configs: CONFIGS_PREDETERMINADAS, ultimos: {}, ejecuciones: {}, bandeja: [], actividad: [] };
 
-const vacio = (): AlmacenAgentes => ({ configs: leerConfigs(null), ultimos: {}, bandeja: [], actividad: [] });
+const vacio = (): AlmacenAgentes => ({ configs: leerConfigs(null), ultimos: {}, ejecuciones: {}, bandeja: [], actividad: [] });
 const esObjeto = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const TONOS: readonly unknown[] = ['ok', 'pendiente', 'vacio', 'error'];
 
@@ -40,6 +42,16 @@ function leerUltimos(x: unknown): AlmacenAgentes['ultimos'] {
   return r;
 }
 
+function leerEjecuciones(x: unknown): AlmacenAgentes['ejecuciones'] {
+  const r: AlmacenAgentes['ejecuciones'] = {};
+  if (!esObjeto(x)) return r;
+  for (const [id, v] of Object.entries(x)) {
+    if (!esAgente(id) || !Array.isArray(v)) continue;
+    r[id] = v.filter((f): f is string => typeof f === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f));
+  }
+  return r;
+}
+
 export function leerAlmacen(texto: string | null): AlmacenAgentes {
   if (texto === null) return vacio();
   let crudo: unknown;
@@ -49,7 +61,7 @@ export function leerAlmacen(texto: string | null): AlmacenAgentes {
     return vacio();
   }
   if (!esObjeto(crudo) || crudo.version !== VERSION) return vacio();
-  return { configs: leerConfigs(crudo.configs), ultimos: leerUltimos(crudo.ultimos), bandeja: leerBandeja(crudo.bandeja), actividad: leerActividad(crudo.actividad) };
+  return { configs: leerConfigs(crudo.configs), ultimos: leerUltimos(crudo.ultimos), ejecuciones: leerEjecuciones(crudo.ejecuciones), bandeja: leerBandeja(crudo.bandeja), actividad: leerActividad(crudo.actividad) };
 }
 
 export const serializarAlmacen = (a: AlmacenAgentes): string => JSON.stringify({ version: VERSION, ...a });
