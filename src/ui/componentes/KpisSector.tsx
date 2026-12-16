@@ -7,6 +7,7 @@ import { etiquetaSector, type KpisSector as Kpis } from '../../core/sectores.ts'
 import { textoCandidatos, textoEstados, textoMotivo, textoPromedio, type DetalleSector } from '../../core/pantallaSector.ts';
 import { ChipTexto, migaInicio, migaSector, Migas } from './Cabecera.tsx';
 import { Trazos } from './Casilla.tsx';
+import { TarjetaKpi, type Tono } from './TarjetaKpi.tsx';
 import { Tendencia, VariacionMes } from './Tendencia.tsx';
 
 const ICONOS = {
@@ -20,14 +21,13 @@ const ICONOS = {
 } as const;
 
 /** Con `tendencia` (y `variacion`) la tarjeta suma una mini línea de las últimas semanas y la variación contra el mes anterior; con `sub`, una línea secundaria al pie. */
-export function Kpi({ icono, tono, etiqueta, valor, tendencia, variacion, sub }: { icono: keyof typeof ICONOS; tono: string; etiqueta: string; valor: ReactNode; tendencia?: readonly number[]; variacion?: number | null; sub?: ReactNode }) {
+export function Kpi({ icono, tono, etiqueta, valor, tendencia, variacion, sub }: { icono: keyof typeof ICONOS; tono: Tono; etiqueta: string; valor: ReactNode; tendencia?: readonly number[]; variacion?: number | null; sub?: ReactNode }) {
   return (
-    <div className="kpi-sector">
-      <dt><span className={`kpi-sector-icono kpi-${tono}`}>{ICONOS[icono]}</span>{etiqueta}</dt>
-      <dd>{valor}</dd>
-      {tendencia !== undefined && <Tendencia valores={tendencia} />}
-      {(variacion !== undefined || sub !== undefined) && <dd className="kpi-pie">{variacion !== undefined ? <VariacionMes variacion={variacion} /> : sub}</dd>}
-    </div>
+    <TarjetaKpi
+      tono={tono} icono={ICONOS[icono]} etiqueta={etiqueta} valor={valor}
+      tendencia={tendencia && <Tendencia valores={tendencia} />}
+      pie={variacion !== undefined ? <VariacionMes variacion={variacion} /> : sub}
+    />
   );
 }
 
@@ -47,10 +47,10 @@ export function EncabezadoSector({ sector, kpis, detalle, saldos, fechas }: { se
       </div>
       <dl className="kpis-sector sx-kpis">
         <Kpi icono="comercios" tono="indigo" etiqueta="Comercios" valor={kpis.comercios} sub={textoEstados(detalle.riesgo, detalle.atencion)} />
-        <Kpi icono="prestado" tono="celeste" etiqueta="Monto prestado" valor={formatearCentavos(kpis.montoPrestado)} sub={textoPromedio(detalle.promedioPrestado, kpis.comercios)} />
-        <Kpi icono="saldo" tono="violeta" etiqueta="Saldo por cobrar" valor={formatearCentavos(kpis.saldoPorCobrar)} tendencia={saldos} sub={`Últimas ${saldos.length} semanas`} />
-        <Kpi icono="riesgo" tono="riesgo" etiqueta="En Riesgo" valor={kpis.enRiesgo} sub={textoMotivo(detalle.motivoPrincipal)} />
-        <Kpi icono="candidatos" tono="ok" etiqueta="Candidatos a renovar" valor={kpis.candidatos} sub={textoCandidatos(detalle.candidatos)} />
+        <Kpi icono="prestado" tono="cian" etiqueta="Monto prestado" valor={formatearCentavos(kpis.montoPrestado)} sub={textoPromedio(detalle.promedioPrestado, kpis.comercios)} />
+        <Kpi icono="saldo" tono="fucsia" etiqueta="Saldo por cobrar" valor={formatearCentavos(kpis.saldoPorCobrar)} tendencia={saldos} sub={`Últimas ${saldos.length} semanas`} />
+        <Kpi icono="riesgo" tono="rojo" etiqueta="En Riesgo" valor={kpis.enRiesgo} sub={textoMotivo(detalle.motivoPrincipal)} />
+        <Kpi icono="candidatos" tono="verde" etiqueta="Candidatos a renovar" valor={kpis.candidatos} sub={textoCandidatos(detalle.candidatos)} />
       </dl>
     </header>
   );

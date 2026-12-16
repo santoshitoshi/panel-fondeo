@@ -18,6 +18,7 @@ import { CentralEnvios } from './CentralEnvios.tsx';
 import { IconoBuzon, IconoCheck, IconoPower } from './IconosEnvio.tsx';
 import { ConfiguracionAgente } from './ConfiguracionAgente.tsx';
 import { TarjetaAgente } from './TarjetaAgente.tsx';
+import { TarjetaKpi } from './TarjetaKpi.tsx';
 import { TarjetaBandeja, type PestaniaBandeja } from './TarjetaBandeja.tsx';
 
 type Props = {
@@ -143,21 +144,15 @@ export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAproba
   return (
     <>
       <dl className="kpis-sector ag-resumen">
-        <div className="kpi-sector">
-          <dt><span className="kpi-sector-icono kpi-indigo"><IconoBuzon /></span>Pendientes de aprobación</dt>
-          <dd>{pendientes}</dd>
-          <dd className="kpi-pie">{pendientes === 0 ? 'Nada por aprobar' : puedeAprobar ? 'Puedes aprobarlos en la bandeja' : 'Requieren Supervisor o Administrador'}</dd>
-        </div>
-        <div className="kpi-sector">
-          <dt><span className="kpi-sector-icono kpi-celeste"><IconoPower /></span>Agentes activos</dt>
-          <dd>{agentesActivos}<small> de {AGENTES.length}</small></dd>
-          <dd className="kpi-pie">{agentesActivos === AGENTES.length ? 'Todos encendidos' : plural(AGENTES.length - agentesActivos, 'apagado', 'apagados')}</dd>
-        </div>
-        <div className="kpi-sector">
-          <dt><span className="kpi-sector-icono kpi-violeta"><IconoCheck /></span>Agentes ejecutados</dt>
-          <dd>{ejecutadosHoy}</dd>
-          <dd className="kpi-pie">Con datos al {formatearFechaLarga(fecha)}</dd>
-        </div>
+        <TarjetaKpi
+          tono="indigo" icono={<IconoBuzon />} etiqueta="Pendientes de aprobación" valor={pendientes}
+          pie={pendientes === 0 ? 'Nada por aprobar' : puedeAprobar ? 'Puedes aprobarlos en la bandeja' : 'Requieren Supervisor o Administrador'}
+        />
+        <TarjetaKpi
+          tono="cian" icono={<IconoPower />} etiqueta="Agentes activos" valor={<>{agentesActivos}<small> de {AGENTES.length}</small></>}
+          pie={agentesActivos === AGENTES.length ? 'Todos encendidos' : plural(AGENTES.length - agentesActivos, 'apagado', 'apagados')}
+        />
+        <TarjetaKpi tono="violeta" icono={<IconoCheck />} etiqueta="Agentes ejecutados" valor={ejecutadosHoy} pie={`Con datos al ${formatearFechaLarga(fecha)}`} />
       </dl>
 
       <div aria-live="polite">

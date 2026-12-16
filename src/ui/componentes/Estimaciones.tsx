@@ -46,14 +46,14 @@ export function Estimaciones({ proyeccion }: { proyeccion: InformeCliente['proye
       ) : (
         <>
           <dl className="casillas-prestamo casillas-estimacion">
-            <Casilla icono={ICONOS.ventas} etiqueta="Ventas por semana (estimadas)">{formatearCentavos(proyeccion.ventasSemanales.central)}</Casilla>
-            <Casilla icono={ICONOS.proximas} etiqueta={`Próximas ${proyeccion.semanasProyectadas} semanas (estimadas)`}>
+            <Casilla icono={ICONOS.ventas} tono="indigo" etiqueta="Ventas por semana (estimadas)">{formatearCentavos(proyeccion.ventasSemanales.central)}</Casilla>
+            <Casilla icono={ICONOS.proximas} tono="azul" etiqueta={`Próximas ${proyeccion.semanasProyectadas} semanas (estimadas)`}>
               {formatearCentavos(proyeccion.ventasSemanales.central * proyeccion.semanasProyectadas)}
             </Casilla>
-            <Casilla icono={ICONOS.cobertura} etiqueta="Cobertura de cuota estimada">
+            <Casilla icono={ICONOS.cobertura} tono="violeta" etiqueta="Cobertura de cuota estimada">
               <span className="valor-chip">{formatearCobertura(proyeccion.cobertura.central)}<ChipEstado estado={proyeccion.estadoCentral} /></span>
             </Casilla>
-            <Casilla icono={ICONOS.peor} etiqueta="Cobertura en la peor semana">
+            <Casilla icono={ICONOS.peor} tono="pizarra" etiqueta="Cobertura en la peor semana">
               <span className="valor-chip">{formatearCobertura(proyeccion.cobertura.bajo)}<ChipEstado estado={proyeccion.estadoBajo} /></span>
               <small>Mejor semana {formatearCobertura(proyeccion.cobertura.alto)}</small>
             </Casilla>

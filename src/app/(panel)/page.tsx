@@ -42,11 +42,11 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       <PortadaInicio saludo={saludoPorHora(horaLocal())} nombre={ETIQUETA_ROL[sesion?.rol ?? 'analista']} frase={fraseResumen(enRiesgo.length, candidatos.length, momentoDeFecha(fechaCorte, fechasHabilitadas.hasta))} fechas={{ fecha: fechaCorte, ...fechasHabilitadas }} comercios={comerciosEnvio} contactos={contactos} puedeAprobar={puede(sesion?.rol, 'aprobar_envios')} persona={sesion === null ? null : { usuario: sesion.usuario, rol: sesion.rol }} />
 
       <dl className="kpis-sector kpis-cartera">
-        <Kpi icono="prestado" tono="celeste" etiqueta="Monto prestado" valor={formatearCentavos(kpis.montoPrestado)} sub={textoPrestamos(detalle.prestamos)} />
-        <Kpi icono="saldo" tono="violeta" etiqueta="Saldo por cobrar" valor={formatearCentavos(kpis.saldoPorCobrar)} tendencia={tendencias.saldo.tendencia} variacion={tendencias.saldo.variacion} />
+        <Kpi icono="prestado" tono="cian" etiqueta="Monto prestado" valor={formatearCentavos(kpis.montoPrestado)} sub={textoPrestamos(detalle.prestamos)} />
+        <Kpi icono="saldo" tono="fucsia" etiqueta="Saldo por cobrar" valor={formatearCentavos(kpis.saldoPorCobrar)} tendencia={tendencias.saldo.tendencia} variacion={tendencias.saldo.variacion} />
         <Kpi icono="cobrado" tono="azul" etiqueta="Cobrado este mes" valor={formatearCentavos(kpis.cobradoMes)} tendencia={tendencias.cobrado.tendencia} sub={textoCumplimiento(tendencias.cobrado.porcentajeEsperado)} />
-        <Kpi icono="atrasadas" tono="riesgo" etiqueta="Cuotas atrasadas" valor={kpis.cuotasAtrasadas} sub={textoComerciosAtrasados(detalle.comerciosAtrasados)} />
-        <Kpi icono="candidatos" tono="indigo" etiqueta="Candidatos a renovar" valor={kpis.candidatos} sub={textoCandidatosPorSector(detalle.candidatosPorSector)} />
+        <Kpi icono="atrasadas" tono="rojo" etiqueta="Cuotas atrasadas" valor={kpis.cuotasAtrasadas} sub={textoComerciosAtrasados(detalle.comerciosAtrasados)} />
+        <Kpi icono="candidatos" tono="verde" etiqueta="Candidatos a renovar" valor={kpis.candidatos} sub={textoCandidatosPorSector(detalle.candidatosPorSector)} />
         <KpiEstadoCartera totales={totalesCartera(cartera)} />
       </dl>
 

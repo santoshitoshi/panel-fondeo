@@ -13,7 +13,7 @@ export function Lista({ id, titulo, tono, icono, cantidad, pie, children }: { id
   return (
     <section className="lista-inicio" aria-labelledby={id}>
       <header className={`lista-cabeza cinta-lista cinta-${tono}`}>
-        <span className={`kpi-sector-icono kpi-${tono}`}>{icono}</span>
+        <span className="kb-icono">{icono}</span>
         <h2 id={id}>{titulo}</h2>
         <span className="lista-cantidad cinta-cantidad">{cantidad}</span>
       </header>

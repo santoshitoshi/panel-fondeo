@@ -32,15 +32,15 @@ export function Prestamo({ c }: { c: InformeCliente }) {
         </p>
       </div>
       <dl className="casillas-prestamo destacadas">
-        <Casilla icono={ICONOS.saldo} etiqueta="Saldo" grande>{formatearCentavos(p.saldo)}</Casilla>
-        <Casilla icono={ICONOS.proximo} etiqueta="Próximo pago" grande>{p.proximoPago ? formatearFechaLarga(p.proximoPago) : 'Sin cuotas pendientes'}</Casilla>
+        <Casilla icono={ICONOS.saldo} tono="indigo" fuerte etiqueta="Saldo" grande>{formatearCentavos(p.saldo)}</Casilla>
+        <Casilla icono={ICONOS.proximo} tono="azul" etiqueta="Próximo pago" grande>{p.proximoPago ? formatearFechaLarga(p.proximoPago) : 'Sin cuotas pendientes'}</Casilla>
       </dl>
       <dl className="casillas-prestamo casillas-fluidas">
-        <Casilla icono={ICONOS.otorgado} etiqueta="Otorgado">{formatearCentavos(p.montoOtorgado)}<small>el {formatearFechaLarga(p.fechaOtorgado)}</small></Casilla>
-        <Casilla icono={ICONOS.total} etiqueta="Total a pagar">{formatearCentavos(p.totalAPagar)}</Casilla>
-        <Casilla icono={ICONOS.cuota} etiqueta="Cuota semanal">{formatearCentavos(p.cuotaSemanal)}</Casilla>
-        <Casilla icono={ICONOS.pagado} etiqueta="Pagado">{formatearCentavos(p.pagado)}</Casilla>
-        <Casilla icono={ICONOS.fecha} etiqueta={p.saldado ? 'Saldado el' : 'Fecha de saldo'}>{p.fechaSaldo ? formatearFechaLarga(p.fechaSaldo) : '—'}</Casilla>
+        <Casilla icono={ICONOS.otorgado} tono="cian" etiqueta="Otorgado">{formatearCentavos(p.montoOtorgado)}<small>el {formatearFechaLarga(p.fechaOtorgado)}</small></Casilla>
+        <Casilla icono={ICONOS.total} tono="violeta" etiqueta="Total a pagar">{formatearCentavos(p.totalAPagar)}</Casilla>
+        <Casilla icono={ICONOS.cuota} tono="fucsia" etiqueta="Cuota semanal">{formatearCentavos(p.cuotaSemanal)}</Casilla>
+        <Casilla icono={ICONOS.pagado} tono="turquesa" etiqueta="Pagado">{formatearCentavos(p.pagado)}</Casilla>
+        <Casilla icono={ICONOS.fecha} tono="pizarra" etiqueta={p.saldado ? 'Saldado el' : 'Fecha de saldo'}>{p.fechaSaldo ? formatearFechaLarga(p.fechaSaldo) : '—'}</Casilla>
       </dl>
     </section>
   );

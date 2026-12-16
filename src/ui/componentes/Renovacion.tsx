@@ -32,8 +32,8 @@ export function Renovacion({ renovacion: r }: { renovacion: InformeCliente['reno
         <span className="marca-umbral" style={{ left: `${r.umbralPct}%` }}><b>{r.umbralPct}%</b></span>
       </div>
       <dl className="casillas">
-        <div><dt>Pagado</dt><dd>{formatearPorcentaje(r.fraccionPagada)}<small>umbral {formatearCentavos(r.montoUmbral)}</small></dd></div>
-        <div><dt>{r.yaElegible ? 'Puede aplicar desde' : 'Podrá aplicar desde'}</dt><dd>{formatearFechaLarga(r.fechaElegible)}</dd></div>
+        <div className="kb-casilla kb-turquesa"><dt>Pagado</dt><dd>{formatearPorcentaje(r.fraccionPagada)}<small>umbral {formatearCentavos(r.montoUmbral)}</small></dd></div>
+        <div className="kb-casilla kb-azul"><dt>{r.yaElegible ? 'Puede aplicar desde' : 'Podrá aplicar desde'}</dt><dd>{formatearFechaLarga(r.fechaElegible)}</dd></div>
         {veredicto.motivos.length > 0 && (
           <div className="casilla-ancha"><dt>Motivo</dt><dd className="chips">{veredicto.motivos.map((m) => <span key={m} className={`chip-severidad severidad-${veredicto.tono}`}>{m}</span>)}</dd></div>
         )}
