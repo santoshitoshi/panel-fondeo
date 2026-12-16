@@ -11,6 +11,15 @@ test('configuracionDeAcceso usa el secreto de demo si no hay variable, y toma AU
   assert.equal(configuracionDeAcceso({ AUTH_SECRETO: '  ' }).secreto, configuracionDeAcceso({}).secreto);
 });
 
+test('en producción no hay secreto de demo: falta, vacío o el valor del código lanzan un error que dice qué cargar', () => {
+  const porDefecto = configuracionDeAcceso({}).secreto;
+  for (const AUTH_SECRETO of [undefined, '  ', porDefecto]) {
+    assert.throws(() => configuracionDeAcceso({ NODE_ENV: 'production', AUTH_SECRETO }), /AUTH_SECRETO/);
+  }
+  assert.equal(configuracionDeAcceso({ NODE_ENV: 'production', AUTH_SECRETO: 's' }).secreto, 's');
+  assert.equal(configuracionDeAcceso({ NODE_ENV: 'development' }).secreto, porDefecto);
+});
+
 test('un token recién creado devuelve el usuario y el rol', async () => {
   for (const rol of ['analista', 'supervisor', 'administrador'] as const) {
     const t = await crearToken({ usuario: 'u', rol }, secreto, 1_000);

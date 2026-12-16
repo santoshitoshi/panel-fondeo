@@ -11,9 +11,18 @@ export interface ConfiguracionAcceso {
 
 const SECRETO_POR_DEFECTO = 'secreto-de-demo-cambiar-en-env';
 
+export const MENSAJE_SIN_SECRETO =
+  'Error de configuración: falta la variable de entorno AUTH_SECRETO, o tiene el valor de demo que está en el código. ' +
+  'Cárgala en el servidor con una cadena larga al azar y vuelve a publicar la app (ver "Publicar en Vercel" en el README).';
+
+export class ErrorDeConfiguracion extends Error {}
+
+/** En producción no hay valor por defecto (D129): con el secreto que está en el código cualquiera fabrica una sesión. */
 export function configuracionDeAcceso(env: Record<string, string | undefined>): ConfiguracionAcceso {
   const v = env.AUTH_SECRETO?.trim();
-  return { secreto: v !== undefined && v !== '' ? v : SECRETO_POR_DEFECTO };
+  if (v !== undefined && v !== '' && v !== SECRETO_POR_DEFECTO) return { secreto: v };
+  if (env.NODE_ENV === 'production') throw new ErrorDeConfiguracion(MENSAJE_SIN_SECRETO);
+  return { secreto: SECRETO_POR_DEFECTO };
 }
 
 /** Comparación en tiempo constante (no corta en la primera diferencia). */

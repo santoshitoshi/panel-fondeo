@@ -1,12 +1,20 @@
 import { NextResponse } from 'next/server.js';
 import type { NextRequest } from 'next/server.js';
 import { ENCABEZADO_FECHA } from './core/fechaDatos.ts';
-import { NOMBRE_COOKIE, configuracionDeAcceso, esRutaPublica, leerSesion } from './core/sesion.ts';
+import { ErrorDeConfiguracion, NOMBRE_COOKIE, configuracionDeAcceso, esRutaPublica, leerSesion } from './core/sesion.ts';
 
 // Sin sesión válida, todo redirige a /login (D52). Con sesión, /login lleva a Inicio.
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const { secreto } = configuracionDeAcceso(process.env);
+  let secreto: string;
+  try {
+    ({ secreto } = configuracionDeAcceso(process.env));
+  } catch (error) {
+    if (!(error instanceof ErrorDeConfiguracion)) throw error;
+    // Sin secreto no se sirve nada (D129): se dice el motivo en pantalla y en el registro del servidor.
+    console.error(error.message);
+    return new NextResponse(error.message, { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  }
   const conSesion = (await leerSesion(request.cookies.get(NOMBRE_COOKIE)?.value, secreto, Date.now())) !== null;
   if (esRutaPublica(pathname)) {
     return conSesion ? NextResponse.redirect(new URL('/', request.url)) : NextResponse.next();
