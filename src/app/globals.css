@@ -331,7 +331,7 @@ li.medio-item { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6
 .casillas-fluidas > .casilla-prestamo { flex: 1 1 12rem; }
 
 /* ---------- Login (D52) ---------- */
-.login { min-height: 100vh; display: grid; place-items: center; padding: 1.6rem; background: var(--fondo) url('../../public/fondos/fondo-general.webp') center / cover no-repeat; }
+.login { min-height: 100vh; display: grid; place-items: center; padding: 1.6rem; }
 .login-tarjeta { width: min(100%, 26.6667rem); gap: 1.3333rem; padding: 2.1333rem 1.8667rem 1.6rem; border-radius: var(--radio); box-shadow: 0 0.2667rem 0.9333rem rgba(16, 24, 40, 0.14), 0 1.8667rem 4.2667rem rgba(16, 24, 40, 0.28); animation: login-entra 240ms var(--ease-out) both; }
 @keyframes login-entra { from { opacity: 0; transform: translateY(0.5333rem) scale(0.98); } }
 .login-marca { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; text-align: center; }
@@ -1592,14 +1592,22 @@ button.boton[data-motivo]:disabled::after { content: attr(data-motivo); display:
 .fx-banda .fd-chip[aria-expanded='true'] { border-color: #fff; }
 @media (hover: hover) and (pointer: fine) { .fx-banda .fd-chip:hover { border-color: #fff; background: rgba(6, 14, 30, 0.76); } }
 
-/* Fondo de todo el panel (D97), una sola vez en el layout: capa fija detrás del contenido (no usa background-attachment, que en móviles se redibuja al desplazar). */
-.contenido::before {
-  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+/* Fondo general (D97, D112; prefijo fg-): una sola capa fija detrás del contenido, en el panel y en el login (no usa background-attachment, que en móviles se redibuja al desplazar). Sin movimiento. */
+.fg-fondo {
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; user-select: none;
   background: var(--fondo) url('../../public/fondos/fondo-general.webp') center bottom / cover no-repeat;
 }
+.fg-grilla {
+  position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(29, 78, 137, 0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(29, 78, 137, 0.055) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.fg-burbuja { position: absolute; border: 1px solid rgba(25, 118, 210, 0.2); border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.9), rgba(58, 183, 250, 0.16)); }
+.fg-marca { position: absolute; top: 44%; right: 4vw; width: min(44vw, 660px); aspect-ratio: 661 / 294; transform: translateY(-50%); background: url('../../public/fondos/logo-b2b-fondo-claro.png') center / contain no-repeat; opacity: 0.07; }
+@media (max-width: 640px) { .fg-marca { width: 72vw; } }
 /* El texto suelto sobre el fondo usa un gris más oscuro. */
 .contenido .subtitulo { color: var(--texto); }
-.contenido .herramientas-vista .boton-fantasma { background: var(--superficie); }
+.contenido .herramientas-vista .boton-fantasma, .contenido .encabezado-sectores .pastilla { background: var(--superficie); }
 
 /* En pantallas angostas el texto ocupa todo el ancho y va abajo: arriba queda una franja de foto sin capa. */
 @media (max-width: 640px) { .cabecera-sector .banda.fx-banda { justify-content: flex-end; padding: 5.3333rem 1.0667rem 1.3333rem; background-image: linear-gradient(180deg, rgba(6, 14, 30, 0) 1.3333rem, var(--fx-velo) 4.8rem), var(--fx-foto); } }

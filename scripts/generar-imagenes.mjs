@@ -36,7 +36,8 @@ for (const [sector, brillo] of Object.entries(BRILLO)) {
   await sharp(await aclarada(archivo, brillo.encabezado)).webp({ quality: 76 }).toFile(ruta(`sector-${sector}.webp`));
   await sharp(await aclarada(archivo, brillo.tarjeta)).resize({ width: 1600 }).webp({ quality: 74 }).toFile(ruta(`sector-${sector}-tarjeta.webp`));
 }
-await sharp(ruta('fondo-general.jpeg')).webp({ quality: 80 }).toFile(ruta('fondo-general.webp'));
+// Fondo general (D112): el original mide 1344 px; se amplía a 2560 con un enfoque muy leve.
+await sharp(ruta('fondo-general.jpeg')).resize({ width: 2560, kernel: 'lanczos3' }).sharpen({ sigma: 0.6, m1: 0.4, m2: 0.8 }).webp({ quality: 88, effort: 6 }).toFile(ruta('fondo-general.webp'));
 
 // El original tiene el fondo blanco opaco y el "2" también es blanco: se separan por zonas blancas conectadas.
 const { data, info } = await sharp(ruta('logo-b2b.png')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });

@@ -6,6 +6,7 @@ import { SonidoDeIngreso } from '../../ui/componentes/SonidoDeIngreso.tsx';
 import { SonidoDeNavegacion } from '../../ui/componentes/SonidoDeNavegacion.tsx';
 import { redirect } from 'next/navigation';
 import { resumirSectores } from '../../core/sectores.ts';
+import { FondoGeneral } from '../../ui/componentes/FondoGeneral.tsx';
 import { BandaFecha } from '../../ui/componentes/BandaFecha.tsx';
 
 // El corte real será "ayer" (D3): se arma en cada pedido y no al compilar.
@@ -19,6 +20,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
     <div className="app">
       <BarraLateral sectores={resumirSectores(cartera)} sesion={sesion} />
       <div className="contenido">
+        <FondoGeneral />
         <BandaFecha desde={fechasHabilitadas.desde} hasta={fechasHabilitadas.hasta} renderizada={fechaCorte} />
         {children}
       </div>

@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import logo from '../../../public/fondos/logo-b2b-fondo-claro.png';
+import { FondoGeneral } from '../../ui/componentes/FondoGeneral.tsx';
 import { FormularioLogin } from '../../ui/componentes/FormularioLogin.tsx';
 import { ACCESOS_DE_DEMO, USUARIOS_DEMO } from '../../core/usuariosSemilla.ts';
 import { ETIQUETA_ROL } from '../../core/permisos.ts';
@@ -10,6 +11,7 @@ export const metadata = { title: 'Ingresar · Panel de Fondeo' };
 export default function Login() {
   return (
     <main className="login">
+      <FondoGeneral />
       <section className="tarjeta login-tarjeta">
         <div className="login-marca">
           <Image src={logo} alt="B2B" className="b2b-logo-login" priority />
