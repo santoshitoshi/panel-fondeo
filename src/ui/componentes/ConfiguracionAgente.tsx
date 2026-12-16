@@ -12,6 +12,9 @@ import type { VistaPreviaDeCobranza } from '../agentes/ejecutar.ts';
 import type { Entregado } from '../../core/ejecucionAgentes.ts';
 import { sonar } from '../sonido/sonar.ts';
 import { IconoDescarga } from './Cabecera.tsx';
+import { Trazos } from './Casilla.tsx';
+import { IconoAgente } from './IconoAgente.tsx';
+import { IconoPersona, IconoReloj } from './IconosEnvio.tsx';
 import { useConFecha } from './Enlace.tsx';
 import { PanelLateral } from './PanelLateral.tsx';
 import { ResumenCarteraVista } from './ResumenCarteraVista.tsx';
@@ -24,6 +27,8 @@ type Props = {
   /** Fecha de los datos (D83) y su etiqueta ("hoy" o "al 5 dic"). */
   fecha: string;
   momento: string;
+  /** La tarjeta coloca los campos en su cuerpo y el botón de vista previa en el pie, con "Simular ahora". */
+  render: (partes: { campos: ReactNode; boton: ReactNode }) => ReactNode;
 };
 
 type Carga<T> = { estado: 'cargando' } | { estado: 'error'; mensaje: string } | { estado: 'listo'; datos: T };
@@ -57,9 +62,25 @@ function Cuerpo<T>({ carga, children }: { carga: Carga<T> | null; children: (d: 
   );
 }
 
+const ICONO_CALENDARIO = <Trazos><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8 3v4M16 3v4" /></Trazos>;
+const ICONO_HORA = <IconoReloj />;
+const ICONO_PERSONA = <IconoPersona />;
+const ICONO_CAMPANA = <IconoAgente agente="cobranza" />;
+
+/** Un ajuste en su casilla con ícono. */
+function Campo({ icono, etiqueta, htmlFor, paso, children }: { icono: ReactNode; etiqueta: string; htmlFor: string; paso?: string; children: ReactNode }) {
+  return (
+    <div className="ag-campo" data-paso={paso}>
+      <span className="casilla-icono" aria-hidden="true">{icono}</span>
+      <label htmlFor={htmlFor}>{etiqueta}</label>
+      <div className="ag-campo-control">{children}</div>
+    </div>
+  );
+}
+
 const Nota = ({ children }: { children: ReactNode }) => <p className="caja-info ag-nota"><span><strong>Demostración.</strong> {children}</span></p>;
 
-function Prestamista({ configs, onConfigs, fecha, momento }: Omit<Props, 'agente'>) {
+function Prestamista({ configs, onConfigs, fecha, momento, render }: Omit<Props, 'agente'>) {
   const conFecha = useConFecha();
   const id = useId();
   const pedir = useCallback(async () => {
@@ -67,14 +88,18 @@ function Prestamista({ configs, onConfigs, fecha, momento }: Omit<Props, 'agente
     return r.ok ? { ok: true as const, datos: r.resumen } : r;
   }, []);
   const { dialogo, carga, abrir } = useVistaPrevia<ResumenCartera>(pedir);
-  return (
-    <div className="ag-config">
-      <div className="ag-campo">
-        <label htmlFor={`${id}-dia`}>Día de envío</label>
-        <select id={`${id}-dia`} value={configs.prestamista.dia} onChange={(e) => onConfigs((c) => ({ ...c, prestamista: { ...c.prestamista, dia: Number(e.target.value) } }))}>
-          {Array.from({ length: DIA_MAXIMO - DIA_MINIMO + 1 }, (_, i) => DIA_MINIMO + i).map((d) => <option key={d} value={d}>{d}</option>)}
-        </select>
+  return render({
+    campos: (
+      <div className="ag-config">
+        <Campo icono={ICONO_CALENDARIO} etiqueta="Día de envío" htmlFor={`${id}-dia`}>
+          <select id={`${id}-dia`} value={configs.prestamista.dia} onChange={(e) => onConfigs((c) => ({ ...c, prestamista: { ...c.prestamista, dia: Number(e.target.value) } }))}>
+            {Array.from({ length: DIA_MAXIMO - DIA_MINIMO + 1 }, (_, i) => DIA_MINIMO + i).map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+        </Campo>
       </div>
+    ),
+    boton: (
+      <>
       <button type="button" className="boton ag-vista" onClick={abrir} aria-haspopup="dialog">Vista previa</button>
       <PanelLateral dialogoRef={dialogo} titulo="Informe al prestamista" subtitulo={`Datos al ${formatearFechaLarga(fecha)}`}>
         <Cuerpo carga={carga}>
@@ -93,8 +118,9 @@ function Prestamista({ configs, onConfigs, fecha, momento }: Omit<Props, 'agente
           <Nota>Es el mismo resumen del botón «Informe IA». No se envía nada real.</Nota>
         </footer>
       </PanelLateral>
-    </div>
-  );
+      </>
+    ),
+  });
 }
 
 type Borrador = Record<'diasAntes' | 'diasAmable' | 'diasFirme' | 'diasAnalista', string>;
@@ -118,7 +144,7 @@ function validarEscalones(b: Borrador): { ok: true; valores: Pick<ConfigCobranza
 
 const ETIQUETA_PASO = { recordatorio: 'Recordatorio', amable: 'Aviso amable', firme: 'Aviso firme' } as const;
 
-function Cobranza({ configs, onConfigs, fecha }: Omit<Props, 'agente'>) {
+function Cobranza({ configs, onConfigs, fecha, render }: Omit<Props, 'agente'>) {
   const id = useId();
   const c = configs.cobranza;
   const [borrador, setBorrador] = useState<Borrador>({ diasAntes: String(c.diasAntes), diasAmable: String(c.diasAmable), diasFirme: String(c.diasFirme), diasAnalista: String(c.diasAnalista) });
@@ -141,20 +167,24 @@ function Cobranza({ configs, onConfigs, fecha }: Omit<Props, 'agente'>) {
   }, [c]);
   const { dialogo, carga, abrir } = useVistaPrevia<VistaPreviaDeCobranza>(pedir);
 
-  return (
+  return render({
+    campos: (
     <div className="ag-config">
       <div className="ag-escalones">
         {CAMPOS_COBRANZA.map((campo) => (
-          <div key={campo.clave} className="ag-campo">
-            <label htmlFor={`${id}-${campo.clave}`}>{campo.etiqueta}</label>
+          <Campo key={campo.clave} icono={campo.clave === 'diasAnalista' ? ICONO_PERSONA : ICONO_CAMPANA} etiqueta={campo.etiqueta} htmlFor={`${id}-${campo.clave}`} paso={campo.clave}>
             <span className="ag-numero">
               <input id={`${id}-${campo.clave}`} type="number" inputMode="numeric" min={campo.min} max={campo.max} value={borrador[campo.clave]} onChange={(e) => cambiar(campo.clave, e.target.value)} aria-describedby={`${id}-${campo.clave}-ayuda`} />
               <small id={`${id}-${campo.clave}-ayuda`}>{campo.ayuda}</small>
             </span>
-          </div>
+          </Campo>
         ))}
       </div>
       {!validacion.ok && <p className="ia-error" role="alert">{validacion.error} Mientras no valga, se sigue usando lo último guardado.</p>}
+    </div>
+    ),
+    boton: (
+      <>
       <button type="button" className="boton ag-vista" onClick={abrir} aria-haspopup="dialog">Vista previa</button>
       <PanelLateral dialogoRef={dialogo} titulo="Cobranza preventiva" subtitulo={`Datos al ${formatearFechaLarga(fecha)}`}>
         <Cuerpo carga={carga}>
@@ -181,27 +211,32 @@ function Cobranza({ configs, onConfigs, fecha }: Omit<Props, 'agente'>) {
         </Cuerpo>
         <footer className="panel-ia-pie"><Nota>Cada aviso lleva solo los datos de su comercio y una forma de contacto para acordar el pago. No se envía nada real.</Nota></footer>
       </PanelLateral>
-    </div>
-  );
+      </>
+    ),
+  });
 }
 
 const etiquetaHora = (h: number): string => `${h % 12 === 0 ? 12 : h % 12}:00 ${h < 12 ? 'a. m.' : 'p. m.'}`;
 
-function ResumenDiario({ configs, onConfigs, fecha }: Omit<Props, 'agente'>) {
+function ResumenDiario({ configs, onConfigs, fecha, render }: Omit<Props, 'agente'>) {
   const id = useId();
   const pedir = useCallback(async () => {
     const r = await vistaPreviaResumenDiarioAhora(configs.cobranza);
     return r.ok ? { ok: true as const, datos: r.vista } : r;
   }, [configs.cobranza]);
   const { dialogo, carga, abrir } = useVistaPrevia<Entregado>(pedir);
-  return (
-    <div className="ag-config">
-      <div className="ag-campo">
-        <label htmlFor={`${id}-hora`}>Hora de entrega</label>
-        <select id={`${id}-hora`} value={configs.resumenDiario.hora} onChange={(e) => onConfigs((c) => ({ ...c, resumenDiario: { ...c.resumenDiario, hora: Number(e.target.value) } }))}>
-          {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{etiquetaHora(h)}</option>)}
-        </select>
+  return render({
+    campos: (
+      <div className="ag-config">
+        <Campo icono={ICONO_HORA} etiqueta="Hora de entrega" htmlFor={`${id}-hora`}>
+          <select id={`${id}-hora`} value={configs.resumenDiario.hora} onChange={(e) => onConfigs((c) => ({ ...c, resumenDiario: { ...c.resumenDiario, hora: Number(e.target.value) } }))}>
+            {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{etiquetaHora(h)}</option>)}
+          </select>
+        </Campo>
       </div>
+    ),
+    boton: (
+      <>
       <button type="button" className="boton ag-vista" onClick={abrir} aria-haspopup="dialog">Vista previa</button>
       <PanelLateral dialogoRef={dialogo} titulo="Resumen diario del analista" subtitulo={`Datos al ${formatearFechaLarga(fecha)}`}>
         <Cuerpo carga={carga}>
@@ -209,8 +244,9 @@ function ResumenDiario({ configs, onConfigs, fecha }: Omit<Props, 'agente'>) {
         </Cuerpo>
         <footer className="panel-ia-pie"><Nota>Son las mismas «Acciones de hoy» de Inicio. Va a un correo interno y no necesita aprobación. No se envía nada real.</Nota></footer>
       </PanelLateral>
-    </div>
-  );
+      </>
+    ),
+  });
 }
 
 /** Los ajustes de los agentes nuevos y su vista previa (D87), dentro de la tarjeta. El agente 1 se configura por comercio, en la Central. */

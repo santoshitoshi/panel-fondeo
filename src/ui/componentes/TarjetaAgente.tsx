@@ -4,15 +4,10 @@ import type { ReactNode } from 'react';
 import { CATALOGO, type AgenteId } from '../../core/agentes.ts';
 import type { UltimoResultado } from '../../core/almacenAgentes.ts';
 import { formatearFechaLarga } from '../../core/formato.ts';
-import { Trazos } from './Casilla.tsx';
+import { Casilla, Trazos } from './Casilla.tsx';
+import { IconoAgente } from './IconoAgente.tsx';
+import { IconoCheck, IconoReloj } from './IconosEnvio.tsx';
 import { Interruptor } from './Interruptor.tsx';
-
-const ICONOS: Record<AgenteId, ReactNode> = {
-  informe_cliente: <Trazos><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><path d="M4 7.5l8 6 8-6" /></Trazos>,
-  informe_prestamista: <Trazos><path d="M3.5 10l8.5-5 8.5 5" /><path d="M5.5 10v7M10 10v7M14 10v7M18.5 10v7M3.5 20h17" /></Trazos>,
-  cobranza: <Trazos><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Trazos>,
-  resumen_diario: <Trazos><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4" /></Trazos>,
-};
 
 const DESTINO = { cliente: 'Clientes', prestamista: 'Prestamista', analista: 'Analista · interno' } as const;
 const TONO: Record<UltimoResultado['tono'], string> = { ok: 'Listo', pendiente: 'Pendiente', vacio: 'Sin novedades', error: 'Con error' };
@@ -39,8 +34,8 @@ export function TarjetaAgente({ agente, activo, onActivo, proxima, ultimo, conte
   const info = CATALOGO[agente];
   return (
     <article className="ag-tarjeta" data-agente={agente} data-tic="tarjeta-agente" aria-labelledby={`ag-${agente}`}>
-      <header className="ag-cabeza">
-        <span className="ag-icono" aria-hidden="true">{ICONOS[agente]}</span>
+      <header className="ag-cinta">
+        <span className="ag-icono" aria-hidden="true"><IconoAgente agente={agente} /></span>
         <div className="ag-titulo">
           <h3 id={`ag-${agente}`}>{info.nombre}</h3>
           <span className="ag-destino">{DESTINO[info.destino]}</span>
@@ -48,28 +43,26 @@ export function TarjetaAgente({ agente, activo, onActivo, proxima, ultimo, conte
         <Interruptor checked={activo} onChange={onActivo} aria-label={`${activo ? 'Desactivar' : 'Activar'} ${info.nombre}`} />
       </header>
       <p className="ag-descripcion">{info.descripcion}</p>
-      {contexto !== undefined && <p className="ag-contexto">{contexto}</p>}
-      <dl className="ag-datos">
-        <div>
-          <dt>Próxima ejecución</dt>
-          <dd data-apagado={!activo}>{proxima}</dd>
-        </div>
-        <div>
-          <dt>Último resultado</dt>
-          <dd>
-            {ultimo === null ? <span className="ag-sin">Todavía no se ejecutó</span> : (
-              <>
-                <span className="ag-resultado" data-tono={ultimo.tono}>{TONO[ultimo.tono]}</span>
-                <span className="ag-resultado-texto">{ultimo.texto}</span>
-                <small>{formatearFechaLarga(ultimo.fecha)}</small>
-              </>
-            )}
-          </dd>
-        </div>
+      <dl className="casillas-prestamo ag-casillas">
+        <Casilla icono={<IconoReloj />} etiqueta="Próxima ejecución"><span className={activo ? undefined : 'ag-sin'}>{proxima}</span></Casilla>
+        <Casilla icono={<IconoCheck />} etiqueta="Último resultado">
+          {ultimo === null ? <span className="ag-sin">Todavía no se ejecutó</span> : (
+            <span className="ag-ultimo">
+              <span className="ag-resultado" data-tono={ultimo.tono}>{TONO[ultimo.tono]}</span>
+              <span className="ag-resultado-texto">{ultimo.texto}</span>
+              <small>{formatearFechaLarga(ultimo.fecha)}</small>
+            </span>
+          )}
+        </Casilla>
       </dl>
+      {contexto !== undefined && (
+        <dl className="casillas-prestamo ag-casillas">
+          <Casilla ancha icono={<Trazos><path d="M4 9l1.5-5h13L20 9" /><path d="M5 9v11h14V9" /><path d="M9 20v-6h6v6" /></Trazos>} etiqueta="Envío activo"><span className="ag-resultado-texto">{contexto}</span></Casilla>
+        </dl>
+      )}
       {configuracion}
       <footer className="ag-pie">
-        <button type="button" className="boton ag-simular" onClick={onSimular} disabled={ocupado}>{ocupado ? 'Ejecutando…' : 'Simular ahora'}</button>
+        <button type="button" className="boton boton-primario ag-simular" onClick={onSimular} disabled={ocupado}>{ocupado ? 'Ejecutando…' : 'Simular ahora'}</button>
         {pie}
       </footer>
     </article>

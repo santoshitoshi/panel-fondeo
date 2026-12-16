@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import type { Persona } from '../../core/actividad.ts';
 import { AGENTES, proximaEjecucion, type AgenteId, type ConfigsAgentes } from '../../core/agentes.ts';
 import { aplicarEntrega, aplicarPreparacion, proximaEnTexto } from '../../core/ejecucionAgentes.ts';
 import type { ComercioEnvio, Contacto } from '../../core/centralEnvios.ts';
 import type { CanalEnvio } from '../../core/envios.ts';
+import { formatearFechaLarga } from '../../core/formato.ts';
 import { aplicarResolucion, filasDeBandeja, type FilaBandeja } from '../../core/resolucionBandeja.ts';
 import { entregarResumenAhora, prepararAgenteAhora, resolverMensajes } from '../agentes/acciones.ts';
 import { useAlmacenAgentes } from '../agentes/useAlmacenAgentes.ts';
@@ -14,6 +15,7 @@ import { sonar } from '../sonido/sonar.ts';
 import { ActividadAgentes } from './ActividadAgentes.tsx';
 import { BandejaAgentes } from './BandejaAgentes.tsx';
 import { CentralEnvios } from './CentralEnvios.tsx';
+import { IconoBuzon, IconoCheck, IconoPower } from './IconosEnvio.tsx';
 import { ConfiguracionAgente } from './ConfiguracionAgente.tsx';
 import { TarjetaAgente } from './TarjetaAgente.tsx';
 
@@ -30,6 +32,14 @@ type Props = {
 };
 
 const plural = (n: number, uno: string, varios: string): string => `${n} ${n === 1 ? uno : varios}`;
+
+type EnTarjetaProps = Omit<ComponentProps<typeof ConfiguracionAgente>, 'agente' | 'render'> & { agente: AgenteId; children: ComponentProps<typeof ConfiguracionAgente>['render'] };
+
+/** El agente 1 se configura por comercio (en la Central): su tarjeta no lleva ajustes ni vista previa propia. */
+function AgenteEnTarjeta({ agente, children, ...resto }: EnTarjetaProps) {
+  if (agente === 'informe_cliente') return <>{children({ campos: undefined, boton: undefined })}</>;
+  return <ConfiguracionAgente agente={agente} {...resto} render={children} />;
+}
 
 /** La sección "Agentes" (D87): los cuatro agentes con su tarjeta. La bandeja y la actividad comparten este mismo almacén. */
 export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAprobar, persona }: Props) {
@@ -126,13 +136,26 @@ export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAproba
   };
   const ejecutadosHoy = new Set(almacen.actividad.filter((r) => r.fecha === fecha).map((r) => r.agente)).size;
   const agentesActivos = AGENTES.filter(activo).length;
+  const internos = almacen.actividad.filter((r) => r.accion === 'tarea_analista' && r.fecha === fecha);
 
   return (
     <>
-      <dl className="ag-resumen">
-        <div><dt>Pendientes de aprobación</dt><dd>{pendientes}</dd></div>
-        <div><dt>Agentes activos</dt><dd>{agentesActivos}<small> de {AGENTES.length}</small></dd></div>
-        <div><dt>Ejecutados en esta fecha</dt><dd>{ejecutadosHoy}</dd></div>
+      <dl className="kpis-sector ag-resumen">
+        <div className="kpi-sector">
+          <dt><span className="kpi-sector-icono kpi-indigo"><IconoBuzon /></span>Pendientes de aprobación</dt>
+          <dd>{pendientes}</dd>
+          <dd className="kpi-pie">{pendientes === 0 ? 'Nada por aprobar' : puedeAprobar ? 'Puedes aprobarlos en la bandeja' : 'Requieren Supervisor o Administrador'}</dd>
+        </div>
+        <div className="kpi-sector">
+          <dt><span className="kpi-sector-icono kpi-celeste"><IconoPower /></span>Agentes activos</dt>
+          <dd>{agentesActivos}<small> de {AGENTES.length}</small></dd>
+          <dd className="kpi-pie">{agentesActivos === AGENTES.length ? 'Todos encendidos' : plural(AGENTES.length - agentesActivos, 'apagado', 'apagados')}</dd>
+        </div>
+        <div className="kpi-sector">
+          <dt><span className="kpi-sector-icono kpi-violeta"><IconoCheck /></span>Agentes ejecutados</dt>
+          <dd>{ejecutadosHoy}</dd>
+          <dd className="kpi-pie">Con datos al {formatearFechaLarga(fecha)}</dd>
+        </div>
       </dl>
 
       <div aria-live="polite">
@@ -143,23 +166,26 @@ export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAproba
 
       <div className="ag-tarjetas">
         {AGENTES.map((agente) => (
-          <TarjetaAgente
-            key={agente}
-            agente={agente}
-            activo={activo(agente)}
-            onActivo={(v) => cambiarActivo(agente, v)}
-            proxima={proximaEnTexto(proximaEjecucion(agente, configs, fecha, diasClientes))}
-            ultimo={almacen.ultimos[agente] ?? null}
-            contexto={agente === 'informe_cliente' ? `${plural(activos.length, 'comercio tiene', 'comercios tienen')} el envío activo, de ${comercios.length}.` : undefined}
-            ocupado={ejecutando === agente || (agente === 'informe_cliente' && envios.ocupado)}
-            onSimular={() => void simular(agente)}
-            configuracion={agente === 'informe_cliente' ? undefined : <ConfiguracionAgente agente={agente} configs={configs} onConfigs={(f) => setAlmacen((a) => ({ ...a, configs: f(a.configs) }))} fecha={fecha} momento={momento} />}
-            pie={agente === 'informe_cliente' ? <CentralEnvios variante="enlace" envios={envios} comercios={comercios} contactos={contactos} fechaCorte={fecha} puedeAprobar={puedeAprobar} persona={persona} /> : undefined}
-          />
+          <AgenteEnTarjeta key={agente} agente={agente} configs={configs} onConfigs={(f) => setAlmacen((a) => ({ ...a, configs: f(a.configs) }))} fecha={fecha} momento={momento}>
+            {({ campos, boton }) => (
+              <TarjetaAgente
+                agente={agente}
+                activo={activo(agente)}
+                onActivo={(v) => cambiarActivo(agente, v)}
+                proxima={proximaEnTexto(proximaEjecucion(agente, configs, fecha, diasClientes))}
+                ultimo={almacen.ultimos[agente] ?? null}
+                contexto={agente === 'informe_cliente' ? `${plural(activos.length, 'comercio', 'comercios')} de ${comercios.length}` : undefined}
+                ocupado={ejecutando === agente || (agente === 'informe_cliente' && envios.ocupado)}
+                onSimular={() => void simular(agente)}
+                configuracion={campos}
+                pie={agente === 'informe_cliente' ? <CentralEnvios variante="enlace" envios={envios} comercios={comercios} contactos={contactos} fechaCorte={fecha} puedeAprobar={puedeAprobar} persona={persona} /> : boton}
+              />
+            )}
+          </AgenteEnTarjeta>
         ))}
       </div>
 
-      <BandejaAgentes filas={filas} puedeAprobar={puedeAprobar} ocupado={resolviendo || ejecutando !== null || envios.ocupado} onResolver={(l, d) => void resolver(l, d)} />
+      <BandejaAgentes filas={filas} internos={internos} nombres={nombres} configCobranza={configs.cobranza} puedeAprobar={puedeAprobar} ocupado={resolviendo || ejecutando !== null || envios.ocupado} onResolver={(l, d) => void resolver(l, d)} />
       <ActividadAgentes registros={almacen.actividad} />
     </>
   );
