@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Demo: panel de salud financiera y conciliación para fondeo de pequeños negocios. Datos simulados detrás de interfaces; las APIs reales se conectan después.",
   "engines": {
-    "node": ">=22.6"
+    "node": "26.x"
   },
   "scripts": {
     "dev": "next dev",

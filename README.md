@@ -40,7 +40,7 @@ Tomadas a 1500 px, con datos simulados.
 La demo está terminada y revisada de punta a punta con los tres roles (D122). La app también se probó en un celular y se probaron los sonidos, y funcionan bien. Lo que no se probó: una llamada real a la API de Claude.
 
 ## Cómo correrla
-Requiere Node.js 22.6 o superior.
+Requiere Node.js 26 (la versión fijada en `engines`).
 
 ```bash
 npm install
@@ -324,5 +324,5 @@ Si ves el error de `AUTH_SECRETO`, cárgalo en **Settings > Environment Variable
 
 ## Más documentación
 - [`docs/PLAN.md`](docs/PLAN.md): especificación inicial.
-- [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones D1–D129.
+- [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones D1–D133.
 - [`CLAUDE.md`](CLAUDE.md): arquitectura y reglas para trabajar con Claude Code.
