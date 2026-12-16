@@ -80,11 +80,12 @@ export function aplicarPreparacion(
 /** El resumen diario ya se entregó (simulado): se anota quién lo pidió y a qué correo salió. */
 export function aplicarEntrega(almacen: AlmacenAgentes, e: Entregado, por: Persona): AlmacenAgentes {
   const n = almacen.actividad.filter((r) => r.agente === 'resumen_diario' && r.accion === 'entregado' && r.fecha === e.fecha).length;
+  // La tarjeta del agente y la Actividad dicen lo mismo (D123).
   const detalle = `${plural(e.acciones, 'acción', 'acciones')} y ${plural(e.avisosAlAnalista, 'aviso', 'avisos')} de cobranza, a ${e.destinatario}`;
   return aplicarEjecucion({
     ...almacen,
     actividad: registrar(almacen.actividad, { id: `entregado:${e.fecha}:${n + 1}`, fecha: e.fecha, agente: 'resumen_diario', accion: 'entregado', detalle, clienteId: null, preparadoPor: por, aprobadoPor: null }),
-  }, 'resumen_diario', { fecha: e.fecha, texto: `Entregado a ${e.destinatario}: ${plural(e.acciones, 'acción', 'acciones')}`, tono: 'ok' });
+  }, 'resumen_diario', { fecha: e.fecha, texto: detalle, tono: 'ok' });
 }
 
 /** "Apagado", o la fecha de la próxima ejecución y, si el agente corre a una hora, la hora. */

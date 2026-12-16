@@ -6,7 +6,6 @@ import type { FechaISO } from '../../domain/types.ts';
 import type { ConfigCobranza } from '../../core/agentes.ts';
 import { armarAvisoParaCliente, avisoParaClienteDe, CONTACTO_COBRANZA_DEMO, textoAvisoCobranza, textoMensajeDelDia } from '../../core/avisoParaCliente.ts';
 import { casosDeCobranza, esAvisoAlAnalista, evaluarCobranza, itemsDeCobranza, textoTareaAnalista, type TipoAviso } from '../../core/cobranzaPreventiva.ts';
-import { momentoDeFecha } from '../../core/cobranza.ts';
 import type { Entregado, Preparado } from '../../core/ejecucionAgentes.ts';
 import type { CanalEnvio } from '../../core/envios.ts';
 import { informeParaClienteDe } from '../../core/informeParaCliente.ts';
@@ -63,7 +62,7 @@ export async function armarResumenDiario(d: Dependencias, { config, fecha }: Opc
   const cartera = await d.cartera(fecha ?? null);
   const acciones = accionesDeHoy(cartera);
   const avisosAlAnalista = casosDeCobranza(cartera, config).filter(esAvisoAlAnalista);
-  const { asunto, cuerpo } = textoResumenDiario({ acciones, avisosAlAnalista, fecha: cartera.fechaCorte, momento: momentoDeFecha(cartera.fechaCorte, cartera.fechasHabilitadas.hasta) });
+  const { asunto, cuerpo } = textoResumenDiario({ acciones, avisosAlAnalista, fecha: cartera.fechaCorte });
   return { fecha: cartera.fechaCorte, acciones: acciones.length, avisosAlAnalista: avisosAlAnalista.length, asunto, cuerpo, destinatario: await d.destinatarioInterno('analista') };
 }
 

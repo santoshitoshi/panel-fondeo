@@ -3,6 +3,7 @@
 // No calcula ni guarda ningún número: todo sale del resumen que recibe.
 
 import type { ItemBandeja } from './bandeja.ts';
+import { tituloAccionesFechado } from './cobranza.ts';
 import { formatearCentavos, formatearFechaLarga } from './formato.ts';
 import type { ResumenCartera } from './resumenCartera.ts';
 
@@ -18,7 +19,7 @@ export function textoParaPrestamista(r: ResumenCartera): { asunto: string; cuerp
     'Principales riesgos',
     ...r.riesgos.map((t) => `- ${t}`),
     '',
-    `Acciones al ${formatearFechaLarga(r.corte)}`,
+    tituloAccionesFechado(r.corte),
     ...(r.acciones.length === 0 ? ['- Nada pendiente.'] : r.acciones.map((a) => `- ${a.nombre}: ${a.texto}`)),
     ...(proyecciones.length === 0 ? [] : ['', 'Proyección de cobranza', ...proyecciones]),
     '',

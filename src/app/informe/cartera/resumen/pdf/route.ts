@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(): Promise<Response> {
   const cartera = await carteraDeLaPeticion();
   const resumen = await resumirCartera(cartera);
-  const pdf = await generarResumenCarteraPdf(resumen, { ultimoDia: cartera.fechasHabilitadas.hasta });
+  const pdf = await generarResumenCarteraPdf(resumen);
   return new Response(Buffer.from(pdf), {
     headers: {
       'Content-Type': 'application/pdf',

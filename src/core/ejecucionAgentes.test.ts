@@ -78,8 +78,8 @@ test('entregar el resumen diario: se anota quién y a quién, y cada entrega que
   const uno = aplicarEntrega(ALMACEN_VACIO, e, ana);
   assert.equal(uno.actividad[0]!.accion, 'entregado');
   assert.equal(uno.actividad[0]!.agente, 'resumen_diario');
-  assert.match(uno.actividad[0]!.detalle, /analista@fondeo\.example/);
-  assert.deepEqual(uno.ultimos.resumen_diario, { fecha: '2026-12-13', texto: 'Entregado a analista@fondeo.example: 8 acciones', tono: 'ok' });
+  assert.equal(uno.actividad[0]!.detalle, '8 acciones y 3 avisos de cobranza, a analista@fondeo.example');
+  assert.deepEqual(uno.ultimos.resumen_diario, { fecha: '2026-12-13', texto: uno.actividad[0]!.detalle, tono: 'ok' });
   const dos = aplicarEntrega(uno, e, ana);
   assert.equal(dos.actividad.length, 2);
   assert.equal(new Set(dos.actividad.map((r) => r.id)).size, 2);

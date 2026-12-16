@@ -172,6 +172,10 @@ export function momentoDeFecha(fecha: FechaISO, ultimo: FechaISO): string {
 export const tituloAcciones = (momento: string): string => (momento === 'hoy' ? 'Acciones de hoy' : `Acciones ${momento}`);
 export const textoSinAcciones = (momento: string): string => (momento === 'hoy' ? 'Nada pendiente por hoy.' : `Nada pendiente ${momento}.`);
 
+/** En lo que sale afuera (correo, PDF) va la fecha concreta: se puede leer otro día, y "hoy" ya no diría cuál (D123). */
+export const tituloAccionesFechado = (fecha: FechaISO): string => `Acciones al ${formatearFechaLarga(fecha)}`;
+export const textoSinAccionesFechado = (fecha: FechaISO): string => `Nada pendiente al ${formatearFechaLarga(fecha)}.`;
+
 /** "5 comercios requieren atención hoy · 3 candidatos a renovar". `momento` es "hoy" o "al 5 dic" (`momentoDeFecha`). */
 export function fraseResumen(enRiesgo: number, candidatos: number, momento = 'hoy'): string {
   const atencion = enRiesgo === 0 ? `Ningún comercio requiere atención ${momento}` : `${enRiesgo} ${enRiesgo === 1 ? 'comercio requiere' : 'comercios requieren'} atención ${momento}`;
