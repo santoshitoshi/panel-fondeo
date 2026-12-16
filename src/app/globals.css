@@ -23,6 +23,7 @@
   --texto: #1c1c1a;
   --texto-suave: #6b6b66;
   --borde: #d2d2cb;
+  --borde-control: #7d7d76; /* borde o pista de un selector o interruptor: >= 3:1 sobre los fondos claros (D118) */
   --ok: #1f7a4d;
   --atencion: #9a6700;
   --riesgo: #b42318;
@@ -281,10 +282,10 @@ li.medio-item { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6
 
 /* ---------- Selector de período (D49) ---------- */
 .barra-periodo { display: flex; align-items: center; gap: 0.8rem; margin: 0 0 0.8rem; color: var(--texto-suave); font-size: 0.8667rem; font-weight: 600; }
-.segmentos { display: inline-flex; padding: 0.2rem; gap: 2px; background: #e2e2dc; border-radius: 0.6667rem; }
-.segmento-boton { padding: 0.3333rem 0.9333rem; border-radius: 0.5333rem; color: var(--texto-suave); font-size: 0.8667rem; font-weight: 600; transition: background-color var(--dur-press) var(--ease-out), color var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+.segmentos { display: inline-flex; padding: 0.2rem; gap: 2px; background: #e2e2dc; border-radius: 0.6667rem; box-shadow: inset 0 0 0 1px var(--borde-control); }
+.segmento-boton { padding: 0.3333rem 0.9333rem; border-radius: 0.5333rem; color: #55554f; font-size: 0.8667rem; font-weight: 600; transition: background-color var(--dur-press) var(--ease-out), color var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out); }
 .segmento-boton:active { transform: scale(0.97); }
-.segmento-boton[aria-current='true'] { background: var(--superficie); color: var(--indigo-oscuro); box-shadow: 0 1px 0.2rem rgba(16, 24, 40, 0.18); }
+.segmento-boton[aria-current='true'] { background: var(--superficie); color: var(--indigo-oscuro); box-shadow: 0 0 0 1px var(--indigo), 0 1px 0.2rem rgba(16, 24, 40, 0.18); }
 .segmento-boton:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .segmento-boton:not([aria-current='true']):hover { color: var(--texto); } }
 
@@ -366,7 +367,7 @@ li.medio-item { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6
 /* ---------- Sector: filtro por subrubro y etiqueta (D54) ---------- */
 .chips-filtro { display: flex; flex-wrap: wrap; gap: 0.5333rem; margin: 0 0 1.0667rem; }
 .chip-filtro {
-  padding: 0.3333rem 0.9333rem; border: 1px solid var(--borde); border-radius: 66.6rem; background: var(--superficie); font-size: 0.8667rem; font-weight: 500;
+  padding: 0.3333rem 0.9333rem; border: 1px solid var(--borde-control); border-radius: 66.6rem; background: var(--superficie); font-size: 0.8667rem; font-weight: 500;
   transition: background-color var(--dur-press) var(--ease-out), border-color var(--dur-press) var(--ease-out), color var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
 .chip-filtro:active { transform: scale(0.97); }
@@ -675,7 +676,7 @@ li.medio-item { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6
 /* ---------- Informe IA: panel lateral (D62) ---------- */
 .segmento-boton[aria-pressed] { border: 0; background: transparent; font: inherit; font-size: 0.8667rem; font-weight: 600; cursor: pointer; }
 .segmentos-chico .segmento-boton[aria-pressed] { font-size: 0.8667rem; }
-.segmento-boton[aria-pressed='true'] { background: var(--superficie); color: var(--indigo-oscuro); box-shadow: 0 1px 0.2rem rgba(16, 24, 40, 0.18); }
+.segmento-boton[aria-pressed='true'] { background: var(--superficie); color: var(--indigo-oscuro); box-shadow: 0 0 0 1px var(--indigo), 0 1px 0.2rem rgba(16, 24, 40, 0.18); }
 @media (hover: hover) and (pointer: fine) { .segmento-boton[aria-pressed='false']:hover { color: var(--texto); } }
 
 /* Entra desde la derecha en 200 ms y sale en 160 ms (solo transform y opacity). El <dialog> sigue en pantalla hasta que termina la salida (allow-discrete). */
@@ -723,7 +724,7 @@ body:has(.panel-ia[open]) { overflow: hidden; }
 .panel-ia-cuerpo { flex: 1; min-height: 0; padding: 1.3333rem 1.6rem; overflow-y: auto; overscroll-behavior: contain; }
 .panel-ia-cuerpo [hidden] { display: none; }
 .panel-ia-control { display: flex; align-items: center; gap: 0.8rem; margin: 0 0 1.0667rem; color: var(--texto-suave); font-size: 0.8667rem; font-weight: 600; }
-.panel-ia-control select { min-height: 2.4rem; padding: 0 0.8rem; border: 1px solid var(--borde); border-radius: 0.5333rem; background: var(--superficie); color: var(--texto); font: inherit; font-size: 0.9333rem; }
+.panel-ia-control select { min-height: 2.4rem; padding: 0 0.8rem; border: 1px solid var(--borde-control); border-radius: 0.5333rem; background: var(--superficie); color: var(--texto); font: inherit; font-size: 0.9333rem; }
 .panel-ia-pie { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; padding: 0.9333rem 1.6rem; border-top: 1px solid var(--borde); background: var(--superficie); }
 .panel-ia-pie small { color: var(--texto-suave); }
 .panel-ia-pie .boton { display: inline-flex; align-items: center; gap: 0.5333rem; min-height: 2.6667rem; padding: 0 1.0667rem; border-radius: 0.5333rem; font-weight: 500; text-decoration: none; }
@@ -759,10 +760,10 @@ body:has(.panel-ia[open]) { overflow: hidden; }
 .envio-fila small { color: var(--texto-suave); font-size: 0.8667rem; line-height: 1.45; }
 .envio-fila-aprobacion { margin-top: 0.2667rem; padding: 0.8rem; background: #f3f3ef; border-radius: 0.6667rem; }
 .envio-fila-icono { display: grid; place-items: center; flex: none; width: 2.1333rem; height: 2.1333rem; border-radius: 0.6rem; background: #fff; color: var(--texto-suave); }
-.chip-requiere { padding: 1px 0.5333rem; border-radius: 66.6rem; background: #fdf0d5; color: var(--atencion); font-size: 0.8667rem; font-weight: 700; white-space: nowrap; }
+.chip-requiere { padding: 1px 0.5333rem; border-radius: 66.6rem; background: #fdf0d5; color: #7a5200; font-size: 0.8667rem; font-weight: 700; white-space: nowrap; }
 
 /* Switch: el <input role="switch"> real, dibujado con CSS. */
-.switch { appearance: none; flex: none; position: relative; width: 2.6667rem; height: 1.6rem; margin: 0; border-radius: 66.6rem; background: #c9c9c1; cursor: pointer; transition: background-color 180ms var(--ease-out); }
+.switch { appearance: none; flex: none; position: relative; width: 2.6667rem; height: 1.6rem; margin: 0; border-radius: 66.6rem; background: var(--borde-control); cursor: pointer; transition: background-color 180ms var(--ease-out); }
 .switch::after { content: ''; position: absolute; top: 0.2rem; left: 0.2rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 0.2rem rgba(16, 24, 40, 0.3); transition: transform 180ms var(--ease-out); }
 .switch:checked { background: var(--indigo); }
 .switch:checked::after { transform: translateX(1.0667rem); }
@@ -777,7 +778,7 @@ body:has(.panel-ia[open]) { overflow: hidden; }
 .envio-casilla .casilla-icono { grid-row: 1 / span 2; }
 .envio-casilla-valor { grid-column: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; color: var(--texto); }
 .envio-casilla-valor small { color: var(--texto-suave); font-size: 0.8667rem; font-weight: 400; }
-.envio-casilla select { min-height: 2.1333rem; padding: 0 0.5333rem; border: 1px solid var(--borde); border-radius: 0.5333rem; background: var(--superficie); color: var(--texto); font: inherit; font-size: 0.9333rem; }
+.envio-casilla select { min-height: 2.1333rem; padding: 0 0.5333rem; border: 1px solid var(--borde-control); border-radius: 0.5333rem; background: var(--superficie); color: var(--texto); font: inherit; font-size: 0.9333rem; }
 .envio-casilla select:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
 @media (max-width: 460px) { .envio-casillas { grid-template-columns: 1fr; } }
 
@@ -1070,7 +1071,7 @@ html[data-letra='muy-grande'] { font-size: 19px; }
 .pref-letras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
 .pref-letra {
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.3rem; min-width: 0; padding: 0.7rem 0.4rem 0.6rem;
-  border: 1px solid var(--borde); border-radius: 0.8rem; background: var(--superficie); color: var(--texto-suave); font: inherit; cursor: pointer;
+  border: 1px solid var(--borde-control); border-radius: 0.8rem; background: var(--superficie); color: var(--texto-suave); font: inherit; cursor: pointer;
   transition: border-color var(--dur-press) var(--ease-out), background-color var(--dur-press) var(--ease-out), color var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
 .pref-letra:active { transform: scale(0.97); }
@@ -1083,10 +1084,9 @@ html[data-letra='muy-grande'] { font-size: 19px; }
 .pref-letra-nombre { font-size: 0.8667rem; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
 .pref-nota { display: block; margin-top: 0.7rem; color: var(--texto-suave); font-size: 0.8667rem; line-height: 1.45; }
 .pref-volumen { padding: 0.2rem 0.7rem; border: 0; border-radius: 0.4rem; background: transparent; color: #55554f; font: inherit; font-size: 0.8667rem; font-weight: 600; cursor: pointer; transition: background-color var(--dur-press) var(--ease-out), color var(--dur-press) var(--ease-out); }
-.pref-volumen[aria-checked='true'] { background: var(--superficie); color: var(--indigo-oscuro); box-shadow: 0 1px 3px rgba(16, 24, 40, 0.18); }
+.pref-volumen[aria-checked='true'] { background: var(--superficie); color: var(--indigo-oscuro); box-shadow: 0 0 0 1px var(--indigo), 0 1px 3px rgba(16, 24, 40, 0.18); }
 .pref-volumen:disabled { opacity: 0.5; cursor: default; }
 .pref-volumenes { flex: none; }
-.pref-sonidos .switch:not(:checked) { background: var(--texto-suave); } /* apagado, el gris general de .switch no se distingue de la tarjeta (D117) */
 @media (hover: hover) and (pointer: fine) {
   .pref-letra[aria-checked='false']:hover { border-color: var(--texto-suave); }
   .pref-volumen:not(:disabled):not([aria-checked='true']):hover { color: var(--texto); }
@@ -1109,7 +1109,7 @@ button { font-size: 0.8667rem; }
 @media (max-width: 640px) { .cinta-lista { margin: -1.2rem -1.0667rem 0.5333rem; padding: 0.8rem 1.0667rem; } }
 
 /* Fecha de los datos (D83): chip "Datos al …", calendario emergente y banda de aviso. Prefijo fd-. */
-.fd-chip { font: inherit; font-size: 0.8667rem; font-weight: 500; cursor: pointer; transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) var(--ease-out), border-color var(--dur-press) var(--ease-out); }
+.fd-chip { font: inherit; font-size: 0.8667rem; font-weight: 500; border-color: var(--borde-control); cursor: pointer; transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) var(--ease-out), border-color var(--dur-press) var(--ease-out); }
 .fd-chip:active { transform: scale(0.97); }
 .fd-chip:focus-visible { outline: 2px solid var(--indigo); outline-offset: 0.2rem; }
 .fd-chip[aria-expanded='true'] { border-color: var(--indigo); }
@@ -1131,7 +1131,7 @@ button { font-size: 0.8667rem; }
 .fd-dia { width: 100%; aspect-ratio: 1; min-height: 2.2667rem; padding: 0; border: 0; border-radius: 0.5333rem; background: transparent; color: var(--texto); font: inherit; font-size: 0.9333rem; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out); }
 .fd-dia:active:not(:disabled) { transform: scale(0.94); }
 .fd-dia:disabled { color: #b9b9b2; cursor: default; }
-.fd-dia[aria-current='date'] { font-weight: 700; box-shadow: inset 0 0 0 1px var(--borde); }
+.fd-dia[aria-current='date'] { font-weight: 700; box-shadow: inset 0 0 0 1px var(--borde-control); }
 .fd-dia[data-elegido='true'] { background: var(--indigo); color: #fff; font-weight: 600; }
 @media (hover: hover) and (pointer: fine) { .fd-dia:hover:not(:disabled):not([data-elegido='true']), .fd-mes-boton:hover:not(:disabled) { background: var(--indigo-suave); } }
 .fd-nota { margin: 0.6667rem 0.2rem 0.1rem; color: var(--texto-suave); font-size: 0.8rem; line-height: 1.35; }
@@ -1202,6 +1202,7 @@ button { font-size: 0.8667rem; }
 .ag-apagado { padding: 1px 0.6rem; border-radius: 66.6rem; background: #fff; color: #45453f; font-size: 0.8667rem; font-weight: 700; }
 /* Sobre la banda de color, el interruptor lleva borde y foco blancos. */
 .ag-cinta .switch { box-shadow: 0 0 0 2px #fff; }
+.ag-cinta .switch:not(:checked) { background: #c9c9c1; } /* sobre la cinta oscura el gris claro es el que se distingue */
 .ag-cinta .switch:focus-visible { outline-color: #fff; outline-offset: 4px; }
 .ag-destino { display: inline-block; margin-top: 0.4rem; padding: 0 0.6rem; border: 1px solid rgba(255, 255, 255, 0.7); border-radius: 66.6rem; color: #fff; font-size: 0.8667rem; font-weight: 600; }
 .ag-descripcion { margin: 0; color: #45453f; font-size: 0.9333rem; line-height: 1.45; }
@@ -1230,7 +1231,7 @@ button { font-size: 0.8667rem; }
 .ag-config > :first-child { flex: 1 0 auto; }
 .ag-campo label, .ag-campo-titulo { color: #45453f; font-size: 0.8667rem; font-weight: 600; }
 .ag-campo-control { grid-column: 2; min-width: 0; }
-.ag-campo select { min-height: 2.1333rem; padding: 0 0.5333rem; border: 1px solid var(--borde); border-radius: 0.5333rem; background: var(--superficie); color: var(--texto); font: inherit; font-size: 0.9333rem; font-weight: 600; }
+.ag-campo select { min-height: 2.1333rem; padding: 0 0.5333rem; border: 1px solid var(--borde-control); border-radius: 0.5333rem; background: var(--superficie); color: var(--texto); font: inherit; font-size: 0.9333rem; font-weight: 600; }
 .ag-campo select:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
 /* Escalones de cobranza (D104): línea de tiempo de cuatro pasos; en tarjetas angostas, vertical. */
 .ag-escalones { container-type: inline-size; padding: 0.8rem 0.9333rem; background: #f3f3ef; border-radius: 0.6667rem; }
@@ -1241,7 +1242,7 @@ button { font-size: 0.8667rem; }
 .ag-tiempo li:not(:last-child)::after { content: ''; position: absolute; top: calc(0.4rem - 1px); left: 0.8rem; right: 0; height: 2px; background: var(--ag-borde); }
 .ag-tiempo label { flex: 1 0 auto; color: #45453f; font-size: 0.8667rem; font-weight: 600; line-height: 1.3; }
 .ag-cuando { display: flex; align-items: center; gap: 0.3333rem; white-space: nowrap; font-size: 0.8667rem; font-weight: 700; }
-.ag-tiempo input { width: 3rem; min-height: 2.1333rem; padding: 0 0.4rem; border: 1px solid var(--borde); border-radius: 0.5333rem; background: var(--superficie); color: var(--texto); font: inherit; font-size: 0.9333rem; font-weight: 700; }
+.ag-tiempo input { width: 3rem; min-height: 2.1333rem; padding: 0 0.4rem; border: 1px solid var(--borde-control); border-radius: 0.5333rem; background: var(--superficie); color: var(--texto); font: inherit; font-size: 0.9333rem; font-weight: 700; }
 .ag-tiempo input:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
 .ag-escalones-nota { margin: 0.5333rem 0 0; color: #45453f; font-size: 0.8667rem; line-height: 1.4; }
 @container (max-width: 30rem) {
@@ -1420,9 +1421,10 @@ button.boton[data-motivo]:disabled::after { content: attr(data-motivo); display:
 }
 .mb-banda h1 { margin: 0; font-size: 2rem; line-height: 1.15; letter-spacing: -0.015em; }
 .mb-banda .chip-dato { border-color: rgba(255, 255, 255, 0.28); background: rgba(15, 23, 42, 0.28); color: #fff; }
+.mb-banda .fd-chip { border-color: rgba(255, 255, 255, 0.6); }
 .mb-banda .fd-chip:focus-visible { outline-color: #fff; }
 .mb-banda .fd-chip[aria-expanded='true'] { border-color: #fff; }
-@media (hover: hover) and (pointer: fine) { .mb-banda .fd-chip:hover { background: rgba(15, 23, 42, 0.42); border-color: rgba(255, 255, 255, 0.6); } }
+@media (hover: hover) and (pointer: fine) { .mb-banda .fd-chip:hover { background: rgba(15, 23, 42, 0.42); border-color: #fff; } }
 .mb-banda .migas ol, .mb-banda .migas a { color: rgba(255, 255, 255, 0.82); }
 .mb-banda .migas a:hover, .mb-banda .miga-actual { color: #fff; }
 .mb-banda .migas a:focus-visible { outline-color: #fff; }
@@ -1588,6 +1590,7 @@ button.boton[data-motivo]:disabled::after { content: attr(data-motivo); display:
 .fx-banda .migas-icono { background: var(--tono); color: #fff; }
 .fx-banda .migas a:focus-visible, .fx-banda .fd-chip:focus-visible { outline-color: #fff; }
 .fx-banda .chip-dato { border-color: rgba(255, 255, 255, 0.32); background: rgba(6, 14, 30, 0.64); color: #fff; }
+.fx-banda .fd-chip { border-color: rgba(255, 255, 255, 0.6); }
 .fx-banda .fd-chip[aria-expanded='true'] { border-color: #fff; }
 @media (hover: hover) and (pointer: fine) { .fx-banda .fd-chip:hover { border-color: #fff; background: rgba(6, 14, 30, 0.76); } }
 

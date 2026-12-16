@@ -68,11 +68,11 @@ Los usuarios están en `src/core/usuariosSemilla.ts` (sin base de datos) y sus c
 
 ### Barra lateral y fondo
 - Barra flotante de vidrio con Inicio, Agentes y los 5 sectores; cada sector muestra cuántos comercios tiene en Riesgo. Un marco se desliza hasta la pantalla activa.
-- Abajo, el menú de perfil: "Mi perfil", "Preferencias" y "Cerrar sesión".
+- Abajo, tu nombre y tu rol, con el menú de perfil: "Mi perfil", "Preferencias" y "Cerrar sesión".
 - Detrás de todo el panel y del login hay un fondo con foto, burbujas quietas y la marca B2B como marca de agua. La foto de la barra deriva despacio; se detiene con `prefers-reduced-motion` y con la pestaña oculta.
 
 ### Inicio (`/`): tablero de la cartera
-- **Portada** con el logo B2B, saludo según la hora de Puerto Rico, una frase resumen ("9 comercios requieren atención hoy · 6 candidatos a renovar"), la fecha de los datos y los botones **Informe IA** y **Agentes**.
+- **Portada** con el logo B2B, saludo según la hora de Puerto Rico con el nombre de quien entró, una frase resumen ("9 comercios requieren atención hoy · 6 candidatos a renovar"), la fecha de los datos y los botones **Informe IA** y **Agentes**.
 - **6 tarjetas de KPI**: Monto prestado, Saldo por cobrar, Cobrado este mes (con el % de lo esperado), Cuotas atrasadas, Candidatos a renovar y Estado de la cartera.
 - **Cobranza semanal**: cuotas esperadas contra cobradas, con la línea del % de cobranza y selector de 4 / 8 / 12 / 16 semanas.
 - **Sectores**: una tarjeta con foto por sector (Agropecuario, Comercio y servicios, Gastronomía, Salud, Turismo y hospedaje), con monto prestado, saldo por cobrar, candidatos y el conteo por estado.
@@ -189,5 +189,5 @@ Dos contratos más se cambian igual, y siempre del lado del servidor:
 
 ## Más documentación
 - [`docs/PLAN.md`](docs/PLAN.md): especificación inicial.
-- [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones D1–D117.
+- [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones D1–D118.
 - [`CLAUDE.md`](CLAUDE.md): arquitectura y reglas para trabajar con Claude Code.

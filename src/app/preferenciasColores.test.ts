@@ -31,8 +31,8 @@ test('D117: las opciones de volumen no elegidas se leen sobre el fondo del selec
   assert.ok(razon(texto, fondo) >= 4.5, `${texto} sobre ${fondo}: ${razon(texto, fondo).toFixed(2)}`);
 });
 
-test('D117: el interruptor de sonidos apagado se distingue de la tarjeta (4,5:1)', () => {
-  const pista = buscar(/\n\.pref-sonidos \.switch:not\(:checked\) \{ background: ([^;]+);/);
+test('D117: el interruptor de sonidos apagado se distingue de la tarjeta (3:1)', () => {
+  const pista = buscar(/\n\.switch \{[^}]*background: ([^;]+);/);
   const tarjeta = buscar(/--superficie: (#[0-9a-f]{3,6})/);
-  assert.ok(razon(pista, tarjeta) >= 4.5, `${pista} sobre ${tarjeta}: ${razon(pista, tarjeta).toFixed(2)}`);
+  assert.ok(razon(pista, tarjeta) >= 3, `${pista} sobre ${tarjeta}: ${razon(pista, tarjeta).toFixed(2)}`);
 });
