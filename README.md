@@ -37,7 +37,7 @@ Tomadas a 1500 px, con datos simulados.
 | ![Mi perfil de un Supervisor](docs/capturas/perfil.webp) | |
 
 ## Estado
-La demo está terminada y revisada de punta a punta con los tres roles (D122). Lo que no se probó: un celular, un lector de pantalla, el audio de oído y una llamada real a la API de Claude.
+La demo está terminada y revisada de punta a punta con los tres roles (D122). La app también se probó en un celular y se probaron los sonidos, y funcionan bien. Lo que no se probó: una llamada real a la API de Claude.
 
 ## Cómo correrla
 Requiere Node.js 22.6 o superior.
