@@ -6,7 +6,7 @@ import { leerCanales, leerPedidos } from '../../core/pedidoMensaje.ts';
 import type { Entregado, Preparado } from '../../core/ejecucionAgentes.ts';
 import { carteraDeLaPeticion } from '../datos/carteraDeLaPeticion.ts';
 import { sesionActual } from '../sesion/sesionActual.ts';
-import { armarResumenDiario, DEPENDENCIAS_REALES, entregarResumenDiario, prepararAgente, resolverPedidos, vistaPreviaCobranza, type Dependencias, type ResultadoPedido, type VistaPreviaDeCobranza } from './ejecutar.ts';
+import { armarResumenDiario, DEPENDENCIAS_REALES, entregarResumenDiario, prepararAgente, resolverPedidos, textoDelMensaje, vistaPreviaCobranza, type Dependencias, type ResultadoPedido, type TextoDelMensaje, type VistaPreviaDeCobranza } from './ejecutar.ts';
 
 /**
  * Acciones de servidor de la sección "Agentes" (D87). Toda la lógica está en `ejecutar.ts`; acá solo se leen la sesión y lo que llega
@@ -85,5 +85,17 @@ export async function vistaPreviaResumenDiarioAhora(configCobranza: unknown): Pr
     return { ok: true, vista: await armarResumenDiario(dependenciasDeLaPeticion, { config: config(configCobranza) }) };
   } catch {
     return { ok: false, error: 'No pudimos armar la vista previa. Intenta de nuevo.' };
+  }
+}
+
+/** "Ver mensaje" de la bandeja. Cualquier rol con sesión puede leerlo (quien prepara tiene que revisarlo); no envía nada. */
+export async function verMensajeAhora(pedido: unknown, configCobranza: unknown): Promise<TextoDelMensaje> {
+  if ((await quien()) === null) return { ok: false, error: SIN_SESION };
+  const lote = leerPedidos([pedido]);
+  if (lote === null) return { ok: false, error: 'Pedido inválido.' };
+  try {
+    return await textoDelMensaje(DEPENDENCIAS_REALES, lote[0]!, { config: config(configCobranza) });
+  } catch {
+    return { ok: false, error: 'No pudimos armar el mensaje. Intenta de nuevo.' };
   }
 }

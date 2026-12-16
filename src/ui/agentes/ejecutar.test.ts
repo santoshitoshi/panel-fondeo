@@ -2,10 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIGS_PREDETERMINADAS } from '../../core/agentes.ts';
 import { motivoSinPermiso, type Rol } from '../../core/permisos.ts';
+import { textoMensajeDelDia } from '../../core/avisoParaCliente.ts';
+import { mesParaEnviar } from '../../core/informeParaCliente.ts';
 import type { PedidoMensaje } from '../../core/pedidoMensaje.ts';
 import type { SolicitudEnvio, SolicitudInterna } from '../../providers/interfaces.ts';
 import { cargarCartera, destinatarioDe, destinatarioInternoDe, resumirCartera } from '../datos/cargarCartera.ts';
-import { armarResumenDiario, entregarResumenDiario, prepararAgente, resolverPedidos, vistaPreviaCobranza, type Dependencias } from './ejecutar.ts';
+import { armarResumenDiario, entregarResumenDiario, prepararAgente, resolverPedidos, textoDelMensaje, vistaPreviaCobranza, type Dependencias } from './ejecutar.ts';
 
 const config = { ...CONFIGS_PREDETERMINADAS.cobranza, activo: true };
 const FECHA = '2026-12-13';
@@ -178,4 +180,29 @@ test('la vista previa del resumen diario arma el mismo correo que se entrega, pe
   assert.equal(entregado.asunto, vista.asunto);
   assert.equal(entregado.cuerpo, vista.cuerpo);
   assert.equal(internos[0]!.cuerpo, vista.cuerpo);
+});
+
+test('"Ver mensaje" muestra exactamente lo que recibe el cliente al aprobar (informe y aviso combinados) y no envía nada', async () => {
+  const informe = await cargarCartera();
+  const mes = mesParaEnviar(informe.clientes.find((c) => c.clienteId === 'c-lavadero-3')!.meses)!;
+  const combinado: PedidoMensaje = { ...amable, origenes: [...amable.origenes, `informe_cliente:c-lavadero-3:${mes}-email`], partes: ['informe_mensual', 'amable'], mes };
+  const { d, clientes, internos } = deps();
+  const vista = await textoDelMensaje(d, combinado, { config });
+  assert.ok(vista.ok);
+  assert.equal(clientes.length + internos.length, 0);
+  await resolverPedidos('supervisor', 'aprobar', [combinado], { config }, d);
+  const { informe: enviadoInforme, aviso } = clientes[0]!.contenido;
+  assert.deepEqual({ asunto: vista.asunto, cuerpo: vista.cuerpo }, textoMensajeDelDia(enviadoInforme ?? null, aviso ?? null));
+  assert.equal(vista.destinatario, clientes[0]!.destinatario);
+});
+
+test('"Ver mensaje" del informe al prestamista es el mismo correo que se envía; un aviso que ya no aplica no muestra nada', async () => {
+  const { d, internos } = deps();
+  const prestamista: PedidoMensaje = { origenes: ['informe_prestamista:2026-12-13'], clienteId: null, fecha: FECHA, canal: 'email', partes: ['informe_prestamista'], mes: null };
+  const vista = await textoDelMensaje(d, prestamista, { config });
+  assert.ok(vista.ok);
+  await resolverPedidos('supervisor', 'aprobar', [prestamista], { config }, d);
+  assert.deepEqual([vista.asunto, vista.cuerpo, vista.destinatario], [internos[0]!.asunto, internos[0]!.cuerpo, internos[0]!.destinatario]);
+  const viejo = await textoDelMensaje(d, { ...amable, partes: ['firme'] }, { config });
+  assert.equal(viejo.ok, false);
 });

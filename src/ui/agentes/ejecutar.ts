@@ -4,7 +4,7 @@
 
 import type { FechaISO } from '../../domain/types.ts';
 import type { ConfigCobranza } from '../../core/agentes.ts';
-import { armarAvisoParaCliente, avisoParaClienteDe, CONTACTO_COBRANZA_DEMO, textoAvisoCobranza } from '../../core/avisoParaCliente.ts';
+import { armarAvisoParaCliente, avisoParaClienteDe, CONTACTO_COBRANZA_DEMO, textoAvisoCobranza, textoMensajeDelDia } from '../../core/avisoParaCliente.ts';
 import { casosDeCobranza, esAvisoAlAnalista, evaluarCobranza, itemsDeCobranza, textoTareaAnalista, type TipoAviso } from '../../core/cobranzaPreventiva.ts';
 import { momentoDeFecha } from '../../core/cobranza.ts';
 import type { Entregado, Preparado } from '../../core/ejecucionAgentes.ts';
@@ -97,15 +97,23 @@ export type ResultadoResolucion = { ok: true; resultados: ResultadoPedido[] } | 
 
 const AVISOS = ['recordatorio', 'amable', 'firme'] as const;
 
-async function enviarPedido(p: PedidoMensaje, cartera: CarteraCargada, config: ConfigCobranza, d: Dependencias): Promise<ResultadoPedido> {
-  const fallo = (error: string): ResultadoPedido => ({ origenes: p.origenes, ok: false, error });
+type Armado =
+  | { ok: false; error: string }
+  | { ok: true; destino: 'prestamista'; solicitud: SolicitudInterna }
+  | { ok: true; destino: 'cliente'; solicitud: SolicitudEnvio };
+
+/**
+ * Lo que saldría por un pedido de la bandeja, armado en el servidor con los datos de ahora. Lo usan el envío y "Ver mensaje":
+ * así lo que se lee antes de aprobar es exactamente lo que se manda.
+ */
+async function armarEnvio(p: PedidoMensaje, cartera: CarteraCargada, config: ConfigCobranza, d: Dependencias): Promise<Armado> {
+  const fallo = (error: string): Armado => ({ ok: false, error });
   if (cartera.fechaCorte !== p.fecha) return fallo('No hay datos de esa fecha.');
 
   if (p.clienteId === null) {
     const resumen = await d.resumir(cartera);
     const { asunto, cuerpo } = textoParaPrestamista(resumen);
-    const r = await d.enviarInterno({ destino: 'prestamista', destinatario: await d.destinatarioInterno('prestamista'), asunto, cuerpo, adjunto: `resumen-cartera-${p.fecha}.pdf`, fecha: p.fecha });
-    return { origenes: p.origenes, ok: true, fecha: r.fecha };
+    return { ok: true, destino: 'prestamista', solicitud: { destino: 'prestamista', destinatario: await d.destinatarioInterno('prestamista'), asunto, cuerpo, adjunto: `resumen-cartera-${p.fecha}.pdf`, fecha: p.fecha } };
   }
 
   const cliente = cartera.clientes.find((c) => c.clienteId === p.clienteId);
@@ -124,8 +132,28 @@ async function enviarPedido(p: PedidoMensaje, cartera: CarteraCargada, config: C
     aviso = armarAvisoParaCliente(caso, CONTACTO_COBRANZA_DEMO);
   }
   const contenido = informe !== undefined ? { informe, ...(aviso === undefined ? {} : { aviso }) } : { aviso: aviso! };
-  const r = await d.enviar({ clienteId: p.clienteId, canal: p.canal, destinatario: p.canal === 'email' ? contacto.email : contacto.whatsapp, contenido });
+  return { ok: true, destino: 'cliente', solicitud: { clienteId: p.clienteId, canal: p.canal, destinatario: p.canal === 'email' ? contacto.email : contacto.whatsapp, contenido } };
+}
+
+async function enviarPedido(p: PedidoMensaje, cartera: CarteraCargada, config: ConfigCobranza, d: Dependencias): Promise<ResultadoPedido> {
+  const armado = await armarEnvio(p, cartera, config, d);
+  if (!armado.ok) return { origenes: p.origenes, ok: false, error: armado.error };
+  const r = armado.destino === 'cliente' ? await d.enviar(armado.solicitud) : await d.enviarInterno(armado.solicitud);
   return { origenes: p.origenes, ok: true, fecha: r.fecha };
+}
+
+export type TextoDelMensaje = { ok: true; destinatario: string; asunto: string; cuerpo: string; adjunto: string | null } | { ok: false; error: string };
+
+/** "Ver mensaje" de la bandeja: el texto exacto que recibiría el destinatario. No envía ni guarda nada. */
+export async function textoDelMensaje(d: Dependencias, p: PedidoMensaje, { config }: Opciones): Promise<TextoDelMensaje> {
+  const armado = await armarEnvio(p, await d.cartera(p.fecha), config, d);
+  if (!armado.ok) return armado;
+  if (armado.destino === 'prestamista') {
+    const { destinatario, asunto, cuerpo, adjunto } = armado.solicitud;
+    return { ok: true, destinatario, asunto, cuerpo, adjunto };
+  }
+  const { destinatario, contenido } = armado.solicitud;
+  return { ok: true, destinatario, ...textoMensajeDelDia(contenido.informe ?? null, contenido.aviso ?? null), adjunto: null };
 }
 
 /**
