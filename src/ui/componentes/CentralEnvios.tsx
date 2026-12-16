@@ -59,7 +59,7 @@ export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar, 
   return (
     <>
       {variante === 'portada'
-        ? <button type="button" className="portada-boton portada-boton-agentes" onClick={abrir} aria-haspopup="dialog"><IconoAgentes />Agentes</button>
+        ? <button type="button" className="b2b-vidrio b2b-vidrio-agentes" onClick={abrir} aria-haspopup="dialog"><IconoAgentes />Agentes</button>
         : <button type="button" className="boton ag-enlace" onClick={abrir} aria-haspopup="dialog">Abrir la Central de envíos</button>}
 
       <PanelLateral dialogoRef={dialogo} titulo="Central de envíos" subtitulo={`Informe mensual a los clientes · datos al ${formatearFechaLarga(fechaCorte)}`}>

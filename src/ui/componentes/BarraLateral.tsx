@@ -1,3 +1,5 @@
+import Image from 'next/image';
+import logo from '../../../public/fondos/logo-b2b-fondo-oscuro.png';
 import { etiquetaSector, type ResumenSector } from '../../core/sectores.ts';
 import { IconoSector } from './IconoSector.tsx';
 import { ItemNav } from './ItemNav.tsx';
@@ -9,7 +11,7 @@ import { MenuPerfil } from './MenuPerfil.tsx';
 export function BarraLateral({ sectores, sesion }: { sectores: ResumenSector[]; sesion: Sesion }) {
   return (
     <nav className="barra-lateral" aria-label="Principal">
-      <p className="marca">Panel de Fondeo</p>
+      <p className="marca b2b-marca"><Image src={logo} alt="B2B" className="b2b-logo-nav" />Panel de Fondeo</p>
       <ItemNav href="/">
         <span className="icono-nav rubro-inicio"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M4 10.5L12 4l8 6.5V20H4z" /><path d="M10 20v-5h4v5" />

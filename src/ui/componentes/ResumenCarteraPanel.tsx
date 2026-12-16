@@ -48,7 +48,7 @@ export function ResumenCarteraPanel({ corte, momento }: { corte: string; /** "ho
 
   return (
     <>
-      <button type="button" className="portada-boton portada-boton-ia" onClick={abrir} aria-haspopup="dialog"><IconoDestello />Informe IA</button>
+      <button type="button" className="b2b-vidrio b2b-vidrio-ia" onClick={abrir} aria-haspopup="dialog"><IconoDestello />Informe IA</button>
 
       <PanelLateral dialogoRef={dialogo} titulo="Resumen de la cartera" subtitulo={`Datos al ${formatearFechaLarga(corte)}`}>
         <div className="panel-ia-pestanias" role="tablist" aria-label="Secciones del resumen">
