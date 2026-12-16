@@ -175,8 +175,71 @@ La app solo depende de los contratos de `src/providers/interfaces.ts`: `clientes
 La lógica de negocio, las pantallas y los PDF no cambian: leen todo a través de `src/ui/datos/cargarCartera.ts`.
 
 Dos contratos más se cambian igual, y siempre del lado del servidor:
-- **Análisis con Claude:** `src/providers/claude/` es el lugar reservado. La clave va en una variable de entorno, la salida se valida con el mismo tipo que el análisis de demostración y los números salen del núcleo (el modelo solo los explica).
+- **Análisis con Claude:** `src/providers/claude/` es el lugar reservado. La clave va en una variable de entorno, la salida se valida con el mismo tipo que el análisis de demostración y los números salen del núcleo (el modelo solo los explica). Ver "Conectar el análisis con la API de Claude".
 - **Email y WhatsApp:** un `EnviosProvider` real que reciba solo el contenido de lista blanca.
+
+## Conectar el análisis con la API de Claude
+Hoy el **Informe IA** usa reglas de demostración, sin IA. Lo que sigue describe cómo conectarlo; **todavía no está implementado**.
+
+### Qué ya está listo y qué falta
+| Pieza | Hoy |
+|---|---|
+| Contrato `AnalisisProvider` (`src/providers/interfaces.ts`): `analizarMes(informe, mes)` y `resumirCartera(informe)` | Listo. Lo usan el panel, los PDF y el informe al prestamista, a través de `src/ui/datos/cargarCartera.ts` |
+| Tipos de salida `AnalisisMensual` y `ResumenCartera`, con `origen.tipo` `'demo'` o `'claude'` | Listos. La pantalla y los PDF muestran `origen.etiqueta` |
+| `analisisClaude()` en `src/providers/claude/analisisClaude.ts` | Lugar reservado: las dos funciones solo lanzan un error |
+| `case 'claude'` en `crearProviders()` (`src/providers/index.ts`) | Solo un comentario |
+| SDK de Anthropic (`@anthropic-ai/sdk`) | No instalado |
+| Respaldo si la API falla y guardado de los análisis | No existen |
+
+### Pasos
+1. Crea una clave en la [consola de Anthropic](https://platform.claude.com/).
+2. Cárgala en el servidor como `ANTHROPIC_API_KEY`: en `.env` en tu máquina, o en las variables de entorno del hosting. **La clave nunca va al navegador** ni al repo; no le pongas el prefijo `NEXT_PUBLIC_`.
+3. Instala el SDK (`npm install @anthropic-ai/sdk`) e implementa las dos funciones de `analisisClaude.ts`. Es la parte de programación que falta.
+4. Activa el caso en `crearProviders()`, cambiando solo el análisis, y pon `PROVIDERS=claude`:
+   ```ts
+   case 'claude':
+     return { ...providersMock, analisis: analisisClaude() };
+   ```
+   `PROVIDERS` elige el conjunto completo: cuando existan datos reales, ese caso (o `real`) debe combinar las fuentes reales con `analisisClaude()`.
+
+### Cifras y respaldo
+- **Los números los sigue calculando `core/`**, con sus tests. Claude recibe las cifras ya calculadas y solo redacta: titular, texto de los puntos y recomendación. Los valores destacados y sus colores (`clave`, `tono`), la cobranza, las acciones y las proyecciones deben salir del código, no de la respuesta del modelo.
+- Pedirlo en las instrucciones no garantiza que no invente una cifra. La implementación debe pedir salida estructurada, validarla y **rechazar cualquier monto o porcentaje que no esté en la entrada**.
+- **Respaldo:** si la API falla, tarda demasiado, se niega o la respuesta no pasa la validación, `analisisClaude()` debe devolver el análisis de demostración (`redactarAnalisisDemo`, `redactarResumenCarteraDemo`), que sale rotulado como tal. Hay que escribirlo: hoy un error muestra un aviso en el panel y rompe la descarga de los PDF del análisis y de la cartera.
+
+### Modelo y costo
+Recomendado por costo: **Claude Haiku 5.5** (`claude-haiku-5-5`). Precios en USD por millón de tokens, a diciembre de 2026; confírmalos en la [página oficial de precios](https://platform.claude.com/docs/en/about-claude/pricing).
+
+| Pedidos de hasta 100.000 tokens | Entrada | Salida |
+|---|---|---|
+| Normal | 0.10 | 0.50 |
+| Batch API | 0.05 | 0.25 |
+
+Por encima de 100.000 tokens de entrada, el precio es cinco veces mayor.
+
+Un análisis usa unos pocos miles de tokens. Por ejemplo, 3.000 de entrada y 1.000 de salida cuestan **USD 0.0008**, menos de USD 0.001. Es una estimación, no una medición: el razonamiento del modelo se cobra como salida, así que conviene usar un esfuerzo bajo (`effort: 'low'`) y revisar el consumo real en la respuesta (`usage`).
+
+### Cómo bajar costos
+- **Guardar cada análisis y generarlo una vez por mes.** Es lo primero que hay que hacer. Hoy el panel lo pide al servidor cada vez que se carga la página y se abre, y la descarga del PDF lo vuelve a pedir: con la API se pagaría cada vez y el PDF podría decir algo distinto de la pantalla. Hace falta guardarlo (por comercio, mes y fecha de datos) en una base.
+- **Batch API** para los informes mensuales: 50% de descuento. Responde de forma asíncrona (puede tardar hasta 24 horas), así que sirve para lo programado, no para el panel.
+- **Prompt caching** para las instrucciones fijas: leerlas del caché cuesta el 10% del precio de entrada y escribirlas, un 25% más (caché de 5 minutos). Solo ahorra si se hacen varios pedidos seguidos y las instrucciones superan el mínimo del modelo (512 tokens; confírmalo en la documentación).
+
+### Los agentes
+Lo mismo aplica a los textos de los agentes: con la API, Claude redactaría a partir de los datos ya calculados.
+
+| Agente | Texto hoy | Para redactarlo con Claude |
+|---|---|---|
+| Informe al prestamista | Plantilla (`core/informePrestamista.ts`) sobre `resumirCartera` | El titular y los puntos salen de Claude al activar el análisis |
+| Informe mensual al cliente | Plantilla (`core/informeParaCliente.ts`) | Hace falta un contrato nuevo de redacción |
+| Cobranza preventiva | Plantilla (`core/avisoParaCliente.ts`) | Igual |
+| Resumen diario del analista | Plantilla (`core/resumenDiario.ts`) | Igual |
+
+- **Los envíos siguen requiriendo aprobación**, con las reglas de hoy: el resumen diario es interno y no la necesita, y un Supervisor o Administrador puede desactivarla para el informe mensual. Con texto generado conviene no desactivarla.
+- **Hay que guardar el texto aprobado.** Hoy el servidor vuelve a armar el mensaje al enviar, y con plantillas sale idéntico. Un modelo puede redactarlo distinto cada vez: se debe guardar el texto que se mostró y enviar exactamente ese.
+- Al modelo solo se le pasa la misma **lista blanca** que hoy ve cada destinatario.
+
+### Antes de usar datos reales
+La empresa debe **aprobar el envío de datos de sus clientes a un proveedor externo** (legal/compliance: contrato, retención y aviso a los clientes). Envía solo lo que el análisis necesita; en Salud, nunca datos de pacientes.
 
 ## Qué falta para producción
 - **Autenticación real.** Hacen falta usuarios y claves en una base (o un proveedor de identidad), el conteo de intentos en un servicio y claves nuevas.
@@ -189,5 +252,5 @@ Dos contratos más se cambian igual, y siempre del lado del servidor:
 
 ## Más documentación
 - [`docs/PLAN.md`](docs/PLAN.md): especificación inicial.
-- [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones D1–D119.
+- [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones D1–D120.
 - [`CLAUDE.md`](CLAUDE.md): arquitectura y reglas para trabajar con Claude Code.
