@@ -126,7 +126,7 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
   const abrir = () => {
     dialogo.current?.showModal();
     if (cargado) sonar('informe-listo');
-    if (aprobacionObligatoria && informe !== null && textoIA === null) void pedirTexto(informe.mes);
+    if (aprobacionObligatoria && informe !== null) void pedirTexto(informe.mes); // en cada apertura: lo pudo descartar un rechazo
   };
 
   // El texto se pide al abrir: queda fijo en el servidor, así que se aprueba exactamente lo que se ve.

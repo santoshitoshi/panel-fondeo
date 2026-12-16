@@ -213,8 +213,8 @@ Antes de usar datos reales, ver "Antes de usar datos reales".
 ### Cómo funciona
 - **Los números los calcula `core/`.** Se arma el análisis de demostración y a Claude se le mandan solo sus textos (titular, puntos y recomendación) para que los reescriba. No van el nombre ni el id del comercio; sí van sus cifras y nombres de productos. Los valores destacados y sus colores, la cobranza, las acciones y las proyecciones salen siempre del código.
 - **Validación.** La respuesta se rechaza si trae, campo por campo, una cifra, un número en palabras o un "subió/bajó" que no coincida con el original. No comprueba el sentido completo: dos cifras intercambiadas dentro de la misma frase, o un "al día" cambiado por "atrasado", pasarían.
-- **Respaldo.** Sin clave, con error de red o de la API, después de 15 segundos, con una respuesta incompleta o mal formada, o con cifras distintas, sale el análisis de demostración. El panel y los PDF siguen funcionando. El motivo queda en el registro del servidor (`[analisis-claude]`), sin la clave. Tras un fallo no se vuelve a llamar por 5 minutos.
-- **Se genera una vez y se reutiliza.** Cada texto se guarda por comercio (o cartera), mes y contenido: un mes cerrado se genera una sola vez y el mes en curso solo cuando cambian sus cifras. La pantalla y el PDF muestran el mismo texto. Si cambias las instrucciones a Claude, borra `.datos/analisis`.
+- **Respaldo.** Sin clave, con error de red o de la API, después de 15 segundos, con una respuesta incompleta o mal formada, o con cifras distintas, sale el análisis de demostración. El panel y los PDF siguen funcionando. El motivo queda en el registro del servidor (`[claude]`), sin la clave. Tras un fallo no se vuelve a llamar por 5 minutos.
+- **Se genera una vez y se reutiliza.** Cada texto se guarda por comercio (o cartera), mes y contenido: un mes cerrado se genera una sola vez y el mes en curso solo cuando cambian sus cifras. La pantalla y el PDF muestran el mismo texto. Si cambias las instrucciones a Claude, borra `.datos/analisis` y `.datos/mensajes`.
 - **Se envía lo que se aprobó.** El primer texto que se muestra o prepara de cada mensaje queda guardado y es el que se envía, aunque después cambie el análisis. Al rechazarlo se descarta.
 
 ### Antes de publicarla
@@ -237,15 +237,26 @@ Para bajar más el costo, sin implementar todavía:
 - **Batch API** para lo programado (50% de descuento; puede tardar hasta 24 horas, así que no sirve para el panel).
 - **Prompt caching** de las instrucciones fijas. Hoy son cortas y probablemente no lleguen al mínimo del modelo para guardarse.
 
-### Siguiente paso: los otros tres agentes
-| Agente | Texto hoy | Con Claude |
-|---|---|---|
-| Informe al prestamista | Plantilla (`core/informePrestamista.ts`) sobre `resumirCartera` | **Conectado:** el titular y los puntos salen de Claude |
-| Informe mensual al cliente | Plantilla (`core/informeParaCliente.ts`) | Sin conectar |
-| Cobranza preventiva | Plantilla (`core/avisoParaCliente.ts`) | Sin conectar |
-| Resumen diario del analista | Plantilla (`core/resumenDiario.ts`) | Sin conectar |
+### Los otros tres agentes
+Están conectados y **se activan con la misma clave**, sin pasos extra. Igual que el análisis, se probaron solo con respuestas simuladas.
 
-Los tres que faltan necesitan un contrato de redacción nuevo, que reciba solo la **lista blanca** de cada destinatario y reuse la validación y el guardado. El texto aprobado ya se guarda para los mensajes a clientes. Los envíos siguen requiriendo aprobación con las reglas de hoy; con texto generado conviene no desactivarla para el informe mensual.
+| Agente | Qué redacta Claude | Aprobación |
+|---|---|---|
+| Informe al prestamista | Titular y puntos del resumen de la cartera | Obligatoria, como hoy |
+| Informe mensual al cliente | Las líneas del resumen del mes | Obligatoria con IA |
+| Cobranza preventiva | El aviso, con el tono de su escalón | Obligatoria con IA |
+| Resumen diario del analista | Las líneas de cada acción | No la lleva: es interno |
+
+- **Solo la lista blanca.** De un cliente viajan las líneas de su informe o aviso (con el nombre del comercio y sus cifras); del analista, las de su resumen. El asunto, el contacto y el cierre no viajan y no cambian.
+- **Validación más estricta.** Si en una línea cambia, falta o sobra una cifra o un mes, si desaparece el nombre del comercio o del producto, o si aparece presión ("consecuencias", "legal", "urgente") o una palabra interna ("riesgo", "alerta"), sale la plantilla.
+- **Aprobar lo que se vio.** La cobranza se redacta al prepararla. En la bandeja, el informe mensual y los mensajes combinados se redactan al abrir "Ver mensaje" o al primer intento de aprobarlos, que no envía y pide revisarlos.
+- **Costo.** Preparar la cobranza hace una llamada por comercio con aviso (5 en la demo), y su vista previa hasta 3. Lo ya redactado se reutiliza.
+
+Qué falta para usarlos de verdad:
+1. La primera prueba contra la API: revisar el tono de cada escalón con casos reales y ajustar las instrucciones (`core/redaccionMensajes.ts`).
+2. Que alguien de la empresa apruebe el tono de cobranza (legal/compliance).
+3. La validación no comprueba el sentido completo: hay que leer cada mensaje antes de aprobarlo. Para el resumen diario, que no se aprueba, conviene cotejarlo con "Acciones de hoy".
+4. Envíos reales (email y WhatsApp) y guardado en base de datos, como se explica arriba.
 
 ### Antes de usar datos reales
 La empresa debe **aprobar el envío de datos de sus clientes a un proveedor externo** (legal/compliance: contrato, retención y aviso a los clientes). Envía solo lo que el análisis necesita; en Salud, nunca datos de pacientes.
@@ -256,10 +267,10 @@ La empresa debe **aprobar el envío de datos de sus clientes a un proveedor exte
 - **Base de datos** con las ventas, depósitos, pagos y alertas históricas, y sincronización programada.
 - **Envíos reales** y un programador que dispare los agentes.
 - **Configuración, bandeja, historial, actividad y diseño del detalle en el servidor.** Hoy viven en el `localStorage` del navegador.
-- **Activar y probar el análisis con la API de Claude**, y conectar los otros tres agentes.
+- **Activar y probar la redacción con la API de Claude** (análisis y los cuatro agentes).
 - Las integraciones reales, con manejo de errores, reintentos y límites de las APIs.
 
 ## Más documentación
 - [`docs/PLAN.md`](docs/PLAN.md): especificación inicial.
-- [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones D1–D122.
+- [`docs/DECISIONES.md`](docs/DECISIONES.md): decisiones D1–D127.
 - [`CLAUDE.md`](CLAUDE.md): arquitectura y reglas para trabajar con Claude Code.
