@@ -20,7 +20,7 @@ Cada comercio recibe un estado: **Riesgo**, **Atención** o **Estable**, con la 
 ## Qué tiene la demo
 
 ### Login de demostración (`/login`)
-- Usuario `analista`, clave `demo123` (se muestran en la propia pantalla).
+- Usuario `analista`, clave `Analista#Fondeo26` (se muestran en la propia pantalla).
 - La validación corre en el servidor y emite una cookie `httpOnly` firmada (HMAC), con vencimiento a las 8 h.
 - Toda ruta sin sesión válida redirige a `/login`, también los PDF. "Cerrar sesión" está en el menú de perfil de la barra lateral.
 - **No es autenticación real** (ver "Qué falta para producción").
@@ -109,9 +109,9 @@ No hace falta crear un `.env`: sin él usa datos simulados y las credenciales de
 ## Credenciales de demo
 | Usuario | Clave | Rol | Puede |
 |---|---|---|---|
-| `analista` | `demo123` | Analista | Ver todo. No puede aprobar envíos. |
-| `supervisor` | `super123` | Supervisor | Además, "Aprobar y enviar" y "Aprobar todos". |
-| `admin` | `admin123` | Administrador | Todo lo anterior y "Configuración" del menú de perfil (aún "Pronto"). |
+| `analista` | `Analista#Fondeo26` | Analista | Ver todo. No puede aprobar envíos. |
+| `supervisor` | `Supervisor#Fondeo26` | Supervisor | Además, "Aprobar y enviar" y "Aprobar todos". |
+| `admin` | `Admin#Fondeo26` | Administrador | Todo lo anterior y "Configuración" del menú de perfil (aún "Pronto"). |
 
 Los usuarios están en `src/core/usuariosSemilla.ts` (sin base de datos) y sus claves se guardan solo como hash scrypt (`node:crypto`). El rol viaja en la cookie de sesión firmada y se muestra en la barra lateral. Cinco fallos seguidos por usuario o por IP bloquean cinco minutos; ese conteo es en memoria y en Vercel (serverless) no es confiable (D70). Los permisos se validan en el servidor, no solo en la interfaz: el Analista nunca envía (sus envíos quedan "Pendiente de aprobación" aunque la configuración diga lo contrario) y solo Supervisor y Administrador pueden desactivar "Requiere aprobación" (D71). Solo se puede cambiar el secreto de la cookie con `AUTH_SECRETO` (ver `.env.example`).
 

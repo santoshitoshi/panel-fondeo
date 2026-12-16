@@ -10,16 +10,16 @@ export interface UsuarioDemo {
 }
 
 export const USUARIOS_DEMO: readonly UsuarioDemo[] = [
-  { usuario: 'analista', rol: 'analista', claveHash: 'scrypt$16384$8$1$d12c4a915b308103b351ec95df6ba116$ea5be3458cd41d8214d83d9de5192361d41ca8e9b464cc6c7b6ea58323b552cb' },
-  { usuario: 'supervisor', rol: 'supervisor', claveHash: 'scrypt$16384$8$1$e4de3863eafb1627641c1d342705ecb8$30a57522c46f3e8d589251955d5fc40aa068340c145956a49979856536564351' },
-  { usuario: 'admin', rol: 'administrador', claveHash: 'scrypt$16384$8$1$a5f7db588edb426b5ce8782f289c504a$0a57feacfce725099a749763edd2962ea069d6896347a275a7400c5d365e204b' },
+  { usuario: 'analista', rol: 'analista', claveHash: 'scrypt$16384$8$1$b988640a41778eec0ca5eae0e7c44e02$b4ff52b2b6f8c40801ace62e1a9d289a1a9993dd25d932f5df4419d80da3173d' },
+  { usuario: 'supervisor', rol: 'supervisor', claveHash: 'scrypt$16384$8$1$85435848393f13d0ae4c898a80d51bb3$ac9071f4e8bb15121232a97bbfb7942801288db7cde2e76d54e6835da0e60b0f' },
+  { usuario: 'admin', rol: 'administrador', claveHash: 'scrypt$16384$8$1$233a725f06c52abf12ab70ae0c36eb09$a2e2b1f3bcd5c978698a8e10247b19d5a5329b25239c3db94766eb2eaac35d42' },
 ];
 
 /** Solo para la caja "Acceso de demostración" del login. No se usa para validar: eso lo hace el hash (un test comprueba que coinciden). */
 export const ACCESOS_DE_DEMO: readonly { usuario: string; clave: string }[] = [
-  { usuario: 'analista', clave: 'demo123' },
-  { usuario: 'supervisor', clave: 'super123' },
-  { usuario: 'admin', clave: 'admin123' },
+  { usuario: 'analista', clave: 'Analista#Fondeo26' },
+  { usuario: 'supervisor', clave: 'Supervisor#Fondeo26' },
+  { usuario: 'admin', clave: 'Admin#Fondeo26' },
 ];
 
 // Hash de una clave que nadie conoce: se verifica igual cuando el usuario no existe, para que tardar lo mismo no delate qué usuarios hay.

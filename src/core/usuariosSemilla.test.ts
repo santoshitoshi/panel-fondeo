@@ -22,19 +22,19 @@ test('las claves que muestra el login son las que validan', () => {
 });
 
 test('autenticar devuelve el rol correcto', () => {
-  assert.equal(autenticar('analista', 'demo123')?.rol, 'analista');
-  assert.equal(autenticar('supervisor', 'super123')?.rol, 'supervisor');
-  assert.equal(autenticar('admin', 'admin123')?.rol, 'administrador');
+  assert.equal(autenticar('analista', 'Analista#Fondeo26')?.rol, 'analista');
+  assert.equal(autenticar('supervisor', 'Supervisor#Fondeo26')?.rol, 'supervisor');
+  assert.equal(autenticar('admin', 'Admin#Fondeo26')?.rol, 'administrador');
 });
 
 test('clave equivocada, usuario inexistente o clave de otro usuario: null', () => {
-  assert.equal(autenticar('analista', 'super123'), null);
-  assert.equal(autenticar('admin', 'demo123'), null);
-  assert.equal(autenticar('nadie', 'demo123'), null);
+  assert.equal(autenticar('analista', 'Supervisor#Fondeo26'), null);
+  assert.equal(autenticar('admin', 'Analista#Fondeo26'), null);
+  assert.equal(autenticar('nadie', 'Analista#Fondeo26'), null);
   assert.equal(autenticar('', ''), null);
 });
 
 test('el usuario ignora mayúsculas y espacios; la clave no', () => {
-  assert.equal(autenticar(' Admin ', 'admin123')?.usuario, 'admin');
+  assert.equal(autenticar(' Admin ', 'Admin#Fondeo26')?.usuario, 'admin');
   assert.equal(autenticar('admin', 'ADMIN123'), null);
 });
