@@ -4,6 +4,7 @@
 import type { Centavos, FechaISO, Rubro } from '../domain/types.ts';
 import type { Alerta, Estado } from './alertas.ts';
 import type { Comparacion, SemanaConciliada } from './conciliacion.ts';
+import type { Renovacion } from './renovacion.ts';
 
 // Formato es-PR (Puerto Rico): dólares, coma de miles y punto decimal. Se arma a mano y no con Intl,
 // para que el resultado no dependa de los datos de locale de cada runtime (D25).
@@ -174,4 +175,26 @@ export function nombreMes(mes: string): string {
 /** Hash de transacción abreviado para la pantalla: el prefijo 0x más 6 caracteres y los últimos 6 (D84). El completo va en el `title`. */
 export function abreviarHash(hash: string): string {
   return hash.length <= 14 ? hash : `${hash.slice(0, 8)}…${hash.slice(-6)}`;
+}
+
+// Textos del detalle que se ven igual en la pantalla y en el PDF del informe (D42, D124).
+
+export type TextoRenovacion = { tono: 'ok' | 'atencion' | 'neutro'; texto: string; detalle: string; motivos: string[] };
+
+/** El veredicto de renovación de un préstamo (quien llama ya trató el caso sin préstamo). */
+export function textoRenovacion(r: Pick<Renovacion, 'candidato' | 'yaElegible' | 'fechaElegible' | 'umbralPct' | 'motivos'>): TextoRenovacion {
+  if (r.candidato) return { tono: 'ok', texto: 'Candidato a renovar', detalle: 'Puede volver a aplicar y no tiene alertas: conviene llamarlo para ofrecerle un préstamo.', motivos: [] };
+  if (r.yaElegible) return { tono: 'atencion', texto: 'Puede aplicar, no recomendado', detalle: 'Tiene alertas activas.', motivos: r.motivos.map(etiquetaTipoAlerta) };
+  return { tono: 'neutro', texto: 'Todavía no puede volver a aplicar', detalle: `Cruza el ${r.umbralPct}% pagado el ${formatearFechaLarga(r.fechaElegible!)}.`, motivos: [] };
+}
+
+export const TITULO_ESTIMACION = 'Estimación, no una garantía.';
+
+/** `hasta` es el último día de las semanas usadas. */
+export const notaEstimacion = (hasta: FechaISO): string =>
+  `Promedio de las últimas 4 semanas con más peso en las recientes (4-3-2-1); el rango es la peor y la mejor de las últimas 8 (hasta ${formatearFechaLarga(hasta)}). No considera tendencia, estacionalidad ni feriados.`;
+
+export function notaConciliacion(pendiente: { efectivo: Centavos; tarjetas: Centavos }, cripto: boolean): string {
+  const nota = `Pendiente de depositar, todavía sin vencer (no es una diferencia): efectivo ${formatearCentavos(pendiente.efectivo)}, tarjetas ${formatearCentavos(pendiente.tarjetas)}. En rojo, faltante de más de 5%. Diferencias menores a $1.00 se consideran iguales (redondeo de comisión).`;
+  return cripto ? `${nota} Cripto (simulado): no se espera en el banco; se compara lo vendido en USDC/USDT con lo recibido en la billetera del comercio, y el Total es solo de banco.` : nota;
 }

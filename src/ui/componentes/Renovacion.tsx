@@ -1,5 +1,5 @@
 import type { InformeCliente } from '../../core/informe.ts';
-import { etiquetaTipoAlerta, formatearCentavos, formatearFechaLarga, formatearPorcentaje } from '../../core/formato.ts';
+import { formatearCentavos, formatearFechaLarga, formatearPorcentaje, textoRenovacion } from '../../core/formato.ts';
 import { IconoOk } from './Alertas.tsx';
 
 const Reloj = () => (
@@ -14,16 +14,13 @@ export function Renovacion({ renovacion: r }: { renovacion: InformeCliente['reno
   if (r.fechaElegible === null) {
     return <section className="seccion tarjeta-estado fondo-neutro"><h2>Renovación</h2><p className="vacio">Sin préstamo: no hay nada que renovar.</p></section>;
   }
-  const veredicto = r.candidato
-    ? { tono: 'ok', icono: <IconoOk />, texto: 'Candidato a renovar', detalle: 'Puede volver a aplicar y no tiene alertas: conviene llamarlo para ofrecerle un préstamo.', motivos: [] }
-    : r.yaElegible
-      ? { tono: 'atencion', icono: <Aviso />, texto: 'Puede aplicar, no recomendado', detalle: 'Tiene alertas activas.', motivos: r.motivos.map(etiquetaTipoAlerta) }
-      : { tono: 'neutro', icono: <Reloj />, texto: 'Todavía no puede volver a aplicar', detalle: `Cruza el ${r.umbralPct}% pagado el ${formatearFechaLarga(r.fechaElegible)}.`, motivos: [] };
+  const veredicto = textoRenovacion(r);
+  const icono = veredicto.tono === 'ok' ? <IconoOk /> : veredicto.tono === 'atencion' ? <Aviso /> : <Reloj />;
   return (
     <section className={`seccion tarjeta-estado fondo-${veredicto.tono}`}>
       <h2>Renovación</h2>
       <p className="alerta-cabeza">
-        <span className={`icono-estado estado-${veredicto.tono}`}>{veredicto.icono}</span>
+        <span className={`icono-estado estado-${veredicto.tono}`}>{icono}</span>
         <span className="alerta-titulo">{veredicto.texto}</span>
       </p>
       <p className="alerta-detalle">{veredicto.detalle}</p>

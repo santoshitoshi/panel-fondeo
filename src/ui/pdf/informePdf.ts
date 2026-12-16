@@ -7,8 +7,8 @@ import type { InformeCliente } from '../../core/informe.ts';
 import type { Comparacion } from '../../core/conciliacion.ts';
 import type { Estado } from '../../core/alertas.ts';
 import {
-  estadoCuotas, etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, explicarAlerta, filasConciliacion, formatearCentavos, formatearCobertura, formatearFechaLarga,
-  formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia, textoCuotas,
+  estadoCuotas, etiquetaEstado, etiquetaRubro, explicarAlerta, filasConciliacion, formatearCentavos, formatearCobertura, formatearFechaLarga,
+  formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia, notaConciliacion, notaEstimacion, textoCuotas, textoRenovacion, TITULO_ESTIMACION,
 } from '../../core/formato.ts';
 import { maximoDelEje, promedioMovil, totalesPorCanal } from '../../core/grafico.ts';
 import { posicionEnRango } from '../../core/proyeccion.ts';
@@ -183,11 +183,8 @@ function renovacion(doc: Doc, c: InformeCliente): void {
   const r = c.renovacion;
   titulo(doc, 'Renovación');
   if (r.fechaElegible === null) return parrafo(doc, 'Sin préstamo: no hay nada que renovar.', { suave: true });
-  const [tono, texto, detalle, motivo]: [Tono, string, string, string] = r.candidato
-    ? ['ok', 'Candidato a renovar', 'Puede volver a aplicar y no tiene alertas: conviene llamarlo para ofrecerle un préstamo.', '']
-    : r.yaElegible
-      ? ['atencion', 'Puede aplicar, no recomendado', 'Tiene alertas activas.', r.motivos.map(etiquetaTipoAlerta).join(', ')]
-      : ['neutro', 'Todavía no puede volver a aplicar', `Cruza el ${r.umbralPct}% pagado el ${formatearFechaLarga(r.fechaElegible)}.`, ''];
+  const { tono, texto, detalle, motivos } = textoRenovacion(r);
+  const motivo = motivos.join(', ');
   const alto = 2 * PAD + 20 + 14 + 26 + 8 + 38;
   const { x, ancho, y } = tarjeta(doc, tono, alto);
   cabeza(doc, tono, x, ancho, y + PAD, texto);
@@ -394,7 +391,7 @@ function estimaciones(doc: Doc, p: InformeCliente['proyeccion']): void {
   dato('Estimada', formatearCentavos(central), 'center');
   dato('Mejor semana', formatearCentavos(alto), 'right');
   // Nota en una caja de información al pie.
-  const nota = 'Estimación, no una garantía: promedio de las últimas 4 semanas con más peso en las recientes (4-3-2-1); el rango es la peor y la mejor de las últimas 8. No considera tendencia, estacionalidad ni feriados.';
+  const nota = `${TITULO_ESTIMACION} ${notaEstimacion(p.historial[p.historial.length - 1]!.hasta)}`;
   const yn = yr + 62;
   doc.font('Helvetica').fontSize(7.5);
   const altoNota = doc.heightOfString(nota, { width: ANCHO - 44 }) + 14;
@@ -442,7 +439,7 @@ function conciliacion(doc: Doc, c: InformeCliente['conciliacion']): void {
     doc.y = y + 24;
   }
   doc.moveDown(0.4);
-  parrafo(doc, `Pendiente de depositar, todavía sin vencer (no es una diferencia): efectivo ${formatearCentavos(c.pendiente.efectivo)}, tarjetas ${formatearCentavos(c.pendiente.tarjetas)}. En rojo, faltante de más de 5%. Diferencias menores a $1.00 se consideran iguales (redondeo de comisión).${cripto ? ' Cripto (simulado): no se espera en el banco; se compara lo vendido en USDC/USDT con lo recibido en la billetera del comercio, y el Total es solo de banco.' : ''}`, { suave: true });
+  parrafo(doc, notaConciliacion(c.pendiente, cripto), { suave: true });
 }
 
 /** Arma el informe de un comercio. `comprimir: false` deja el texto legible en el archivo (para los tests). */

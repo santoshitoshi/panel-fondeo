@@ -5,10 +5,9 @@ import { sumarDias } from '../domain/fechas.ts';
 import type { Alerta } from './alertas.ts';
 import { evaluarAlertas } from './alertas.ts';
 import type { Comparacion, SemanaConciliada } from './conciliacion.ts';
-import {
-  etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, explicarAlerta, formatearFechaLarga, formatearCentavos, formatearCobertura,
-  estadoCuotas, filasConciliacion, textoCuotas, formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia, nombreMes, abreviarHash,
-} from './formato.ts';
+import {
+  etiquetaEstado, etiquetaRubro, etiquetaTipoAlerta, explicarAlerta, formatearFechaLarga, formatearCentavos, formatearCobertura,
+  estadoCuotas, filasConciliacion, textoCuotas, formatearPorcentaje, formatearVariacion, fraseEstado, nombreDia, nombreMes, abreviarHash, notaConciliacion, notaEstimacion, textoRenovacion } from './formato.ts';
 
 test('formatearCentavos (es-PR): dólares con coma de miles, punto decimal y siempre dos decimales', () => {
   assert.equal(formatearCentavos(0), '$0.00');
@@ -212,4 +211,15 @@ test('nombreMes: mes escrito en español y año', () => {
 test('D84 abreviarHash: deja el comienzo y el final de la transacción; uno corto queda igual', () => {
   assert.equal(abreviarHash(`0x1a2b3c${'0'.repeat(52)}d4e5f6`), '0x1a2b3c…d4e5f6');
   assert.equal(abreviarHash('0xabc'), '0xabc');
+});
+
+test('los textos que comparten la pantalla y el PDF del informe salen de un solo lugar (D42, D124)', () => {
+  const base = { candidato: false, yaElegible: false, fechaElegible: '2027-02-01', fraccionPagada: 0.3, umbralPct: 50, montoUmbral: 100_000, motivos: [] };
+  assert.deepEqual(textoRenovacion({ ...base, candidato: true, yaElegible: true }), { tono: 'ok', texto: 'Candidato a renovar', detalle: 'Puede volver a aplicar y no tiene alertas: conviene llamarlo para ofrecerle un préstamo.', motivos: [] });
+  assert.deepEqual(textoRenovacion({ ...base, yaElegible: true, motivos: ['pagos_atrasados'] }), { tono: 'atencion', texto: 'Puede aplicar, no recomendado', detalle: 'Tiene alertas activas.', motivos: [etiquetaTipoAlerta('pagos_atrasados')] });
+  assert.equal(textoRenovacion(base).detalle, 'Cruza el 50% pagado el 1 feb 2027.');
+  assert.match(notaConciliacion({ efectivo: 100, tarjetas: 200 }, false), /efectivo \$1\.00, tarjetas \$2\.00\. En rojo/);
+  assert.ok(!notaConciliacion({ efectivo: 0, tarjetas: 0 }, false).includes('Cripto'));
+  assert.match(notaConciliacion({ efectivo: 0, tarjetas: 0 }, true), /Cripto \(simulado\)/);
+  assert.match(notaEstimacion('2026-12-13'), /las últimas 8 \(hasta 13 dic 2026\)\. No considera tendencia/);
 });

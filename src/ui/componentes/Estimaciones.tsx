@@ -1,6 +1,6 @@
 import type { InformeCliente } from '../../core/informe.ts';
 import { posicionEnRango } from '../../core/proyeccion.ts';
-import { etiquetaEstado, formatearCentavos, formatearCobertura, formatearFechaLarga } from '../../core/formato.ts';
+import { etiquetaEstado, formatearCentavos, formatearCobertura, notaEstimacion, TITULO_ESTIMACION } from '../../core/formato.ts';
 import { Casilla, Trazos } from './Casilla.tsx';
 
 const ICONOS = {
@@ -62,9 +62,7 @@ export function Estimaciones({ proyeccion }: { proyeccion: InformeCliente['proye
           <p className="caja-info">
             <span className="caja-info-icono">{ICONOS.info}</span>
             <span>
-              <strong>Estimación, no una garantía.</strong> Promedio de las últimas 4 semanas con más peso en las recientes (4-3-2-1); el rango es la peor y la
-              mejor de las últimas 8 (hasta {formatearFechaLarga(proyeccion.historial[proyeccion.historial.length - 1]!.hasta)}). No considera
-              tendencia, estacionalidad ni feriados.
+              <strong>{TITULO_ESTIMACION}</strong> {notaEstimacion(proyeccion.historial[proyeccion.historial.length - 1]!.hasta)}
             </span>
           </p>
         </>

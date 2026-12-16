@@ -1,6 +1,6 @@
 import { hayDiferencia, semanaMarcada, usaCripto, type Comparacion } from '../../core/conciliacion.ts';
 import type { InformeCliente } from '../../core/informe.ts';
-import { formatearCentavos, formatearFechaLarga, formatearPorcentaje } from '../../core/formato.ts';
+import { formatearCentavos, formatearFechaLarga, formatearPorcentaje, notaConciliacion } from '../../core/formato.ts';
 
 function Celda({ c, verbo = 'depositado' }: { c: Comparacion; verbo?: string }) {
   const faltante = c.marcada && c.faltante !== null ? ` (faltó ${formatearPorcentaje(c.faltante)})` : '';
@@ -30,11 +30,7 @@ export function Conciliacion({ conciliacion }: { conciliacion: InformeCliente['c
           </table>
         </div>
       )}
-      <p className="nota">
-        Pendiente de depositar, todavía sin vencer (no es una diferencia): efectivo {formatearCentavos(pendiente.efectivo)}, tarjetas {formatearCentavos(pendiente.tarjetas)}.
-        En rojo, faltante de más de 5%. Diferencias menores a $1.00 se consideran iguales (redondeo de comisión).
-        {cripto && <> Cripto (simulado): no se espera en el banco; se compara lo vendido en USDC/USDT con lo recibido en la billetera del comercio, y el Total es solo de banco.</>}
-      </p>
+      <p className="nota">{notaConciliacion(pendiente, cripto)}</p>
     </section>
   );
 }
