@@ -31,22 +31,22 @@ export function TarjetaBandeja({ pestania, onPestania, pendientes, registros, ba
   };
 
   return (
-    <section id="bandeja" className="lista-inicio ag-panel" aria-label="Bandeja de aprobación y actividad">
-      <div className="lista-cabeza cinta-lista ag-cinta-indigo" role="tablist" aria-label="Bandeja y actividad">
+    <section id="bandeja" className="bj-panel" aria-label="Bandeja de aprobación y actividad">
+      <div className="bj-cabeza" role="tablist" aria-label="Bandeja y actividad">
         {pestanias.map((p) => (
           <button
-            key={p.id} id={`${idBase}-tab-${p.id}`} type="button" role="tab" className="ag-pestania"
+            key={p.id} id={`${idBase}-tab-${p.id}`} type="button" role="tab" className="bj-pestania"
             aria-selected={pestania === p.id} aria-controls={`${idBase}-panel-${p.id}`} tabIndex={pestania === p.id ? 0 : -1}
             onClick={() => onPestania(p.id)} onKeyDown={alTeclear}
           >
             {p.icono}
             {p.titulo}
-            <span className="lista-cantidad cinta-cantidad">{p.cantidad}<span className="ag-oculto"> {p.unidad}</span></span>
+            <span className="bj-pestania-cuenta">{p.cantidad}<span className="ag-oculto"> {p.unidad}</span></span>
           </button>
         ))}
       </div>
       {pestanias.map((p) => (
-        <div key={p.id} id={`${idBase}-panel-${p.id}`} role="tabpanel" aria-labelledby={`${idBase}-tab-${p.id}`} hidden={pestania !== p.id}>{p.contenido}</div>
+        <div key={p.id} id={`${idBase}-panel-${p.id}`} role="tabpanel" aria-labelledby={`${idBase}-tab-${p.id}`} hidden={pestania !== p.id} className={p.id === 'actividad' ? 'bj-actividad' : undefined}>{p.contenido}</div>
       ))}
     </section>
   );

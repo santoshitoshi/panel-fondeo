@@ -85,6 +85,12 @@ export function textoTareaAnalista(c: CasoCobranza): string {
   return `${c.nombre}: ${cuotas} (${formatearCentavos(c.montoAtrasado)}), ${c.diasAtraso} días desde la cuota del ${formatearFechaLarga(c.cuota.fecha)}. Ya recibió el aviso firme: toca contacto directo para acordar un plan de pago.`;
 }
 
+/** El monto y los días de un aviso ya guardado, para destacarlos (D107). null si el texto no es el de `textoTareaAnalista`. */
+export function leerTareaAnalista(texto: string): { monto: string; dias: number } | null {
+  const m = /\((\$[\d,.]+)\), (\d+) días desde la cuota/.exec(texto);
+  return m === null ? null : { monto: m[1]!, dias: Number(m[2]) };
+}
+
 const RESUMEN_ITEM: Record<TipoAviso, (c: CasoCobranza) => string> = {
   recordatorio: (c) => `Recordatorio de cuota: ${formatearCentavos(c.cuota.monto)} el ${formatearFechaLarga(c.cuota.fecha)}`,
   amable: (c) => `Recordatorio amable: ${c.cuotasAtrasadas === 1 ? '1 cuota atrasada' : `${c.cuotasAtrasadas} cuotas atrasadas`} (${formatearCentavos(c.montoAtrasado)})`,

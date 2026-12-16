@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { cargarCartera } from '../ui/datos/cargarCartera.ts';
 import { CONFIGS_PREDETERMINADAS } from './agentes.ts';
 import { DIAS_AVISO_ANALISTA_PREDETERMINADO } from './agentes.ts';
-import { casosDeCobranza, esAvisoAlAnalista, itemsDeCobranza, textoTareaAnalista, type CasoCobranza } from './cobranzaPreventiva.ts';
+import { casosDeCobranza, esAvisoAlAnalista, itemsDeCobranza, leerTareaAnalista, textoTareaAnalista, type CasoCobranza } from './cobranzaPreventiva.ts';
+import { formatearCentavos } from './formato.ts';
 
 const config = { ...CONFIGS_PREDETERMINADAS.cobranza, activo: true };
 const por = (casos: readonly CasoCobranza[], paso: CasoCobranza['paso']) => casos.filter((c) => c.paso === paso).map((c) => c.clienteId).sort();
@@ -109,4 +110,10 @@ test('itemsDeCobranza: un ítem por cliente para la bandeja, con su canal; el av
   assert.equal(items.find((i) => i.clienteId === 'c-lavadero')!.canal, 'email'); // sin canal elegido: email
   assert.match(amable.resumen, /^Recordatorio amable: 1 cuota atrasada/);
   assert.match(items.find((i) => i.clienteId === 'c-lavadero')!.resumen, /^Recordatorio de cuota/);
+});
+
+test('lo que escribe textoTareaAnalista se puede volver a leer (D107)', async () => {
+  const casos = casosDeCobranza(await cargarCartera('2026-12-13'), config).filter(esAvisoAlAnalista);
+  assert.ok(casos.length > 0);
+  for (const c of casos) assert.deepEqual(leerTareaAnalista(textoTareaAnalista(c)), { monto: formatearCentavos(c.montoAtrasado), dias: c.diasAtraso });
 });

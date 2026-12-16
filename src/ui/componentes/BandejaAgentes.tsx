@@ -1,16 +1,18 @@
 'use client';
 
-import { Fragment, useRef, useState } from 'react';
-import { CATALOGO, type AgenteId, type ConfigCobranza } from '../../core/agentes.ts';
+import { Fragment, useId, useRef, useState } from 'react';
+import type { ConfigCobranza } from '../../core/agentes.ts';
 import type { RegistroActividad } from '../../core/actividad.ts';
 import { ETIQUETA_PARTE } from '../../core/bandeja.ts';
+import { leerTareaAnalista } from '../../core/cobranzaPreventiva.ts';
 import { ETIQUETA_CANAL } from '../../core/envios.ts';
 import { conteoPorFiltro, filtrarFilas, FILAS_VISIBLES, FILTROS_BANDEJA, recortarFilas, resumenDeAprobacion, textoBotonAprobar, type FiltroBandeja } from '../../core/filtrosBandeja.ts';
 import { formatearFechaLarga } from '../../core/formato.ts';
 import { motivoSinPermiso } from '../../core/permisos.ts';
 import type { FilaBandeja } from '../../core/resolucionBandeja.ts';
+import { seccionesDeBandeja, textoBotonInformes, tipoDeMensaje, type IdSeccion } from '../../core/seccionesBandeja.ts';
+import { Trazos } from './Casilla.tsx';
 import { ConfirmarAprobacion } from './ConfirmarAprobacion.tsx';
-import { IconoAgente } from './IconoAgente.tsx';
 import { IconoBuzon, IconoCanal, IconoCandado } from './IconosEnvio.tsx';
 import { MensajeDeBandeja } from './MensajeDeBandeja.tsx';
 import { VacioAgentes } from './VacioAgentes.tsx';
@@ -26,99 +28,143 @@ type Props = {
   onResolver: (filas: FilaBandeja[], decision: 'aprobar' | 'rechazar') => void;
 };
 
-/** El agente que da el ícono y el tono de una fila: si lleva cobranza, ese (es lo que pide más atención al revisar). */
-const principal = (agentes: readonly AgenteId[]): AgenteId => (agentes.includes('cobranza') ? 'cobranza' : agentes[0]!);
+const Flecha = () => (
+  <svg className="bj-flecha" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+);
 
-/** La bandeja de aprobación única de los agentes (D87): un mensaje por cliente y día, de todos los agentes. Con filtros por agente (D89). */
+/** Los casos que no se resuelven con un mensaje: bloque propio, abierto, una línea por comercio. */
+function ContactoDirecto({ avisos, nombres }: { avisos: readonly RegistroActividad[]; nombres: Props['nombres'] }) {
+  return (
+    <details className="bj-contacto" open>
+      <summary>
+        <Trazos><path d="M12 4l9 16H3z" /><path d="M12 10v5M12 17.5v.01" /></Trazos>
+        <h3>Requieren contacto directo ({avisos.length})</h3>
+        <Flecha />
+      </summary>
+      <p className="bj-contacto-nota">Aviso interno: no se aprueba ni le llega al cliente.</p>
+      <ul>
+        {avisos.map((r) => {
+          const nombre = (r.clienteId === null ? undefined : nombres[r.clienteId]) ?? 'Comercio';
+          const datos = leerTareaAnalista(r.detalle);
+          return (
+            <li key={r.id}>
+              <strong>{nombre}</strong>
+              {datos === null
+                ? <span>{r.detalle}</span>
+                : (
+                  <>
+                    <span className="bj-dato">{datos.monto} atrasados</span>
+                    <span className="bj-dato">{datos.dias} días de atraso</span>
+                    <span>Contactar y acordar un plan de pago</span>
+                  </>
+                )}
+            </li>
+          );
+        })}
+      </ul>
+    </details>
+  );
+}
+
+/** La bandeja de aprobación única de los agentes (D87): un mensaje por cliente y día. Con filtros por agente (D89) y por secciones (D107). */
 export function BandejaAgentes({ filas, internos, nombres, configCobranza, puedeAprobar, ocupado, onResolver }: Props) {
+  const idBase = useId();
   const sinPermiso = puedeAprobar ? undefined : motivoSinPermiso('aprobar_envios');
   const [filtro, setFiltro] = useState<FiltroBandeja>('todos');
-  const [expandida, setExpandida] = useState(false);
+  const [informesAbiertos, setInformesAbiertos] = useState(false);
+  const [completas, setCompletas] = useState<readonly IdSeccion[]>([]);
   // Las filas que se están confirmando: se envía exactamente lo que el diálogo resumió.
   const [porConfirmar, setPorConfirmar] = useState<FilaBandeja[] | null>(null);
   const filtros = useRef<HTMLDivElement>(null);
   const conteo = conteoPorFiltro(filas);
   const filtradas = filtrarFilas(filas, filtro);
-  const { visibles, ocultas } = recortarFilas(filtradas, expandida);
   // Los avisos internos salen de la cobranza: se ven en "Todos" y en "Cobranza".
   const avisos = filtro === 'todos' || filtro === 'cobranza' ? internos : [];
   const elegir = (f: FiltroBandeja) => {
     setFiltro(f);
-    setExpandida(false);
+    setCompletas([]);
   };
+  const bloqueado = { disabled: ocupado || !puedeAprobar, title: sinPermiso, 'aria-describedby': puedeAprobar ? undefined : `${idBase}-permiso` };
+
+  const tarjeta = (f: FilaBandeja) => (
+    <li key={f.clave} className="bj-tarjeta" data-tipo={tipoDeMensaje(f.partes)}>
+      <div className="bj-info">
+        <div className="bj-titulo">
+          <strong>{f.titulo}</strong>
+          <span className="bj-meta">
+            {f.clienteId === null ? <><IconoCandado />Correo interno</> : <><IconoCanal canal={f.canal} />{ETIQUETA_CANAL[f.canal]}</>}
+            <span>· {formatearFechaLarga(f.fecha)}</span>
+          </span>
+        </div>
+        <span className="bj-chips">
+          {f.partes.map((p, i) => (
+            <Fragment key={p}>
+              {i > 0 && <span className="bj-mas">+</span>}
+              <span className="bj-chip" data-parte={p}>{ETIQUETA_PARTE[p]}</span>
+            </Fragment>
+          ))}
+        </span>
+        <p className="bj-previa">{f.resumen}</p>
+      </div>
+      <div className="bj-botones">
+        <button type="button" className="boton" {...bloqueado} onClick={() => onResolver([f], 'rechazar')}>Rechazar</button>
+        <button type="button" className="boton boton-primario" {...bloqueado} onClick={() => onResolver([f], 'aprobar')}>Aprobar</button>
+      </div>
+      <MensajeDeBandeja fila={f} configCobranza={configCobranza} />
+    </li>
+  );
+
   return (
-    <>
+    <div className="bj">
       {filas.length > 0 && (
-        <div className="ag-filtros">
+        <div className="bj-barra">
           <div ref={filtros} className="chips-filtro" role="group" aria-label="Filtrar por agente">
             {FILTROS_BANDEJA.map((f) => (
               <button key={f.id} type="button" className="chip-filtro" aria-pressed={filtro === f.id} onClick={() => elegir(f.id)}>{f.etiqueta} ({conteo[f.id]})</button>
             ))}
           </div>
           {filtradas.length > 0 && (filtro !== 'todos' || filtradas.length > 1) && (
-            <button type="button" className="boton boton-primario ag-todos" disabled={ocupado || !puedeAprobar} title={sinPermiso} aria-describedby={puedeAprobar ? undefined : 'ag-sin-permiso'} aria-haspopup="dialog" onClick={() => setPorConfirmar(filtradas)}>
+            <button type="button" className="boton boton-primario bj-lote" {...bloqueado} aria-haspopup="dialog" onClick={() => setPorConfirmar(filtradas)}>
               {textoBotonAprobar(resumenDeAprobacion(filtradas))}
             </button>
           )}
         </div>
       )}
-      {!puedeAprobar && <p id="ag-sin-permiso" className="ag-permiso"><IconoCandado />{sinPermiso}</p>}
-      {avisos.length > 0 && (
-        <div className="ag-internos">
-          <h3>Avisos internos al analista <span className="ag-interno-chip">Interno</span></h3>
-          <p className="ag-internos-nota">No se aprueban ni le llegan al cliente.</p>
-          <ul>
-            {avisos.map((r) => {
-              const nombre = (r.clienteId === null ? undefined : nombres[r.clienteId]) ?? 'Comercio';
-              return (
-              <li key={r.id}>
-                <span className="ag-medalla" data-agente="cobranza" aria-hidden="true"><IconoAgente agente="cobranza" /></span>
-                <div>
-                  <strong>{nombre}</strong>
-                  <p>{r.detalle.startsWith(`${nombre}: `) ? r.detalle.slice(nombre.length + 2) : r.detalle}</p>
-                </div>
-              </li>
-              );
-            })}
-          </ul>
-        </div>
+      {!puedeAprobar && <p id={`${idBase}-permiso`} className="bj-permiso"><IconoCandado />{sinPermiso}</p>}
+      {avisos.length > 0 && <ContactoDirecto avisos={avisos} nombres={nombres} />}
+      {filtradas.length === 0 && (
+        <VacioAgentes icono={<IconoBuzon />} titulo={filtro === 'todos' ? 'No hay mensajes por aprobar' : `No hay mensajes de ${FILTROS_BANDEJA.find((f) => f.id === filtro)!.etiqueta} por aprobar`}>Lo que preparen los agentes aparece acá, un mensaje por cliente y día.</VacioAgentes>
       )}
-      {filtradas.length === 0
-        ? <VacioAgentes icono={<IconoBuzon />} titulo={filtro === 'todos' ? 'No hay mensajes por aprobar' : `No hay mensajes de ${FILTROS_BANDEJA.find((f) => f.id === filtro)!.etiqueta} por aprobar`}>Lo que preparen los agentes aparece acá, un mensaje por cliente y día.</VacioAgentes>
-        : (
-          <ul className="lista-filas">
-            {visibles.map((f) => (
-              <li key={f.clave} className="ag-fila">
-                <span className="ag-medalla" data-agente={principal(f.agentes)} aria-hidden="true"><IconoAgente agente={principal(f.agentes)} /></span>
-                <div className="ag-fila-info">
-                  <div className="ag-fila-titulo">
-                    <strong>{f.titulo}</strong>
-                    <span className="ag-canal">{f.clienteId === null ? <><IconoCandado />Correo interno</> : <><IconoCanal canal={f.canal} />{ETIQUETA_CANAL[f.canal]}</>}</span>
-                  </div>
-                  <span className="ag-fila-partes">
-                    {f.partes.map((p, i) => (
-                      <Fragment key={p}>
-                        {i > 0 && <span className="ag-mas-parte">+</span>}
-                        <span className="ag-parte" data-parte={p}>{ETIQUETA_PARTE[p]}</span>
-                      </Fragment>
-                    ))}
-                  </span>
-                  <small>{f.agentes.map((a) => CATALOGO[a].nombre).join(' + ')} · {formatearFechaLarga(f.fecha)}</small>
-                </div>
-                <div className="ag-fila-botones">
-                  <button type="button" className="boton" disabled={ocupado || !puedeAprobar} title={sinPermiso} onClick={() => onResolver([f], 'rechazar')}>Rechazar</button>
-                  <button type="button" className="boton boton-primario" disabled={ocupado || !puedeAprobar} title={sinPermiso} onClick={() => onResolver([f], 'aprobar')}>Aprobar</button>
-                </div>
-                <MensajeDeBandeja fila={f} configCobranza={configCobranza} />
-              </li>
-            ))}
-          </ul>
-        )}
-      {filtradas.length > FILAS_VISIBLES && (
-        <button type="button" className="boton ag-mas" aria-expanded={expandida} onClick={() => setExpandida(!expandida)}>
-          {expandida ? 'Ver menos' : `Ver todas (${ocultas} más)`}
-        </button>
-      )}
+      {seccionesDeBandeja(filtradas).map((s) => {
+        const plegable = s.id === 'informes';
+        const abierta = !plegable || informesAbiertos;
+        const completa = completas.includes(s.id);
+        const { visibles, ocultas } = recortarFilas(s.filas, completa);
+        const idLista = `${idBase}-${s.id}`;
+        const titulo = <>{s.titulo} <span className="bj-cuenta">{s.filas.length}</span></>;
+        return (
+          <section key={s.id} className="bj-seccion" data-seccion={s.id} aria-labelledby={`${idLista}-titulo`}>
+            <header className="bj-seccion-cabeza">
+              <h3 id={`${idLista}-titulo`}>
+                {plegable
+                  ? <button type="button" className="bj-plegar" aria-expanded={abierta} aria-controls={idLista} onClick={() => setInformesAbiertos(!abierta)}><Flecha />{titulo}</button>
+                  : titulo}
+              </h3>
+              {s.id === 'informes' && (
+                <button type="button" className="boton boton-primario bj-lote" {...bloqueado} aria-haspopup="dialog" onClick={() => setPorConfirmar(s.filas)}>{textoBotonInformes(s.filas.length)}</button>
+              )}
+            </header>
+            <div id={idLista} hidden={!abierta}>
+              <ul className="bj-lista">{visibles.map(tarjeta)}</ul>
+              {s.filas.length > FILAS_VISIBLES && (
+                <button type="button" className="boton bj-ver-todas" aria-expanded={completa} onClick={() => setCompletas(completa ? completas.filter((id) => id !== s.id) : [...completas, s.id])}>
+                  {completa ? 'Ver menos' : `Ver todas (${ocultas} más)`}
+                </button>
+              )}
+            </div>
+          </section>
+        );
+      })}
       {porConfirmar !== null && (
         <ConfirmarAprobacion
           resumen={resumenDeAprobacion(porConfirmar)}
@@ -131,6 +177,6 @@ export function BandejaAgentes({ filas, internos, nombres, configCobranza, puede
           }}
         />
       )}
-    </>
+    </div>
   );
 }
