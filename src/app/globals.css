@@ -1597,14 +1597,12 @@ button.boton[data-motivo]:disabled::after { content: attr(data-motivo); display:
   position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; user-select: none;
   background: var(--fondo) url('../../public/fondos/fondo-general.webp') center bottom / cover no-repeat;
 }
-.fg-grilla {
-  position: absolute; inset: 0;
-  background-image: linear-gradient(rgba(29, 78, 137, 0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(29, 78, 137, 0.055) 1px, transparent 1px);
-  background-size: 40px 40px;
-}
 .fg-burbuja { position: absolute; border: 1px solid rgba(25, 118, 210, 0.2); border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.9), rgba(58, 183, 250, 0.16)); }
-.fg-marca { position: absolute; top: 44%; right: 4vw; width: min(44vw, 660px); aspect-ratio: 661 / 294; transform: translateY(-50%); background: url('../../public/fondos/logo-b2b-fondo-claro.png') center / contain no-repeat; opacity: 0.07; }
+.fg-marca { position: absolute; top: 44%; right: 4vw; width: min(44vw, 660px); aspect-ratio: 661 / 294; transform: translateY(-50%); background: url('../../public/fondos/logo-b2b-marca-agua.png') center / contain no-repeat; opacity: 0.15; }
 @media (max-width: 640px) { .fg-marca { width: 72vw; } }
+/* D113: en el login la tarjeta va al centro, así que la marca ocupa el espacio libre a su derecha; en angostas, debajo. */
+.login .fg-marca { right: 2vw; width: min(660px, calc(50vw - 17rem)); }
+@media (max-width: 999px) { .login .fg-marca { top: auto; bottom: 1.2rem; right: 50%; width: 16rem; transform: translateX(50%); } }
 /* El texto suelto sobre el fondo usa un gris más oscuro. */
 .contenido .subtitulo { color: var(--texto); }
 .contenido .herramientas-vista .boton-fantasma, .contenido .encabezado-sectores .pastilla { background: var(--superficie); }

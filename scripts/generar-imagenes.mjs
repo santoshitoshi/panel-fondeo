@@ -9,7 +9,33 @@ const ruta = (nombre) => decodeURIComponent(new URL(nombre, CARPETA).pathname).r
 const AZUL_DEL_2_EN_FONDO_CLARO = [11, 37, 69];
 
 await sharp(ruta('banner.jpeg')).webp({ quality: 84 }).toFile(ruta('banner.webp'));
-await sharp(ruta('barra.jpeg')).webp({ quality: 82 }).toFile(ruta('barra.webp')); // fondo de la barra lateral (D93)
+// Fondo de la barra lateral (D93). El original trae dibujada una grilla fina (D113 la quita): cada línea se rellena
+// interpolando entre los píxeles de sus dos lados, salvo donde hay un borde marcado (las cintas y burbujas quedan).
+const LINEAS_X = [59.5, 119.5, 179.5, 239.5, 300, 360];
+const LINEAS_Y = [470, 545, 620, 695, 769.5, 844, 919, 994, 1069, 1144, 1219, 1294, 1394, 1472, 1556.5, 1631.5, 1706, 1781, 1856, 1924];
+
+async function sinGrilla(archivo) {
+  const { data, info } = await sharp(ruta(archivo)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const luz = (i) => 0.3 * data[i] + 0.6 * data[i + 1] + 0.1 * data[i + 2];
+  /** `paso`: distancia en bytes entre píxeles a lo ancho de la línea. */
+  const borrar = (centro, paso) => {
+    const a = centro - 4 * paso;
+    const b = centro + 4 * paso;
+    if (Math.abs(luz(a) - luz(b)) > 30) return;
+    for (let d = -3; d <= 3; d++) {
+      const p = centro + d * paso;
+      const t = (d + 4) / 8;
+      if (luz(p) - (luz(a) * (1 - t) + luz(b) * t) > 45) continue;
+      for (let c = 0; c < 3; c++) data[p + c] = Math.round(data[a + c] * (1 - t) + data[b + c] * t);
+    }
+  };
+  for (const x of LINEAS_X) for (let y = 420; y < 1960; y++) borrar((y * width + Math.round(x)) * 3, 3);
+  for (const y of LINEAS_Y) for (let x = 0; x < width; x++) borrar((Math.round(y) * width + x) * 3, width * 3);
+  return sharp(data, { raw: { width, height, channels: 3 } });
+}
+
+await (await sinGrilla('barra.jpeg')).webp({ quality: 82 }).toFile(ruta('barra.webp'));
 
 // Fotos de sector y fondo de Inicio (D94). Cada foto sale en dos tamaños: el encabezado de Sector y la tarjeta (96 px de alto a doble densidad).
 // El lado derecho se aclara al generar (D95): `encabezado` y `tarjeta` son el brillo de cada versión; 1 la deja como el original.
@@ -96,13 +122,16 @@ const blancura = (p) => Math.min(1, Math.max(0, (rojo(p) - azulDe(p)[0]) / (255 
 // El original deja una línea blanca de 2 px arriba y abajo: se recorta.
 const MARGEN = 2;
 
+/** `colorDel2`: null lo deja blanco, un color lo pinta y 'calado' lo deja transparente. */
 async function logo(colorDel2, nombre) {
+  const calado = colorDel2 === 'calado';
   const salida = Buffer.from(data);
   for (let p = 0; p < W * H; p++) {
     const pintar = ([r, g, b], a) => salida.set([r, g, b, a], p * 4);
     if (clase[p] === FONDO) pintar(azulDe(p), 0);
-    else if (clase[p] === DOS) { if (colorDel2) pintar(colorDel2, 255); }
+    else if (clase[p] === DOS) { if (calado) pintar(azulDe(p), 0); else if (colorDel2) pintar(colorDel2, 255); }
     else if (cerca(p, FONDO)) pintar(azulDe(p), Math.round(255 * (1 - blancura(p))));
+    else if (calado && cerca(p, DOS)) pintar(azulDe(p), Math.round(255 * (1 - blancura(p))));
     else if (colorDel2 && cerca(p, DOS)) {
       const t = blancura(p);
       pintar(azulDe(p).map((c, i) => Math.round(c + (colorDel2[i] - c) * t)), 255);
@@ -113,6 +142,7 @@ async function logo(colorDel2, nombre) {
 
 await logo(null, 'logo-b2b-fondo-oscuro.png');
 await logo(AZUL_DEL_2_EN_FONDO_CLARO, 'logo-b2b-fondo-claro.png');
+await logo('calado', 'logo-b2b-marca-agua.png'); // marca de agua del fondo (D113): pintado, el "2" la vuelve un bloque macizo
 
 // Íconos de la pestaña (D93): el logo para fondo oscuro sobre un cuadro azul noche, porque su "2" blanco se pierde en una pestaña clara.
 const APP = ruta('../../src/app/');

@@ -1,4 +1,4 @@
-// Fondo general (D112): foto, grilla tenue, burbujas quietas y marca de agua. Solo decoración, sin movimiento.
+// Fondo general (D112, D113): foto, burbujas quietas y marca de agua. Solo decoración, sin movimiento.
 
 /** Burbujas fijas (no al azar: servidor y navegador pintan lo mismo): [izquierda %, arriba %, diámetro px]. */
 const BURBUJAS = [
@@ -8,7 +8,6 @@ const BURBUJAS = [
 export function FondoGeneral() {
   return (
     <div className="fg-fondo" aria-hidden="true">
-      <div className="fg-grilla" />
       {BURBUJAS.map(([izquierda, arriba, diametro]) => (
         <span key={`${izquierda}-${arriba}`} className="fg-burbuja" style={{ left: `${izquierda}%`, top: `${arriba}%`, width: diametro, height: diametro }} />
       ))}

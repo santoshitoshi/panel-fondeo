@@ -1,4 +1,4 @@
-// D112: fondo general de la app (imagen ampliada, grilla, burbujas quietas y marca de agua). Los valores salen de los archivos reales.
+// D112: fondo general de la app (imagen ampliada, burbujas quietas y marca de agua; D113 quita la grilla). Los valores salen de los archivos reales.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
@@ -22,9 +22,39 @@ test('D112: la capa de fondo es fija, no se puede tocar ni seleccionar y no se m
   for (const regla of reglas) assert.doesNotMatch(regla, /animation|transition/);
 });
 
-test('D112: la marca de agua es muy transparente (6 a 8 %)', () => {
+test('D113: la marca de agua se reconoce sin competir con el contenido (14 a 16 %)', () => {
   const opacidad = Number(css.match(/\.fg-marca\s*\{[^}]*opacity:\s*([\d.]+)/)?.[1]);
-  assert.ok(opacidad >= 0.06 && opacidad <= 0.08, String(opacidad));
+  assert.ok(opacidad >= 0.14 && opacidad <= 0.16, String(opacidad));
+  assert.match(css, /\.fg-marca\s*\{[^}]*logo-b2b-marca-agua\.png/);
+});
+
+test('D113: en la marca de agua solo las B tienen color; el "2", los huecos y el exterior son transparentes', async () => {
+  const { data, info } = await sharp(readFileSync(new URL('../../public/fondos/logo-b2b-marca-agua.png', import.meta.url))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const alfa = (x: number, y: number) => data[(y * info.width + x) * 4 + 3];
+  assert.equal(alfa(info.width - 1, 0), 0, 'exterior');
+  assert.equal(alfa(130, 95), 0, 'hueco de la B');
+  assert.equal(alfa(330, 190), 0, 'trazo del 2');
+  assert.equal(alfa(20, 150), 255, 'B');
+  for (let p = 0; p < data.length; p += 4) if (data[p + 3] === 255) assert.ok((data[p + 2] ?? 0) > 180, `píxel oscuro o blanco en ${p / 4}`);
+});
+
+test('D113: no queda grilla en el fondo general', () => {
+  assert.doesNotMatch(css, /\.fg-grilla/);
+  assert.doesNotMatch(leer('../ui/componentes/FondoGeneral.tsx'), /fg-grilla/);
+});
+
+test('D113: la foto de la barra lateral sale sin las líneas de la grilla', async () => {
+  const { data, info } = await sharp(readFileSync(new URL('../../public/fondos/barra.webp', import.meta.url))).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const luz = (x: number, y: number) => data[(y * info.width + x) * 3 + 1] ?? 0;
+  // Cuánto sobresale cada columna de la grilla sobre sus vecinas, en el tramo donde estaba dibujada.
+  for (const x of [59, 119, 179, 239, 300, 360]) {
+    let marcados = 0;
+    for (let y = 620; y < 1720; y++) {
+      const d = luz(x, y) - (luz(x - 4, y) + luz(x + 4, y)) / 2;
+      if (d > 3 && d < 40) marcados++;
+    }
+    assert.ok(marcados / 1100 < 0.2, `columna ${x}: ${(marcados / 1100).toFixed(2)}`);
+  }
 });
 
 test('D112: el panel y el login usan la misma capa', () => {
