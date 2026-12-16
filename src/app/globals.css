@@ -118,7 +118,7 @@ li.tarjeta:has(.enlace-tarjeta):hover { border-color: var(--texto-suave); }
 .etiqueta-frase { color: var(--texto-suave); font-size: 0.8667rem; }
 
 /* ---------- Estructura: barra lateral + contenido ---------- */
-.app { display: grid; grid-template-columns: 15.4667rem minmax(0, 1fr); min-height: 100vh; }
+.app { display: grid; grid-template-columns: 17.2rem minmax(0, 1fr); min-height: 100vh; }
 .contenido { min-width: 0; }
 .solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -375,7 +375,7 @@ li.medio-item { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6
 @media (prefers-reduced-motion: reduce) { .chip-filtro { transition-property: background-color, border-color, color; } .chip-filtro:active { transform: none; } }
 
 /* ---------- Inicio (D55, D64, D65) ---------- */
-.pagina-inicio { padding: 2.6667rem 2.1333rem 3.7333rem; background: radial-gradient(ellipse 75% 29.3333rem at 50% 0, rgba(79, 70, 229, 0.20), transparent 74%) no-repeat; } /* brillo índigo muy suave arriba que se desvanece */
+.pagina-inicio { padding: 2.6667rem 2.1333rem 3.7333rem; background: }
 .seccion-cobranza { margin-bottom: 2.1333rem; }
 /* Las 6 KPI: 1 columna en angostas, 2 en pantallas chicas, 3 + 3 en medianas y una sola fila desde 1400 px. Nunca queda una sola en una fila. */
 .kpis-sector.kpis-cartera { margin-bottom: 2.1333rem; grid-template-columns: 1fr; }
@@ -1396,4 +1396,58 @@ button { font-size: 0.8667rem; }
 @media (prefers-reduced-motion: reduce) {
   .bl-item, .bl-usuario { transition-property: background-color, border-color; }
   .bl-item:active, .bl-usuario:active { transform: none; }
+}
+
+/* ---------- Fotos de sector y fondo de Inicio (D94) ---------- */
+.fx-foto.sector-agropecuario { --fx-foto: url('../../public/fondos/sector-agropecuario.webp'); --fx-foto-tarjeta: url('../../public/fondos/sector-agropecuario-tarjeta.webp'); }
+.fx-foto.sector-gastronomia { --fx-foto: url('../../public/fondos/sector-gastronomia.webp'); --fx-foto-tarjeta: url('../../public/fondos/sector-gastronomia-tarjeta.webp'); }
+.fx-foto.sector-servicios { --fx-foto: url('../../public/fondos/sector-servicios.webp'); --fx-foto-tarjeta: url('../../public/fondos/sector-servicios-tarjeta.webp'); }
+.fx-foto.sector-salud { --fx-foto: url('../../public/fondos/sector-salud.webp'); --fx-foto-tarjeta: url('../../public/fondos/sector-salud-tarjeta.webp'); }
+.fx-foto.sector-turismo { --fx-foto: url('../../public/fondos/sector-turismo.webp'); --fx-foto-tarjeta: url('../../public/fondos/sector-turismo-tarjeta.webp'); }
+/* La tienda está al centro a la derecha de su foto: anclada al borde quedaría cortada. */
+.fx-foto.sector-minorista { --fx-foto: url('../../public/fondos/sector-minorista.webp'); --fx-foto-tarjeta: url('../../public/fondos/sector-minorista-tarjeta.webp'); --fx-ancla: 72%; }
+
+/* Capa oscura bajo el texto: 4,5:1 con blanco aunque la foto fuera blanca (fondosSector.test.ts). Se aclara hacia la derecha, donde está el motivo. */
+.tarjeta-rubro .fx-cabeza, .fx-banda { --fx-velo: rgba(6, 14, 30, 0.64); color: #fff; }
+.tarjeta-rubro .fx-cabeza {
+  min-height: 6.4rem; margin: -1.8667rem -1.8667rem 0; padding: 1.0667rem 1.8667rem; border-radius: calc(1.0667rem - 1px) calc(1.0667rem - 1px) 0 0;
+  background: linear-gradient(90deg, var(--fx-velo) 0%, var(--fx-velo) 68%, rgba(6, 14, 30, 0.12) 100%), #0b1426 var(--fx-foto-tarjeta) var(--fx-ancla, right) center / cover no-repeat;
+}
+.fx-cabeza .rubro-icono { background: var(--tono); color: #fff; border: 1px solid color-mix(in srgb, var(--tono-claro) 70%, transparent); }
+.fx-cabeza .rubro-sub { color: #e8f0fc; }
+/* La franja del sector queda sobre la foto. */
+.tarjeta-rubro { position: relative; }
+.tarjeta-rubro .rubro-franja { z-index: 1; border-radius: 1.0667rem 1.0667rem 0 0; height: 0.3333rem; }
+
+.cabecera-sector .banda.fx-banda {
+  display: flex; flex-direction: column; justify-content: flex-end; min-height: 11.3333rem; border-color: transparent;
+  background: linear-gradient(90deg, var(--fx-velo) 0%, var(--fx-velo) 34%, rgba(6, 14, 30, 0.08) 85%), #0b1426 var(--fx-foto) var(--fx-ancla, right) center / cover no-repeat;
+}
+.fx-banda .migas ol, .fx-banda .migas a:hover, .fx-banda .miga-actual { color: #fff; }
+.fx-banda .migas li + li::before { color: #cbd5e1; }
+.fx-banda .migas-icono { background: var(--tono); color: #fff; }
+.fx-banda .migas a:focus-visible, .fx-banda .fd-chip:focus-visible { outline-color: #fff; }
+.fx-banda .chip-dato { border-color: rgba(255, 255, 255, 0.32); background: rgba(6, 14, 30, 0.56); color: #fff; }
+.fx-banda .fd-chip[aria-expanded='true'] { border-color: #fff; }
+@media (hover: hover) and (pointer: fine) { .fx-banda .fd-chip:hover { border-color: #fff; background: rgba(6, 14, 30, 0.76); } }
+
+/* Fondo de Inicio: capa fija detrás del contenido (no usa background-attachment, que en móviles se redibuja al desplazar). */
+.pagina-inicio::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--fondo) url('../../public/fondos/fondo-general.webp') center bottom / cover no-repeat;
+}
+/* El texto suelto sobre el fondo usa un gris más oscuro. */
+.pagina-inicio .subtitulo { color: #45453f; }
+
+/* En pantallas angostas el título y los chips ocupan todo el ancho: capa pareja. */
+@media (max-width: 640px) { .cabecera-sector .banda.fx-banda { background-image: linear-gradient(var(--fx-velo), var(--fx-velo)), var(--fx-foto); } }
+
+/* Con la barra más ancha, la tercera casilla no entra en tarjetas angostas: pasa a un renglón propio. */
+.tarjeta-rubro { container-type: inline-size; }
+@media (min-width: 641px) {
+  @container (max-width: 23rem) {
+    .sector-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sector-datos > div:last-child { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 0.6667rem; }
+    .sector-datos > div:last-child dd { margin: 0; }
+  }
 }

@@ -34,7 +34,7 @@ export function Kpi({ icono, tono, etiqueta, valor, tendencia, variacion, sub }:
 export function EncabezadoSector({ sector, kpis, fechas }: { sector: Sector; kpis: Kpis; fechas: FechasDeDatos }) {
   return (
     <header className={`cabecera-sector sector-${sector}`}>
-      <div className="banda">
+      <div className={`banda fx-foto fx-banda sector-${sector}`}>
         <Migas items={[migaInicio, migaSector(sector)]} />
         <div className="banda-titulo">
           <h1>{etiquetaSector(sector)}</h1>

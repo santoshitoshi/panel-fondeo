@@ -11,6 +11,13 @@ const AZUL_DEL_2_EN_FONDO_CLARO = [11, 37, 69];
 await sharp(ruta('banner.jpeg')).webp({ quality: 84 }).toFile(ruta('banner.webp'));
 await sharp(ruta('barra.jpeg')).webp({ quality: 82 }).toFile(ruta('barra.webp')); // fondo de la barra lateral (D93)
 
+// Fotos de sector y fondo de Inicio (D94). Cada foto sale en dos tamaños: el encabezado de Sector y la tarjeta (96 px de alto a doble densidad).
+for (const sector of ['agropecuario', 'gastronomia', 'servicios', 'minorista', 'salud', 'turismo']) {
+  await sharp(ruta(`sector-${sector}.jpeg`)).resize({ width: 2400 }).webp({ quality: 76 }).toFile(ruta(`sector-${sector}.webp`));
+  await sharp(ruta(`sector-${sector}.jpeg`)).resize({ width: 1600 }).webp({ quality: 74 }).toFile(ruta(`sector-${sector}-tarjeta.webp`));
+}
+await sharp(ruta('fondo-general.jpeg')).webp({ quality: 80 }).toFile(ruta('fondo-general.webp'));
+
 // El original tiene el fondo blanco opaco y el "2" también es blanco: se separan por zonas blancas conectadas.
 const { data, info } = await sharp(ruta('logo-b2b.png')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
 const { width: W, height: H } = info;
