@@ -60,7 +60,7 @@ export const CLIENTES: Cliente[] = [
     prestamo: { montoOtorgado: 2_000_000, totalAPagar: 2_300_000, cuotaSemanal: 1_000_00, fechaInicio: '2026-09-21' } },
   { id: 'c-salon-4', nombre: 'Salón Luna', rubro: 'salon',
     prestamo: { montoOtorgado: 700_000, totalAPagar: 805_000, cuotaSemanal: 300_00, fechaInicio: '2026-09-28' } }, // D36: ~37% pagado, aún no puede renovar
-  // D84: comercios que también cobran y pagan en cripto (simulado), uno por sector (el salón y el lavadero son de Servicios).
+  // D84: comercios que también cobran y pagan en cripto (simulado), uno por sector (el salón y el lavadero son de Comercio y servicios, D98).
   { id: 'c-ganaderia-5', nombre: 'Hacienda Río Grande', rubro: 'ganaderia',
     prestamo: { montoOtorgado: 2_000_000, totalAPagar: 2_300_000, cuotaSemanal: 800_00, fechaInicio: '2026-09-21' } },
   { id: 'c-restaurante-5', nombre: 'Marisquería Mar y Sol', rubro: 'restaurante',

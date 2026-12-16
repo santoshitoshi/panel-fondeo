@@ -37,7 +37,7 @@ test('comerciosDeSector: solo los del sector; alfabético ignora los acentos y d
     fila('3', 'Estética Marisol', 'salon', 'ok', 1), fila('4', 'Fonda X', 'restaurante', 'ok', 1),
     fila('6', 'Salón Luna', 'salon', 'ok', 1),
   ];
-  assert.deepEqual(comerciosDeSector(filas, 'servicios', null, 'alfabetico').map((f) => f.clienteId), ['2', '3', '1', '6']);
+  assert.deepEqual(comerciosDeSector(filas, 'comercio-y-servicios', null, 'alfabetico').map((f) => f.clienteId), ['2', '3', '1', '6']);
 });
 
 test('peor a mejor es el orden de la cartera (D12) y mejor a peor es exactamente el inverso', () => {
@@ -45,17 +45,17 @@ test('peor a mejor es el orden de la cartera (D12) y mejor a peor es exactamente
     fila('a', 'A', 'salon', 'ok', 10), fila('b', 'B', 'salon', 'riesgo', 4), fila('c', 'C', 'salon', 'ok', 5),
     fila('d', 'D', 'salon', 'atencion', 2), fila('e', 'E', 'salon', 'riesgo', 1),
   ];
-  const peor = comerciosDeSector(filas, 'servicios', null, 'peor').map((f) => f.clienteId);
+  const peor = comerciosDeSector(filas, 'comercio-y-servicios', null, 'peor').map((f) => f.clienteId);
   assert.deepEqual(peor, ['e', 'b', 'd', 'c', 'a']); // riesgo (cobertura 1, 4), atención, ok (5, 10)
   assert.deepEqual(peor, ordenarCartera(filas).map((f) => f.clienteId));
-  assert.deepEqual(comerciosDeSector(filas, 'servicios', null, 'mejor').map((f) => f.clienteId), [...peor].reverse());
+  assert.deepEqual(comerciosDeSector(filas, 'comercio-y-servicios', null, 'mejor').map((f) => f.clienteId), [...peor].reverse());
 });
 
 test('ordenar no muta la entrada', () => {
   const filas = [fila('b', 'B', 'salon', 'ok', 1), fila('a', 'A', 'salon', 'riesgo', 1)];
   const copia = structuredClone(filas);
-  comerciosDeSector(filas, 'servicios', null, 'peor');
-  comerciosDeSector(filas, 'servicios', null, 'alfabetico');
+  comerciosDeSector(filas, 'comercio-y-servicios', null, 'peor');
+  comerciosDeSector(filas, 'comercio-y-servicios', null, 'alfabetico');
   assert.deepEqual(filas, copia);
 });
 
@@ -77,23 +77,22 @@ async function carteraMock(): Promise<FilaCartera[]> {
   return construirCartera(datos);
 }
 
-test('mock D28, D86: seis sectores en orden alfabético con los conteos de los casos diseñados', async () => {
+test('mock D28, D86, D98: cinco sectores en orden alfabético con los conteos de los casos diseñados', async () => {
   const conteos = resumirSectores(await carteraMock()).map(({ sector, comercios, riesgo, atencion, ok, candidatos }) => ({ sector, comercios, riesgo, atencion, ok, candidatos }));
   assert.deepEqual(conteos, [
     { sector: 'agropecuario', comercios: 5, riesgo: 1, atencion: 1, ok: 3, candidatos: 1 },
-    { sector: 'minorista', comercios: 4, riesgo: 1, atencion: 1, ok: 2, candidatos: 1 }, // D86: un Estable, un Atención, un Riesgo y un candidato
+    { sector: 'comercio-y-servicios', comercios: 14, riesgo: 3, atencion: 3, ok: 8, candidatos: 2 }, // D98: los 4 de minorista más los 10 de servicios
     { sector: 'gastronomia', comercios: 5, riesgo: 3, atencion: 0, ok: 2, candidatos: 1 }, // D84: Mar y Sol, con el faltante cripto
     { sector: 'salud', comercios: 4, riesgo: 1, atencion: 1, ok: 2, candidatos: 1 },
-    { sector: 'servicios', comercios: 10, riesgo: 2, atencion: 2, ok: 6, candidatos: 1 },
     { sector: 'turismo', comercios: 4, riesgo: 1, atencion: 1, ok: 2, candidatos: 1 },
   ]);
 });
 
 test('mock D28: los tres órdenes de los lavaderos', async () => {
   const filas = await carteraMock();
-  const ids = (o: 'alfabetico' | 'mejor' | 'peor') => comerciosDeSector(filas, 'servicios', 'lavadero', o).map((f) => f.clienteId);
+  const ids = (o: 'alfabetico' | 'mejor' | 'peor') => comerciosDeSector(filas, 'comercio-y-servicios', 'lavadero', o).map((f) => f.clienteId);
   assert.deepEqual(ids('alfabetico'), ['c-lavadero-2', 'c-lavadero', 'c-lavadero-4', 'c-lavadero-3', 'c-lavadero-5']); // AutoSpa, Burbujas, El Brillo, Express
-  const peor = comerciosDeSector(filas, 'servicios', 'lavadero', 'peor');
+  const peor = comerciosDeSector(filas, 'comercio-y-servicios', 'lavadero', 'peor');
   assert.deepEqual(peor.slice(0, 2).map((f) => [f.clienteId, f.estado]), [['c-lavadero-4', 'riesgo'], ['c-lavadero-3', 'atencion']]);
   assert.deepEqual(ids('mejor'), [...ids('peor')].reverse());
 });

@@ -5,11 +5,12 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 
 const css = readFileSync(new URL('./globals.css', import.meta.url), 'utf8');
-const SECTORES = ['agropecuario', 'gastronomia', 'servicios', 'minorista', 'salud', 'turismo'];
+// D98: Comercio y servicios usa las fotos de minorista.
+const SECTORES = [['agropecuario', 'agropecuario'], ['gastronomia', 'gastronomia'], ['comercio-y-servicios', 'minorista'], ['salud', 'salud'], ['turismo', 'turismo']] as const;
 
 test('D94: cada sector usa sus dos WebP y los archivos existen', () => {
-  for (const s of SECTORES) {
-    for (const archivo of [`sector-${s}.webp`, `sector-${s}-tarjeta.webp`]) {
+  for (const [s, foto] of SECTORES) {
+    for (const archivo of [`sector-${foto}.webp`, `sector-${foto}-tarjeta.webp`]) {
       assert.match(css, new RegExp(`\\.fx-foto\\.sector-${s}\\b[^}]*${archivo}`), archivo);
       assert.ok(existsSync(new URL(`../../public/fondos/${archivo}`, import.meta.url)), archivo);
     }

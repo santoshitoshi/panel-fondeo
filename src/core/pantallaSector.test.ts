@@ -18,7 +18,7 @@ test('detalleKpisSector: cuenta estados, promedia lo prestado y nombra los candi
     fila('2', 'Beta', 'salon', 'atencion', { montoPrestamo: 200_000, candidatoRenovar: true }),
     fila('3', 'Álamo', 'lavadero', 'ok', { montoPrestamo: 300_000, candidatoRenovar: true }),
     fila('4', 'Otro', 'hotel', 'riesgo', { montoPrestamo: 900_000, candidatoRenovar: true }),
-  ], 'servicios');
+  ], 'comercio-y-servicios');
   assert.equal(d.riesgo, 1);
   assert.equal(d.atencion, 1);
   assert.equal(d.promedioPrestado, 200_000); // centavos enteros
@@ -30,7 +30,7 @@ test('detalleKpisSector: sector sin comercios', () => {
 });
 
 test('motivo principal: la alerta de Riesgo que más se repite; empate, el orden de las reglas', () => {
-  const de = (...filas: FilaCartera[]) => detalleKpisSector(filas, 'servicios').motivoPrincipal;
+  const de = (...filas: FilaCartera[]) => detalleKpisSector(filas, 'comercio-y-servicios').motivoPrincipal;
   assert.equal(de(
     fila('1', 'A', 'salon', 'riesgo', { alertas: [alerta('conciliacion', 'riesgo')] }),
     fila('2', 'B', 'salon', 'riesgo', { alertas: [alerta('pagos_atrasados', 'riesgo'), alerta('conciliacion', 'riesgo')] }),
@@ -64,7 +64,7 @@ test('saldosDeSector: saldo al cierre de cada semana de los préstamos del secto
   const saldos = saldosDeSector([
     comercio('salon', 10_000, [['2026-12-01', 1000], ['2026-12-08', 1000]]),
     comercio('hotel', 99_000, []),
-  ], 'servicios', '2026-12-13', 3);
+  ], 'comercio-y-servicios', '2026-12-13', 3);
   assert.deepEqual(saldos, [10_000, 9000, 8000]);
 });
 

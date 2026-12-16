@@ -1,4 +1,4 @@
-// D86: los 6 colores de sector se distinguen entre sí y de los colores con significado (índigo, cian, fucsia, azul pizarra de
+// D86, D98: los 5 colores de sector se distinguen entre sí y de los colores con significado (índigo, cian, fucsia, azul pizarra de
 // cripto y los tres estados), y cumplen contraste AA. Los colores salen del CSS real, no de una copia.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -34,19 +34,19 @@ function oklab(c: RGB): RGB {
 /** Distancia perceptual en OKLab, por 100: ~2 apenas se nota, más de 8 se distingue a simple vista. */
 const distancia = (a: string, b: string) => Math.hypot(...oklab(rgb(a)).map((v, i) => v - oklab(rgb(b))[i]!)) * 100;
 
-const NUEVOS = ['minorista', 'salud', 'turismo'];
+const NUEVOS = ['comercio-y-servicios', 'salud', 'turismo'];
 const RESERVADOS: Record<string, string> = {
   indigo: variable('c-caja'), cian: variable('c-web'), fucsia: variable('c-efectivo'), cripto: variable('c-cripto'),
   ok: variable('ok'), atencion: variable('atencion'), riesgo: variable('riesgo'),
 };
 const BLANCO: RGB = [1, 1, 1];
 
-test('D86: hay un color definido para cada uno de los 6 sectores', () => {
-  assert.equal(SECTORES.length, 6);
+test('D86: hay un color definido para cada uno de los 5 sectores', () => {
+  assert.equal(SECTORES.length, 5);
   for (const s of SECTORES) tonoDe(s);
 });
 
-test('D86: los 6 colores de sector se distinguen entre sí', () => {
+test('D86: los 5 colores de sector se distinguen entre sí', () => {
   for (let i = 0; i < SECTORES.length; i++) for (let j = i + 1; j < SECTORES.length; j++) {
     const d = distancia(tonoDe(SECTORES[i]!).tono, tonoDe(SECTORES[j]!).tono);
     assert.ok(d >= 8, `${SECTORES[i]} y ${SECTORES[j]}: ${d.toFixed(1)}`);

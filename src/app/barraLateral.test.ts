@@ -42,7 +42,7 @@ test('D93: el conteo de Riesgo y las dos puntas del avatar cumplen 4,5:1 con tex
 });
 
 test('D93: el ícono blanco cumple 3:1 sobre el color de Inicio, Agentes y cada sector', () => {
-  for (const clase of ['rubro-inicio', 'rubro-agentes', 'sector-agropecuario', 'sector-gastronomia', 'sector-servicios', 'sector-minorista', 'sector-salud', 'sector-turismo']) {
+  for (const clase of ['rubro-inicio', 'rubro-agentes', 'sector-agropecuario', 'sector-gastronomia', 'sector-comercio-y-servicios', 'sector-salud', 'sector-turismo']) {
     const tono = css.match(new RegExp(`\\.${clase}\\s*\\{[^}]*--tono:\\s*(#[0-9a-fA-F]{6})`))![1]!;
     const c = contraste(BLANCO, [...[1, 3, 5].map((i) => parseInt(tono.slice(i, i + 2), 16)), 1] as Color);
     assert.ok(c >= 3, `${clase}: ${c.toFixed(2)}`);

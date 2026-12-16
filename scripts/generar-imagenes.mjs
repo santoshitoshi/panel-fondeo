@@ -17,7 +17,6 @@ const BRILLO = {
   agropecuario: { encabezado: 1.75, tarjeta: 1.75 },
   turismo: { encabezado: 1.6, tarjeta: 1.6 },
   gastronomia: { encabezado: 1.35, tarjeta: 1 },
-  servicios: { encabezado: 1.25, tarjeta: 1 },
   minorista: { encabezado: 1.3, tarjeta: 1 },
   salud: { encabezado: 1.2, tarjeta: 1 },
 };

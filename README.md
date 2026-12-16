@@ -1,7 +1,7 @@
 # Panel de Fondeo (demo)
 
 Panel de salud financiera y conciliación para una empresa que financia pequeños negocios.
-Todos los datos son **simulados** (32 comercios ficticios en 6 sectores); no hay claves ni datos reales,
+Todos los datos son **simulados** (32 comercios ficticios en 5 sectores); no hay claves ni datos reales,
 y nada sale de la máquina: los envíos y el análisis son de demostración.
 
 ## Qué problema resuelve
@@ -29,7 +29,7 @@ Cada comercio recibe un estado: **Riesgo**, **Atención** o **Estable**, con la 
 - **Portada** con saludo según la hora de Puerto Rico, una frase resumen ("5 comercios requieren atención hoy · 3 candidatos a renovar"), la fecha de corte y los botones **Informe IA** y **Agentes** (ver más abajo).
 - **6 tarjetas de KPI**: Monto prestado, Saldo por cobrar, Cobrado este mes (con el % de lo esperado), Cuotas atrasadas, Candidatos a renovar y Estado de la cartera (barra Riesgo / Atención / Estable). Cada una cierra con una línea al pie; Saldo por cobrar y Cobrado este mes suman una mini línea de las últimas 8 semanas.
 - **Cobranza semanal**: cuotas esperadas contra cobradas por semana, con una línea del % de cobranza y selector de 4 / 8 / 12 / 16 semanas.
-- **Sectores**: una tarjeta por sector (Agropecuario, Comercio minorista, Gastronomía, Salud, Servicios, Turismo y hospedaje), en grilla de 3×2, con monto prestado, saldo por cobrar, candidatos y el conteo por estado.
+- **Sectores**: una tarjeta por sector (Agropecuario, Comercio y servicios, Gastronomía, Salud, Turismo y hospedaje), en 3 columnas con la última fila a todo el ancho, con monto prestado, saldo por cobrar, candidatos y el conteo por estado.
 - **Listas de acción**: *Requieren atención* (comercios en Riesgo y sus motivos), *Candidatos a renovar* (con botón "Llamar" que en la demo solo muestra un teléfono ficticio) y *Próximos pagos (7 días)* (con "Ver todos" si hay más de 6).
 
 ### Sector (`/sector/[sector]`)

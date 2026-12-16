@@ -29,7 +29,12 @@ test('ninguna regla de la grilla de sectores pide más de 3 columnas', () => {
   }
 });
 
-test('el tope de 3 columnas se alcanza (3×2 con los 6 sectores) y no hay un ancho máximo que lo deshaga', () => {
-  assert.match(css, /@media \(min-width: 1280px\)\s*\{\s*\.tarjetas-rubro\s*\{\s*grid-template-columns:\s*repeat\(3,/);
-  assert.ok(!/@media \(min-width: (?:1[3-9]\d{2}|[2-9]\d{3})px\)\s*\{\s*\.tarjetas-rubro/.test(css), 'ninguna regla extra de .tarjetas-rubro para anchos mayores');
+/** D98: cada tarjeta parte de un ancho y crece, así la última fila llena todo el ancho. */
+const anchos = [...css.matchAll(/(?:@media \(min-width: (\d+)px\)\s*\{\s*)?\.tarjetas-rubro > li\s*\{[^}]*flex:\s*1 1 (\d+)%/g)].map((m) => [Number(m[1] ?? 0), Number(m[2])]);
+
+test('una columna en angostas, dos desde 760 px y tres desde 1280 px, sin huecos en la última fila', () => {
+  assert.match(css, /\.tarjetas-rubro\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap/);
+  assert.deepEqual(anchos, [[0, 100], [760, 40], [1280, 30]]);
+  // Con grow 1: 40% entran dos por fila y 30% tres; nunca cuatro (haría falta 25% o menos).
+  for (const [, ancho] of anchos) assert.ok(Math.floor(100 / ancho!) <= MAX_COLUMNAS, String(ancho));
 });

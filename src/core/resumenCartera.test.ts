@@ -24,7 +24,7 @@ test('resumen de la cartera: compara el mes en curso con el mismo tramo del mes 
 
 test('resumen de la cartera: el sector que mejoró y el que empeoró salen de las ventas contra el mes anterior', async () => {
   const r = redactarResumenCarteraDemo(await cargarCartera());
-  assert.equal(r.sectores.length, 6);
+  assert.equal(r.sectores.length, 5);
   const por = Object.fromEntries(r.sectores.map((s) => [s.sector, s.variacion!]));
   const mejor = Object.entries(por).sort((a, b) => b[1] - a[1])[0]!;
   const peor = Object.entries(por).sort((a, b) => a[1] - b[1])[0]!;

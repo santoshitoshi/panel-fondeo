@@ -35,7 +35,7 @@ test('requierenAtencion: solo los de Riesgo, peor primero; el motivo son las ale
   assert.deepEqual(r.map((x) => x.clienteId), ['r1', 'r2']); // cobertura menor primero (D12)
   assert.deepEqual(r[0]!.motivos, ['caida_ventas', 'conciliacion']);
   assert.deepEqual(r[1]!.motivos, ['pagos_atrasados']); // la alerta de Atención no es motivo
-  assert.deepEqual([r[0]!.sector, r[1]!.sector], ['servicios', 'agropecuario']);
+  assert.deepEqual([r[0]!.sector, r[1]!.sector], ['comercio-y-servicios', 'agropecuario']);
   assert.deepEqual(requierenAtencion([fila('x')]), []);
 });
 
@@ -81,7 +81,7 @@ test('detalleKpis: préstamos, comercios con atraso y candidatos por sector', ()
     fila('c', { candidatoRenovar: true }, 'salon'),
     fila('d', {}, 'lavadero'),
   ];
-  assert.deepEqual(detalleKpis(filas), { prestamos: 4, comerciosAtrasados: 2, candidatosPorSector: { agropecuario: 1, minorista: 0, gastronomia: 0, salud: 0, servicios: 1, turismo: 0 } });
+  assert.deepEqual(detalleKpis(filas), { prestamos: 4, comerciosAtrasados: 2, candidatosPorSector: { agropecuario: 1, 'comercio-y-servicios': 1, gastronomia: 0, salud: 0, turismo: 0 } });
 });
 
 test('textos de las KPI: singular, plural, cero y reparto parejo o desigual', () => {
@@ -90,7 +90,9 @@ test('textos de las KPI: singular, plural, cero y reparto parejo o desigual', ()
   assert.equal(textoComerciosAtrasados(3), 'en 3 comercios');
   assert.equal(textoComerciosAtrasados(1), 'en 1 comercio');
   assert.equal(textoComerciosAtrasados(0), 'ningún comercio atrasado');
-  assert.equal(textoCandidatosPorSector({ agropecuario: 1, minorista: 1, gastronomia: 1, salud: 1, servicios: 1, turismo: 1 }), '1 por sector');
-  assert.equal(textoCandidatosPorSector({ agropecuario: 2, minorista: 0, gastronomia: 0, salud: 0, servicios: 1, turismo: 0 }), '2 Agropecuario · 1 Servicios');
-  assert.equal(textoCandidatosPorSector({ agropecuario: 0, minorista: 0, gastronomia: 0, salud: 0, servicios: 0, turismo: 0 }), 'ninguno por ahora');
+  assert.equal(textoCandidatosPorSector({ agropecuario: 1, 'comercio-y-servicios': 1, gastronomia: 1, salud: 1, turismo: 1 }), '1 por sector');
+  // D98: un sector con más que el resto, y el resto parejo, se dice corto (es el caso de la cartera simulada).
+  assert.equal(textoCandidatosPorSector({ agropecuario: 1, 'comercio-y-servicios': 2, gastronomia: 1, salud: 1, turismo: 1 }), '2 en Comercio y servicios, 1 en los demás');
+  assert.equal(textoCandidatosPorSector({ agropecuario: 2, 'comercio-y-servicios': 1, gastronomia: 0, salud: 0, turismo: 0 }), '2 Agropecuario · 1 Comercio y servicios');
+  assert.equal(textoCandidatosPorSector({ agropecuario: 0, 'comercio-y-servicios': 0, gastronomia: 0, salud: 0, turismo: 0 }), 'ninguno por ahora');
 });

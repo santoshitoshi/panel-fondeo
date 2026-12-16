@@ -271,9 +271,8 @@ li.medio-item { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6
 .rubro-inicio { --tono: #4338ca; --tono-suave: #eceafb; --tono-claro: #a5b4fc; }
 .sector-agropecuario { --tono: #65a30d; --tono-suave: #ecf5dc; --tono-claro: #bef264; }
 .sector-gastronomia { --tono: #ea580c; --tono-suave: #fde9dc; --tono-claro: #fdba74; }
-.sector-servicios { --tono: #7c3aed; --tono-suave: #ede6fd; --tono-claro: #c4b5fd; }
-/* D86: marrón cuero (minorista), rosa (salud) y azul cobalto (turismo). Lejos de índigo, cian, fucsia, el azul pizarra de cripto y los tres estados; contraste medido en sectores.test.ts. */
-.sector-minorista { --tono: #6d4c41; --tono-suave: #f1e8e4; --tono-claro: #d7b8a8; }
+/* D86: marrón cuero (comercio y servicios, D98), rosa (salud) y azul cobalto (turismo). Lejos de índigo, cian, fucsia, el azul pizarra de cripto y los tres estados; contraste medido en sectores.test.ts. */
+.sector-comercio-y-servicios { --tono: #6d4c41; --tono-suave: #f1e8e4; --tono-claro: #d7b8a8; }
 .sector-salud { --tono: #db2777; --tono-suave: #fde8f1; --tono-claro: #f9a8d4; }
 .sector-turismo { --tono: #2563eb; --tono-suave: #e0eafd; --tono-claro: #93c5fd; }
 
@@ -393,9 +392,11 @@ li.medio-item { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6
 
 .encabezado-sectores { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5333rem 0.8rem; margin-bottom: 1.0667rem; }
 .encabezado-sectores .subtitulo { margin: 0; }
-.tarjetas-rubro { margin: 0; padding: 0; list-style: none; display: grid; gap: 1.6rem; grid-template-columns: minmax(0, 1fr); } /* D86: 6 sectores en grilla de 3×2 (2×3 y 1×6 en pantallas angostas) */
-@media (min-width: 760px) { .tarjetas-rubro { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1280px) { .tarjetas-rubro { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tarjetas-rubro { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 1.6rem; }
+/* D98: 3 columnas (2 en medianas, 1 en angostas) y la última fila crece hasta llenar el ancho. */
+.tarjetas-rubro > li { flex: 1 1 100%; min-width: 0; display: grid; }
+@media (min-width: 760px) { .tarjetas-rubro > li { flex: 1 1 40%; } }
+@media (min-width: 1280px) { .tarjetas-rubro > li { flex: 1 1 30%; } }
 .tarjeta-rubro {
   display: flex; flex-direction: column; gap: 1.6rem; height: 100%; padding: 1.8667rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: 1.0667rem; box-shadow: var(--sombra);
   transition: border-color var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out);
@@ -1398,11 +1399,10 @@ button { font-size: 0.8667rem; }
 /* ---------- Fotos de sector y fondo de Inicio (D94) ---------- */
 .fx-foto.sector-agropecuario { --fx-foto: url('../../public/fondos/sector-agropecuario.webp'); --fx-foto-tarjeta: url('../../public/fondos/sector-agropecuario-tarjeta.webp'); }
 .fx-foto.sector-gastronomia { --fx-foto: url('../../public/fondos/sector-gastronomia.webp'); --fx-foto-tarjeta: url('../../public/fondos/sector-gastronomia-tarjeta.webp'); }
-.fx-foto.sector-servicios { --fx-foto: url('../../public/fondos/sector-servicios.webp'); --fx-foto-tarjeta: url('../../public/fondos/sector-servicios-tarjeta.webp'); }
 .fx-foto.sector-salud { --fx-foto: url('../../public/fondos/sector-salud.webp'); --fx-foto-tarjeta: url('../../public/fondos/sector-salud-tarjeta.webp'); }
 .fx-foto.sector-turismo { --fx-foto: url('../../public/fondos/sector-turismo.webp'); --fx-foto-tarjeta: url('../../public/fondos/sector-turismo-tarjeta.webp'); }
 /* La tienda está al centro a la derecha de su foto: anclada al borde quedaría cortada. */
-.fx-foto.sector-minorista { --fx-foto: url('../../public/fondos/sector-minorista.webp'); --fx-foto-tarjeta: url('../../public/fondos/sector-minorista-tarjeta.webp'); --fx-ancla: 72%; }
+.fx-foto.sector-comercio-y-servicios { --fx-foto: url('../../public/fondos/sector-minorista.webp'); --fx-foto-tarjeta: url('../../public/fondos/sector-minorista-tarjeta.webp'); --fx-ancla: 72%; }
 
 /* Capa oscura bajo el texto: 4,5:1 con blanco aunque la foto fuera blanca (fondosSector.test.ts). Se aclara hacia la derecha, donde está el motivo. */
 .tarjeta-rubro .fx-cabeza, .fx-banda { --fx-velo: rgba(6, 14, 30, 0.64); color: #fff; }
@@ -1415,6 +1415,11 @@ button { font-size: 0.8667rem; }
 }
 /* El atardecer es la zona más clara de todas las fotos: la capa acompaña al nombre hasta más lejos. */
 .tarjeta-rubro .fx-cabeza.sector-turismo { background-image: linear-gradient(90deg, var(--fx-velo) 0%, var(--fx-velo) 74%, rgba(6, 14, 30, 0) 100%), var(--fx-foto-tarjeta); }
+/* D98: en las tarjetas que se estiran, la capa acompaña solo al texto y la foto se ve en el resto. */
+@container (min-width: 32rem) {
+  .tarjeta-rubro .fx-cabeza.fx-foto { background-image: linear-gradient(90deg, var(--fx-velo) 0%, var(--fx-velo) 22rem, rgba(6, 14, 30, 0.12) 36rem), var(--fx-foto-tarjeta); }
+  .tarjeta-rubro .sector-datos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .fx-cabeza .rubro-icono { background: var(--tono); color: #fff; border: 1px solid color-mix(in srgb, var(--tono-claro) 70%, transparent); }
 .fx-cabeza .rubro-sub { color: #e8f0fc; }
 /* La franja del sector queda sobre la foto. */

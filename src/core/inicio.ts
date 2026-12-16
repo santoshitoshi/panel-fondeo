@@ -72,10 +72,13 @@ export const textoPrestamos = (n: number): string => `${n} ${n === 1 ? 'préstam
 
 export const textoComerciosAtrasados = (n: number): string => (n === 0 ? 'ningún comercio atrasado' : `en ${n} ${n === 1 ? 'comercio' : 'comercios'}`);
 
-/** "1 por sector" si todos los sectores tienen la misma cantidad; si no, el desglose real. */
+/** "1 por sector" si todos tienen la misma cantidad; si solo uno tiene más, "2 en X, 1 en los demás" (D98); si no, el desglose. */
 export function textoCandidatosPorSector(porSector: Record<Sector, number>): string {
   const cantidades = SECTORES.map((s) => porSector[s]);
   if (cantidades.every((c) => c === 0)) return 'ninguno por ahora';
   if (cantidades.every((c) => c === cantidades[0])) return `${cantidades[0]} por sector`;
+  const base = Math.min(...cantidades);
+  const [mayor, ...otros] = SECTORES.filter((s) => porSector[s] > base);
+  if (base > 0 && mayor !== undefined && otros.length === 0) return `${porSector[mayor]} en ${etiquetaSector(mayor)}, ${base} en los demás`;
   return SECTORES.filter((s) => porSector[s] > 0).map((s) => `${porSector[s]} ${etiquetaSector(s)}`).join(' · ');
 }
