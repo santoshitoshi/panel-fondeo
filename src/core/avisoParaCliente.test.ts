@@ -3,19 +3,19 @@ import assert from 'node:assert/strict';
 import { cargarCartera } from '../ui/datos/cargarCartera.ts';
 import { CONFIGS_PREDETERMINADAS } from './agentes.ts';
 import { armarAvisoParaCliente, avisoParaClienteDe, CAMPOS_DEL_AVISO, CONTACTO_COBRANZA_DEMO, textoAvisoCobranza, textoMensajeDelDia } from './avisoParaCliente.ts';
-import { casosDeCobranza, esAvisoAlCliente } from './cobranzaPreventiva.ts';
+import { casosDeCobranza } from './cobranzaPreventiva.ts';
 import { informeParaClienteDe, mesParaEnviar } from './informeParaCliente.ts';
 
 /** Lo que el cliente nunca debe ver. "Atrasada" sí puede decirse: es SU cuota (D87). */
 const PALABRAS_INTERNAS = /alerta|conciliaci|cobertura|renovaci|riesgo|atenci[óo]n|nota interna|estado|score|candidato/i;
 /** Un aviso firme es respetuoso: nada de amenazas ni presión. */
 const PALABRAS_DE_PRESION = /embarg|legal|demanda|judicial|multa|penaliz|cr[ée]dito|bur[óo]|consecuencia|amenaz|urgente|[úu]ltimo aviso|inmediat|obligad|exigimos|sanci/i;
-// Aviso al analista desde los 15 días: así los tres pasos que le llegan al cliente (recordatorio, amable y firme) aparecen a la vez.
-const config = { ...CONFIGS_PREDETERMINADAS.cobranza, activo: true, diasAntes: 2, diasAnalista: 15 };
+// Con los valores predeterminados al 13 dic aparecen a la vez los tres pasos que le llegan al cliente (recordatorio, amable y firme).
+const config = { ...CONFIGS_PREDETERMINADAS.cobranza, activo: true, diasAntes: 2 };
 
 async function avisos() {
   const informe = await cargarCartera();
-  const casos = casosDeCobranza(informe, config).filter(esAvisoAlCliente);
+  const casos = casosDeCobranza(informe, config);
   return { informe, casos, avisos: casos.map((c) => avisoParaClienteDe(c, CONTACTO_COBRANZA_DEMO)) };
 }
 

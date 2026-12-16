@@ -30,7 +30,7 @@ const amable: PedidoMensaje = { origenes: ['cobranza:c-lavadero-3:2026-12-13'], 
 test('preparar la cobranza: ítems para la bandeja y avisos al analista aparte; no se envía nada', async () => {
   const { d, clientes, internos } = deps();
   const r = await prepararAgente('cobranza', d, { config, canales: { 'c-lavadero-3': 'whatsapp' } });
-  assert.deepEqual(r.items.map((i) => i.clienteId).sort(), ['c-lavadero', 'c-lavadero-3']);
+  assert.deepEqual(r.items.map((i) => i.clienteId).sort(), ['c-autos', 'c-ferreteria', 'c-lavadero', 'c-lavadero-3', 'c-lavadero-4']);
   assert.equal(r.items.find((i) => i.clienteId === 'c-lavadero-3')!.canal, 'whatsapp');
   assert.deepEqual(r.avisosAlAnalista.map((a) => a.clienteId).sort(), ['c-autos', 'c-ferreteria', 'c-lavadero-4']);
   assert.equal(r.fecha, FECHA);

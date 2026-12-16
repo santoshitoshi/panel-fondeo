@@ -57,10 +57,9 @@ export function armarAvisoParaCliente(e: EntradaAviso, contacto: ContactoDeCobra
   };
 }
 
-/** El aviso de un caso de cobranza. El aviso al analista no es un mensaje al cliente: no se puede armar. */
+/** El aviso de un caso de cobranza. La tarea del analista (`avisoAnalista`) es interna y no entra: el cliente recibe solo su aviso. */
 export function avisoParaClienteDe(caso: CasoCobranza, contacto: ContactoDeCobranza): AvisoDeCobranzaParaCliente {
-  if (caso.paso === 'aviso_analista') throw new RangeError('el aviso al analista es interno: no se le manda al cliente');
-  return armarAvisoParaCliente({ ...caso, paso: caso.paso }, contacto);
+  return armarAvisoParaCliente(caso, contacto);
 }
 
 const plural = (n: number, uno: string, varios: string): string => `${n} ${n === 1 ? uno : varios}`;

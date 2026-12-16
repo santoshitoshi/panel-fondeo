@@ -5,7 +5,7 @@
 import type { FechaISO } from '../../domain/types.ts';
 import type { ConfigCobranza } from '../../core/agentes.ts';
 import { armarAvisoParaCliente, CONTACTO_COBRANZA_DEMO } from '../../core/avisoParaCliente.ts';
-import { casosDeCobranza, esAvisoAlCliente, evaluarCobranza, itemsDeCobranza, textoTareaAnalista } from '../../core/cobranzaPreventiva.ts';
+import { casosDeCobranza, esAvisoAlAnalista, evaluarCobranza, itemsDeCobranza, textoTareaAnalista } from '../../core/cobranzaPreventiva.ts';
 import { momentoDeFecha } from '../../core/cobranza.ts';
 import type { Entregado, Preparado } from '../../core/ejecucionAgentes.ts';
 import type { CanalEnvio } from '../../core/envios.ts';
@@ -47,7 +47,7 @@ export async function prepararAgente(agente: 'informe_prestamista' | 'cobranza',
   return {
     fecha: cartera.fechaCorte,
     items: itemsDeCobranza(casos, canales),
-    avisosAlAnalista: casos.filter((c) => c.paso === 'aviso_analista').map((c) => ({ clienteId: c.clienteId, nombre: c.nombre, texto: textoTareaAnalista(c) })),
+    avisosAlAnalista: casos.filter(esAvisoAlAnalista).map((c) => ({ clienteId: c.clienteId, nombre: c.nombre, texto: textoTareaAnalista(c) })),
     vistaPrevia: null,
   };
 }
@@ -56,7 +56,7 @@ export async function prepararAgente(agente: 'informe_prestamista' | 'cobranza',
 export async function entregarResumenDiario(d: Dependencias, { config, fecha }: Opciones): Promise<Entregado> {
   const cartera = await d.cartera(fecha ?? null);
   const acciones = accionesDeHoy(cartera);
-  const avisosAlAnalista = casosDeCobranza(cartera, config).filter((c) => !esAvisoAlCliente(c));
+  const avisosAlAnalista = casosDeCobranza(cartera, config).filter(esAvisoAlAnalista);
   const { asunto, cuerpo } = textoResumenDiario({ acciones, avisosAlAnalista, fecha: cartera.fechaCorte, momento: momentoDeFecha(cartera.fechaCorte, cartera.fechasHabilitadas.hasta) });
   const destinatario = await d.destinatarioInterno('analista');
   await d.enviarInterno({ destino: 'analista', destinatario, asunto, cuerpo, adjunto: null, fecha: cartera.fechaCorte });
@@ -91,7 +91,7 @@ async function enviarPedido(p: PedidoMensaje, cartera: CarteraCargada, config: C
   if (paso !== undefined) {
     // Se vuelve a evaluar con los datos de ahora: si el aviso ya no aplica (pagó, o cambió el escalón), no sale.
     const caso = evaluarCobranza(cliente, config);
-    if (caso === null || caso.paso !== paso || !esAvisoAlCliente(caso)) return fallo('Ese aviso de cobranza ya no aplica.');
+    if (caso === null || caso.paso !== paso) return fallo('Ese aviso de cobranza ya no aplica.');
     aviso = armarAvisoParaCliente(caso, CONTACTO_COBRANZA_DEMO);
   }
   const contenido = informe !== undefined ? { informe, ...(aviso === undefined ? {} : { aviso }) } : { aviso: aviso! };

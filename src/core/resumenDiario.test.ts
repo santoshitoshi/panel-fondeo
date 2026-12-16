@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cargarCartera } from '../ui/datos/cargarCartera.ts';
 import { CONFIGS_PREDETERMINADAS } from './agentes.ts';
-import { casosDeCobranza, esAvisoAlCliente } from './cobranzaPreventiva.ts';
+import { casosDeCobranza, esAvisoAlAnalista } from './cobranzaPreventiva.ts';
 import { textoSinAcciones } from './cobranza.ts';
 import { textoResumenDiario } from './resumenDiario.ts';
 import { accionesDeHoy, redactarResumenCarteraDemo } from './resumenCartera.ts';
@@ -34,7 +34,7 @@ test('en otra fecha de los datos el título dice "al 5 dic", como la pantalla (D
 
 test('los avisos de cobranza al analista van aparte, con el texto de la tarea interna', async () => {
   const informe = await cargarCartera();
-  const avisos = casosDeCobranza(informe, config).filter((c) => !esAvisoAlCliente(c));
+  const avisos = casosDeCobranza(informe, config).filter(esAvisoAlAnalista);
   assert.equal(avisos.length, 3);
   const { cuerpo } = textoResumenDiario({ acciones: accionesDeHoy(informe), avisosAlAnalista: avisos, fecha: informe.fechaCorte, momento: 'hoy' });
   assert.match(cuerpo, /Cobranza: toca contacto directo/);

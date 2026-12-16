@@ -17,35 +17,35 @@ async function preparadoCobranza(): Promise<Preparado> {
   const casos = casosDeCobranza(informe, config);
   return {
     fecha: informe.fechaCorte, items: itemsDeCobranza(casos, {}), vistaPrevia: null,
-    avisosAlAnalista: casos.filter((c) => c.paso === 'aviso_analista').map((c) => ({ clienteId: c.clienteId, nombre: c.nombre, texto: textoTareaAnalista(c) })),
+    avisosAlAnalista: casos.filter((c) => c.avisoAnalista).map((c) => ({ clienteId: c.clienteId, nombre: c.nombre, texto: textoTareaAnalista(c) })),
   };
 }
 
 test('simular la cobranza: los avisos quedan pendientes, las tareas del analista van a la actividad y el último resultado lo cuenta', async () => {
   const { almacen, resumen } = aplicarPreparacion(ALMACEN_VACIO, 'cobranza', await preparadoCobranza(), ana, {});
-  assert.deepEqual(almacen.bandeja.map((i) => [i.clienteId, i.estado]).sort(), [['c-lavadero', 'pendiente'], ['c-lavadero-3', 'pendiente']]);
+  assert.deepEqual(almacen.bandeja.map((i) => [i.clienteId, i.estado]).sort(), [['c-autos', 'pendiente'], ['c-ferreteria', 'pendiente'], ['c-lavadero', 'pendiente'], ['c-lavadero-3', 'pendiente'], ['c-lavadero-4', 'pendiente']]);
   const acciones = almacen.actividad.map((r) => r.accion);
-  assert.equal(acciones.filter((a) => a === 'preparado').length, 2);
+  assert.equal(acciones.filter((a) => a === 'preparado').length, 5);
   assert.equal(acciones.filter((a) => a === 'tarea_analista').length, 3);
   assert.ok(almacen.actividad.every((r) => r.agente === 'cobranza' && r.preparadoPor.usuario === 'analista' && r.aprobadoPor === null && r.fecha === '2026-12-13'));
-  assert.deepEqual(almacen.ultimos.cobranza, { fecha: '2026-12-13', texto: '2 mensajes pendientes de aprobación · 3 avisos al analista', tono: 'pendiente' });
-  assert.deepEqual(resumen, { nuevos: 2, repetidos: 0, pospuestos: 0, tareas: 3 });
+  assert.deepEqual(almacen.ultimos.cobranza, { fecha: '2026-12-13', texto: '5 mensajes pendientes de aprobación · 3 avisos al analista', tono: 'pendiente' });
+  assert.deepEqual(resumen, { nuevos: 5, repetidos: 0, pospuestos: 0, tareas: 3 });
 });
 
 test('simular dos veces no duplica nada (ni la bandeja ni la actividad)', async () => {
   const p = await preparadoCobranza();
   const una = aplicarPreparacion(ALMACEN_VACIO, 'cobranza', p, ana, {}).almacen;
   const dos = aplicarPreparacion(una, 'cobranza', p, ana, {});
-  assert.equal(dos.almacen.bandeja.length, 2);
+  assert.equal(dos.almacen.bandeja.length, 5);
   assert.equal(dos.almacen.actividad.length, una.actividad.length);
-  assert.deepEqual(dos.resumen, { nuevos: 0, repetidos: 2, pospuestos: 0, tareas: 0 });
+  assert.deepEqual(dos.resumen, { nuevos: 0, repetidos: 5, pospuestos: 0, tareas: 0 });
   assert.equal(dos.almacen.ultimos.cobranza!.texto, 'Sin novedades: ya estaba preparado');
 });
 
 test('si el cliente ya recibió un mensaje ese día, el aviso se pospone y queda anotado (un mensaje por cliente y día)', async () => {
   const enviado: Guardado = agregarEnviado({ config: CONFIG_PREDETERMINADA, historial: [] }, { mes: '2026-11', canal: 'email', destinatario: 'x@y.example', fecha: '2026-12-13' }, '2026-11-email');
   const { almacen, resumen } = aplicarPreparacion(ALMACEN_VACIO, 'cobranza', await preparadoCobranza(), ana, { 'c-lavadero-3': enviado });
-  assert.deepEqual(almacen.bandeja.map((i) => i.clienteId), ['c-lavadero']);
+  assert.deepEqual(almacen.bandeja.map((i) => i.clienteId).sort(), ['c-autos', 'c-ferreteria', 'c-lavadero', 'c-lavadero-4']);
   const pospuesto = almacen.actividad.find((r) => r.accion === 'pospuesto')!;
   assert.equal(pospuesto.clienteId, 'c-lavadero-3');
   assert.equal(resumen.pospuestos, 1);

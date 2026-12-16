@@ -4,7 +4,8 @@
 //   recordatorio  faltan exactamente `diasAntes` días para la próxima cuota (y no hay atraso)
 //   amable        desde `diasAmable` días de atraso
 //   firme         desde `diasFirme`: más directo, siempre respetuoso y sin amenazas
-//   aviso_analista desde `diasAnalista`: no sale al cliente; es una tarea interna (ya recibió el amable y el firme)
+//   aviso al analista desde `diasAnalista`: NO es un paso aparte. Se SUMA al firme (el cliente sigue recibiéndolo): es una tarea interna
+//   (`avisoAnalista`) que aparece en la actividad y en el resumen diario.
 // Los montos y fechas salen de `prestamo.ts` y de la alerta de pagos atrasados (D30): no se recalcula nada.
 
 import type { Centavos, FechaISO } from '../domain/types.ts';
@@ -16,9 +17,9 @@ import { formatearCentavos, formatearFechaLarga } from './formato.ts';
 import type { InformeCartera, InformeCliente } from './informe.ts';
 import { cuotasVencidas, montoDeCuota, vencimiento } from './prestamo.ts';
 
-export type PasoCobranza = 'recordatorio' | 'amable' | 'firme' | 'aviso_analista';
 /** Los pasos que le llegan al cliente. */
-export type TipoAviso = Exclude<PasoCobranza, 'aviso_analista'>;
+export type PasoCobranza = 'recordatorio' | 'amable' | 'firme';
+export type TipoAviso = PasoCobranza;
 
 export type CasoCobranza = {
   clienteId: string;
@@ -34,9 +35,11 @@ export type CasoCobranza = {
   /** Días que faltan para la cuota; null si ya venció. */
   diasParaVencer: number | null;
   saldo: Centavos;
+  /** Además del aviso al cliente, hay una tarea interna para el analista (atraso desde `diasAnalista`). */
+  avisoAnalista: boolean;
 };
 
-export const esAvisoAlCliente = (c: CasoCobranza): c is CasoCobranza & { paso: TipoAviso } => c.paso !== 'aviso_analista';
+export const esAvisoAlAnalista = (c: CasoCobranza): boolean => c.avisoAnalista;
 
 export function evaluarCobranza(c: InformeCliente, config: ConfigCobranza): CasoCobranza | null {
   const e = c.estadoPrestamo;
@@ -46,13 +49,13 @@ export function evaluarCobranza(c: InformeCliente, config: ConfigCobranza): Caso
   if (e.cuotasAtrasadas > 0) {
     const vence = vencimiento(c.prestamo, e.cuotasPagadas + 1);
     const diasAtraso = diasEntre(vence, c.fechaCorte);
-    const paso: PasoCobranza | null = diasAtraso >= config.diasAnalista ? 'aviso_analista' : diasAtraso >= config.diasFirme ? 'firme' : diasAtraso >= config.diasAmable ? 'amable' : null;
+    const paso: PasoCobranza | null = diasAtraso >= config.diasFirme ? 'firme' : diasAtraso >= config.diasAmable ? 'amable' : null;
     // El monto atrasado es el de la alerta de pagos atrasados (D30): una sola cuenta.
     const alerta = c.alertas.find((a) => a.tipo === 'pagos_atrasados');
     if (paso === null || alerta === undefined || alerta.tipo !== 'pagos_atrasados') return null;
     return {
       ...base, paso, diasAtraso, cuotasAtrasadas: e.cuotasAtrasadas, montoAtrasado: alerta.evidencia.montoAtrasado,
-      cuota: { fecha: vence, monto: montoDeCuota(c.prestamo, e.cuotasPagadas + 1) }, diasParaVencer: null,
+      cuota: { fecha: vence, monto: montoDeCuota(c.prestamo, e.cuotasPagadas + 1) }, diasParaVencer: null, avisoAnalista: diasAtraso >= config.diasAnalista,
     };
   }
 
@@ -63,23 +66,23 @@ export function evaluarCobranza(c: InformeCliente, config: ConfigCobranza): Caso
   if (faltan !== config.diasAntes || e.cuotasPagadas >= numero) return null;
   return {
     ...base, paso: 'recordatorio', diasAtraso: 0, cuotasAtrasadas: 0, montoAtrasado: 0,
-    cuota: { fecha: e.proximoPago, monto: montoDeCuota(c.prestamo, numero) }, diasParaVencer: faltan,
+    cuota: { fecha: e.proximoPago, monto: montoDeCuota(c.prestamo, numero) }, diasParaVencer: faltan, avisoAnalista: false,
   };
 }
 
-const RANGO: Record<PasoCobranza, number> = { aviso_analista: 0, firme: 1, amable: 2, recordatorio: 3 };
+const RANGO: Record<PasoCobranza, number> = { firme: 0, amable: 1, recordatorio: 2 };
 
 /** Todos los casos del día, lo más grave primero y, a igual paso, más días de atraso primero. */
 export function casosDeCobranza(informe: InformeCartera, config: ConfigCobranza): CasoCobranza[] {
   return informe.clientes
     .flatMap((c) => evaluarCobranza(c, config) ?? [])
-    .sort((a, b) => RANGO[a.paso] - RANGO[b.paso] || b.diasAtraso - a.diasAtraso || a.nombre.localeCompare(b.nombre, 'es'));
+    .sort((a, b) => Number(b.avisoAnalista) - Number(a.avisoAnalista) || RANGO[a.paso] - RANGO[b.paso] || b.diasAtraso - a.diasAtraso || a.nombre.localeCompare(b.nombre, 'es'));
 }
 
 /** El aviso al analista: lo que ya se hizo y lo que toca. Solo interno, nunca llega al cliente. */
 export function textoTareaAnalista(c: CasoCobranza): string {
   const cuotas = `${c.cuotasAtrasadas} ${c.cuotasAtrasadas === 1 ? 'cuota atrasada' : 'cuotas atrasadas'}`;
-  return `${c.nombre}: ${cuotas} (${formatearCentavos(c.montoAtrasado)}), ${c.diasAtraso} días desde la cuota del ${formatearFechaLarga(c.cuota.fecha)}. Ya pasó por los avisos amable y firme: toca contacto directo para acordar un plan de pago.`;
+  return `${c.nombre}: ${cuotas} (${formatearCentavos(c.montoAtrasado)}), ${c.diasAtraso} días desde la cuota del ${formatearFechaLarga(c.cuota.fecha)}. Ya recibió el aviso firme: toca contacto directo para acordar un plan de pago.`;
 }
 
 const RESUMEN_ITEM: Record<TipoAviso, (c: CasoCobranza) => string> = {
@@ -90,7 +93,7 @@ const RESUMEN_ITEM: Record<TipoAviso, (c: CasoCobranza) => string> = {
 
 /** Los casos que le llegan al cliente, como filas de la bandeja. `canales` es el canal elegido por cada comercio; sin él, email. */
 export function itemsDeCobranza(casos: readonly CasoCobranza[], canales: Readonly<Record<string, CanalEnvio>>): ItemBandeja[] {
-  return casos.filter(esAvisoAlCliente).map((c): ItemBandeja => ({
+  return casos.map((c): ItemBandeja => ({
     id: `cobranza:${c.clienteId}:${c.alCorte}`, agente: 'cobranza', clienteId: c.clienteId, fecha: c.alCorte, canal: canales[c.clienteId] ?? 'email',
     partes: [c.paso], mes: null, titulo: c.nombre, resumen: RESUMEN_ITEM[c.paso](c), estado: 'pendiente',
   }));
