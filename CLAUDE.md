@@ -1,7 +1,7 @@
 # Panel de Fondeo — instrucciones para Claude Code
 
 Demo funcional de un panel de salud financiera y conciliación para una empresa de fondeo de pequeños negocios (32 comercios simulados, 5 sectores).
-Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D130): `docs/DECISIONES.md`. Leer ambas antes de un cambio grande.
+Especificación: `docs/PLAN.md`. Historial de decisiones (D1–D131): `docs/DECISIONES.md`. Leer ambas antes de un cambio grande.
 
 ## Estado (2026-12-16)
 Demo terminada y revisada de punta a punta (D122). Sigue la fase 2: autenticación real, base de datos, integraciones y envíos reales (README, "Qué falta para producción"). Las capturas del README están en `docs/capturas/` (WebP, 1500 px); si cambia una pantalla principal, hay que rehacer la suya.
@@ -36,6 +36,7 @@ Demo terminada y revisada de punta a punta (D122). Sigue la fase 2: autenticaci�
 - Textos de la app y del PDF en español de Puerto Rico, tuteo (D53), formato es-PR.
 - Next.js 16 tiene cambios incompatibles: ante la duda leer `node_modules/next/dist/docs/` antes de escribir código (ver `AGENTS.md`, local y fuera de git).
 - Commits chicos, uno por unidad verificable.
+- El repositorio es público (D131): sin datos personales, rutas locales ni correos reales en archivos ni commits.
 - Nunca detengas procesos que no iniciaste en esta sesión; si un puerto está ocupado, usá otro.
 
 ## Comandos
