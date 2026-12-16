@@ -60,6 +60,8 @@ export function GraficoVentas({ serie, promedio, totales, ventana, tipo }: Props
     base: serie.map((_, i) => aPunto(i, 0)),
   };
   const etiquetasX = [0, Math.floor(serie.length / 2), serie.length - 1];
+  // En un lienzo angosto (celular) las tres fechas completas se pisan: van sin el año (D130).
+  const fechaDelEje = (f: string) => (UTIL.ancho < 330 * esc ? formatearFechaLarga(f).split(' ').slice(0, 2).join(' ') : formatearFechaLarga(f));
   const dia = activo === null ? null : serie[activo]!;
   const mediaDia = activo === null ? null : promedio[activo];
   const aLaDerecha = activo !== null && activo < serie.length * 0.6;
@@ -114,7 +116,7 @@ export function GraficoVentas({ serie, promedio, totales, ventana, tipo }: Props
           {etiquetasX.map((i, k) => (
             <text key={i} y={ALTO - 8 * esc} className="grafico-texto" textAnchor={k === 0 ? 'start' : k === 1 ? 'middle' : 'end'}
               x={MARGEN.izq + (k === 0 ? 0 : k === 1 ? (i + 0.5) * paso : serie.length * paso)}>
-              {formatearFechaLarga(serie[i]!.fecha)}
+              {fechaDelEje(serie[i]!.fecha)}
             </text>
           ))}
         </svg>
