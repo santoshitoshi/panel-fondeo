@@ -18,6 +18,7 @@ import { CentralEnvios } from './CentralEnvios.tsx';
 import { IconoBuzon, IconoCheck, IconoPower } from './IconosEnvio.tsx';
 import { ConfiguracionAgente } from './ConfiguracionAgente.tsx';
 import { TarjetaAgente } from './TarjetaAgente.tsx';
+import { TarjetaBandeja, type PestaniaBandeja } from './TarjetaBandeja.tsx';
 
 type Props = {
   /** Fecha de los datos que se está viendo (D83). */
@@ -50,6 +51,7 @@ export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAproba
   const [error, setError] = useState<string | null>(null);
   const [resolviendo, setResolviendo] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [pestania, setPestania] = useState<PestaniaBandeja>('bandeja');
 
   useEffect(() => {
     leerAlmacen();
@@ -178,15 +180,21 @@ export function PanelAgentes({ fecha, momento, comercios, contactos, puedeAproba
                 ocupado={ejecutando === agente || (agente === 'informe_cliente' && envios.ocupado)}
                 onSimular={() => void simular(agente)}
                 configuracion={campos}
-                pie={agente === 'informe_cliente' ? <CentralEnvios variante="enlace" envios={envios} comercios={comercios} contactos={contactos} fechaCorte={fecha} puedeAprobar={puedeAprobar} persona={persona} /> : boton}
+                pie={agente === 'informe_cliente' ? <CentralEnvios variante="enlace" envios={envios} comercios={comercios} contactos={contactos} fechaCorte={fecha} puedeAprobar={puedeAprobar} persona={persona} onVerBandeja={() => setPestania('bandeja')} /> : boton}
               />
             )}
           </AgenteEnTarjeta>
         ))}
       </div>
 
-      <BandejaAgentes filas={filas} internos={internos} nombres={nombres} configCobranza={configs.cobranza} puedeAprobar={puedeAprobar} ocupado={resolviendo || ejecutando !== null || envios.ocupado} onResolver={(l, d) => void resolver(l, d)} />
-      <ActividadAgentes registros={almacen.actividad} />
+      <TarjetaBandeja
+        pestania={pestania}
+        onPestania={setPestania}
+        pendientes={pendientes}
+        registros={almacen.actividad.length}
+        bandeja={<BandejaAgentes filas={filas} internos={internos} nombres={nombres} configCobranza={configs.cobranza} puedeAprobar={puedeAprobar} ocupado={resolviendo || ejecutando !== null || envios.ocupado} onResolver={(l, d) => void resolver(l, d)} />}
+        actividad={<ActividadAgentes registros={almacen.actividad} />}
+      />
     </>
   );
 }

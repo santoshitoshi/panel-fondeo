@@ -29,6 +29,8 @@ type Props = {
   variante?: 'portada' | 'enlace';
   /** Estado compartido con quien lo abre (la sección Agentes); si no viene, la Central lleva el suyo. */
   envios?: ReturnType<typeof useEnviosMensuales>;
+  /** Al seguir el enlace a la bandeja desde la propia sección Agentes: muestra esa pestaña. */
+  onVerBandeja?: () => void;
 };
 
 const ETIQUETA_ESTADO: Record<EstadoMes, string> = {
@@ -39,7 +41,7 @@ const ETIQUETA_ESTADO: Record<EstadoMes, string> = {
  * Botón "Agentes" de la portada de Inicio y su panel "Central de envíos" (D68): el envío mensual de D63 para toda la cartera.
  * Lee y escribe lo mismo que el panel "Agentes" de cada comercio (localStorage). Todo es simulado: no se envía nada real.
  */
-export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar, persona, variante = 'portada', envios }: Props) {
+export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar, persona, variante = 'portada', envios, onVerBandeja }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const propio = useEnviosMensuales({ comercios, contactos, fechaCorte, puedeAprobar, persona });
   const { guardados, sinAlmacenamiento, ocupado, aviso, setAviso, leer, activar, activarTodos, simular } = envios ?? propio;
@@ -75,7 +77,7 @@ export function CentralEnvios({ comercios, contactos, fechaCorte, puedeAprobar, 
           </div>
           {resumen.pendientes > 0 && (
             <p className="envio-nota">
-              {resumen.pendientes} {resumen.pendientes === 1 ? 'informe espera' : 'informes esperan'} aprobación. Se aprueba en la <Enlace href="/agentes#bandeja" onClick={() => dialogo.current?.close()}>bandeja de Agentes</Enlace>, junto con lo de los demás agentes.
+              {resumen.pendientes} {resumen.pendientes === 1 ? 'informe espera' : 'informes esperan'} aprobación. Se aprueba en la <Enlace href="/agentes#bandeja" onClick={() => { dialogo.current?.close(); onVerBandeja?.(); }}>bandeja de Agentes</Enlace>, junto con lo de los demás agentes.
             </p>
           )}
           <div aria-live="polite" className="central-aviso">

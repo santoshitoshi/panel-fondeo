@@ -14,12 +14,7 @@ const esInterno = (r: RegistroActividad): boolean => r.accion === 'tarea_analist
 /** El registro de actividad único de los agentes (D87), como línea de tiempo: qué agente, qué hizo, cuándo y quién lo preparó y aprobó. */
 export function ActividadAgentes({ registros }: { registros: readonly RegistroActividad[] }) {
   return (
-    <section id="actividad" className="lista-inicio ag-panel" aria-labelledby="ag-actividad-titulo">
-      <header className="lista-cabeza cinta-lista ag-cinta-pizarra">
-        <span className="kpi-sector-icono"><IconoReloj /></span>
-        <h2 id="ag-actividad-titulo">Actividad</h2>
-        <span className="lista-cantidad cinta-cantidad">{registros.length}<span className="ag-oculto"> registros</span></span>
-      </header>
+    <>
       {registros.length === 0
         ? <VacioAgentes icono={<IconoReloj />} titulo="Todavía no hay actividad">Usa «Simular ahora» en un agente para ver cómo queda el registro.</VacioAgentes>
         : (
@@ -43,6 +38,6 @@ export function ActividadAgentes({ registros }: { registros: readonly RegistroAc
           </ol>
         )}
       {registros.length > VISIBLES && <p className="ag-permiso">Se muestran los {VISIBLES} más recientes, de {registros.length}.</p>}
-    </section>
+    </>
   );
 }

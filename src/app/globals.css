@@ -1282,9 +1282,15 @@ button { font-size: 0.8667rem; }
 
 /* Bandeja y Actividad: tarjetas con banda, como las listas de Inicio (D81). */
 .ag-panel { margin-top: 1.0667rem; }
-.ag-cinta-indigo { --cinta-fondo: #eef0ff; --cinta-tinta: #4338ca; --cinta-borde: #d6d9fb; }
-.ag-cinta-pizarra { --cinta-fondo: #e9eef4; --cinta-tinta: #475569; --cinta-borde: #d3dce7; }
-.ag-cinta-indigo, .ag-cinta-pizarra { flex-wrap: wrap; }
+.ag-cinta-indigo { --cinta-fondo: #eef0ff; --cinta-tinta: #4338ca; --cinta-borde: #d6d9fb; flex-wrap: wrap; }
+.ag-pestania { display: inline-flex; align-items: center; gap: 0.5333rem; min-height: 2.4rem; padding: 0 0.9333rem; border: 1px solid transparent; border-radius: 0.6667rem; background: none; color: var(--texto-suave); font: inherit; font-size: 1.0667rem; font-weight: 600; cursor: pointer; transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) var(--ease-out); }
+.ag-pestania svg { width: 1.2rem; height: 1.2rem; }
+.ag-pestania[aria-selected='true'] { background: #fff; border-color: var(--cinta-borde); color: var(--cinta-tinta); }
+.ag-pestania:active { transform: scale(0.97); }
+.ag-pestania:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+.ag-filtros { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6667rem; margin: 0.6667rem 0 0.2667rem; }
+.ag-filtros .chips-filtro { margin: 0; }
+.ag-mas { display: block; width: 100%; min-height: 2.4rem; margin: 0.5333rem 0 0; font-size: 0.8667rem; font-weight: 600; }
 .ag-todos { min-height: 2.4rem; padding: 0 0.9333rem; border-radius: 0.5333rem; font-size: 0.8667rem; font-weight: 600; }
 .ag-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ag-permiso { display: flex; align-items: center; gap: 0.5333rem; margin: 0.2667rem 0; color: var(--texto-suave); font-size: 0.8667rem; }
@@ -1350,4 +1356,4 @@ button { font-size: 0.8667rem; }
   .ag-fila { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'medalla info' 'ver ver' 'botones botones' 'mensaje mensaje'; }
 }
 @media (max-width: 520px) { .ag-escalones { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { .ag-ver, .ag-ver svg { transition: none; } .ag-ver:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ag-ver, .ag-ver svg, .ag-pestania { transition: none; } .ag-ver:active, .ag-pestania:active { transform: none; } }
