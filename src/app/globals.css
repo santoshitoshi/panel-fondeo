@@ -245,6 +245,19 @@ li.medio-item { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6
 .tabla-compacta th:first-child, .tabla-compacta td:first-child { padding-left: 0; }
 .tabla-compacta .num { font-variant-numeric: tabular-nums; }
 .tabla-compacta tbody tr:last-child td { border-bottom: 0; }
+
+/* Alerta de conciliación angosta (D101): cada semana pasa a una tarjeta apilada. El contenedor evita además que la tabla ensanche la tarjeta. */
+.ac-tabla { container-type: inline-size; }
+@container (max-width: 26rem) {
+  .ac-tabla table, .ac-tabla tbody { display: block; }
+  .ac-tabla thead { display: none; }
+  .ac-tabla tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5333rem 0.8rem; margin-top: 0.5333rem; padding: 0.6667rem 0.8rem; background: #fff; border: 1px solid var(--borde); border-radius: 0.6667rem; }
+  .ac-tabla .tabla tbody td { display: block; min-width: 0; padding: 0; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .ac-tabla .tabla tbody td::before { content: attr(data-etiqueta); display: block; color: var(--texto-suave); font-weight: 600; }
+  .ac-tabla .tabla tbody td:first-child { grid-column: 1 / -1; }
+  .ac-tabla .tabla tbody td:last-child { padding-left: 0; }
+  .ac-tabla .tabla tbody td:first-child small { display: inline; margin-left: 0.4rem; }
+}
 .progreso-umbral { position: relative; padding-top: 1.2rem; }
 .progreso-umbral .progreso-barra { background: rgba(0, 0, 0, 0.1); }
 .marca-umbral { position: absolute; top: 0.9333rem; bottom: -0.2rem; width: 0.2rem; margin-left: -1.5px; background: var(--texto); border-radius: 2px; box-shadow: 0 0 0 1.5px #fff; }
@@ -1422,9 +1435,15 @@ button { font-size: 0.8667rem; }
 .tarjeta-rubro .rubro-franja { z-index: 1; border-radius: 1.0667rem 1.0667rem 0 0; height: 0.3333rem; }
 
 .cabecera-sector .banda.fx-banda {
-  display: flex; flex-direction: column; justify-content: flex-end; min-height: 15.3333rem; border-color: transparent;
-  background: linear-gradient(90deg, var(--fx-velo) 0%, var(--fx-velo) max(34%, 21rem), rgba(6, 14, 30, 0.58) max(39%, 24rem), rgba(6, 14, 30, 0.46) max(44%, 27rem), rgba(6, 14, 30, 0.3) max(49%, 30rem), rgba(6, 14, 30, 0.16) max(55%, 34rem), rgba(6, 14, 30, 0.05) max(61%, 38rem), rgba(6, 14, 30, 0) max(68%, 42rem)), #0b1426 var(--fx-foto) var(--fx-ancla, right) center / cover no-repeat;
+  display: flex; flex-direction: column; justify-content: center; min-height: 16rem; padding: 1.6rem 2.1333rem; border-color: transparent;
+  background: linear-gradient(90deg, var(--fx-velo) 0%, var(--fx-velo) max(38%, 29rem), rgba(6, 14, 30, 0.46) max(46%, 33rem), rgba(6, 14, 30, 0.3) max(51%, 36rem), rgba(6, 14, 30, 0.16) max(57%, 40rem), rgba(6, 14, 30, 0.05) max(63%, 44rem), rgba(6, 14, 30, 0) max(70%, 48rem)), #0b1426 var(--fx-foto) var(--fx-ancla, right) center / cover no-repeat;
 }
+/* Bloque de texto más grande y en tres líneas: migas, título y chips (D101). */
+.fx-banda .migas ol { margin-bottom: 1.0667rem; font-size: 1rem; }
+.fx-banda .migas-icono { width: 1.6rem; height: 1.6rem; }
+.fx-banda .banda-titulo { flex-direction: column; align-items: flex-start; gap: 1.0667rem; }
+.fx-banda .banda-titulo h1 { font-size: 2.25rem; font-weight: 700; overflow-wrap: anywhere; }
+.fx-banda .chip-dato { padding: 0.4rem 0.9333rem; font-size: 0.9333rem; }
 .fx-banda .migas ol, .fx-banda .migas a:hover, .fx-banda .miga-actual { color: #fff; }
 .fx-banda .migas li + li::before { color: #cbd5e1; }
 .fx-banda .migas-icono { background: var(--tono); color: #fff; }
@@ -1442,8 +1461,8 @@ button { font-size: 0.8667rem; }
 .contenido .subtitulo { color: var(--texto); }
 .contenido .herramientas-vista .boton-fantasma { background: var(--superficie); }
 
-/* En pantallas angostas el texto ocupa todo el ancho y va abajo: la capa cubre solo la parte de abajo. */
-@media (max-width: 640px) { .cabecera-sector .banda.fx-banda { background-image: linear-gradient(180deg, rgba(6, 14, 30, 0) 18%, var(--fx-velo) 42%), var(--fx-foto); } }
+/* En pantallas angostas el texto ocupa todo el ancho y va abajo: arriba queda una franja de foto sin capa. */
+@media (max-width: 640px) { .cabecera-sector .banda.fx-banda { justify-content: flex-end; padding: 5.3333rem 1.0667rem 1.3333rem; background-image: linear-gradient(180deg, rgba(6, 14, 30, 0) 1.3333rem, var(--fx-velo) 4.8rem), var(--fx-foto); } }
 
 /* Con la barra más ancha, la tercera casilla no entra en tarjetas angostas: pasa a un renglón propio. */
 .tarjeta-rubro { container-type: inline-size; }

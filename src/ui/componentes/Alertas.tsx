@@ -17,17 +17,17 @@ export const IconoOk = () => <Trazos><circle cx="12" cy="12" r="9" /><path d="M8
 
 function TablaConciliacion({ alerta }: { alerta: Extract<Alerta, { tipo: 'conciliacion' }> }) {
   return (
-    <div className="tabla-scroll">
+    <div className="tabla-scroll ac-tabla">
       <table className="tabla tabla-compacta">
         <thead><tr><th>Semana</th><th className="num">Depositado</th><th className="num">Esperado</th><th className="num">Faltante $</th><th className="num">%</th></tr></thead>
         <tbody>
           {filasConciliacion(alerta).map((f) => (
             <tr key={`${f.semana}-${f.origen}`}>
-              <td>{f.semana}<small>{f.origen}</small></td>
-              <td className="num">{f.depositado}</td>
-              <td className="num">{f.esperado}</td>
-              <td className="num estado-riesgo"><strong>{f.faltante}</strong></td>
-              <td className="num estado-riesgo"><strong>{f.pct}</strong></td>
+              <td data-etiqueta="Semana">{f.semana}<small>{f.origen}</small></td>
+              <td className="num" data-etiqueta="Depositado">{f.depositado}</td>
+              <td className="num" data-etiqueta="Esperado">{f.esperado}</td>
+              <td className="num estado-riesgo" data-etiqueta="Faltante $"><strong>{f.faltante}</strong></td>
+              <td className="num estado-riesgo" data-etiqueta="%"><strong>{f.pct}</strong></td>
             </tr>
           ))}
         </tbody>
