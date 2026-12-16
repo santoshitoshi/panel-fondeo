@@ -94,3 +94,9 @@ test('D109: "Agentes activos" en gris cuando no hay ninguno, con la misma tinta 
   assert.match(regla('.ag-resumen .kb-banda, .ag-resumen .kb-icono {'), /200ms/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.ag-resumen \.kb-banda, \.ag-resumen \.kb-icono \{ transition: none; \} \}/);
 });
+
+test('D110: un botón bloqueado por el rol se lee con contraste AA y sin transparencia', () => {
+  const sel = 'button.boton[data-motivo]:disabled {';
+  assert.ok(contraste(hex(sel, 'color'), hex(sel, 'background')) >= 4.5);
+  assert.equal(valor(sel, 'opacity'), '1');
+});

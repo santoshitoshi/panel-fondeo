@@ -634,6 +634,7 @@ li.medio-item { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6
 .chip-sector { border-color: transparent; background: var(--tono-suave); color: color-mix(in srgb, var(--tono) 65%, #000); font-weight: 600; }
 .migas ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2667rem 0.5333rem; margin: 0 0 0.8rem; padding: 0; list-style: none; color: var(--texto-suave); font-size: 0.8667rem; }
 .migas li { display: inline-flex; align-items: center; }
+.migas li > * { display: inline-flex; align-items: center; } /* con o sin ícono, todas las migas comparten línea */
 .migas li + li::before { content: '›'; margin-right: 0.5333rem; color: #a3a39c; }
 .migas a:hover { color: var(--texto); text-decoration: underline; }
 .migas a:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; border-radius: 0.2667rem; }
@@ -1399,6 +1400,16 @@ button { font-size: 0.8667rem; }
 }
 @media (prefers-reduced-motion: reduce) { .bj-cabeza::before, .bj-pestania, .bj-filtro, .bj-plegar, .bj-flecha { transition: none; } .bj-filtro:active, .bj-plegar:active { transform: none; } }
 
+/* ---------- Botón bloqueado por el rol (D110): gris, borde punteado y el motivo al pasar el mouse. El atributo data-motivo lo marca. ---------- */
+button.boton[data-motivo]:disabled { position: relative; opacity: 1; background: #e4e4de; border: 1px dashed #6b6b66; color: #45453f; cursor: not-allowed; }
+button.boton[data-motivo]:disabled::after { content: attr(data-motivo); display: none; position: absolute; right: 0; bottom: calc(100% + 0.4rem); z-index: 5; width: max-content; max-width: 17rem; padding: 0.5333rem 0.8rem; border-radius: 0.5333rem; background: #1c1c1a; color: #fff; font-size: 0.8667rem; font-weight: 500; line-height: 1.35; text-align: left; white-space: normal; transform-origin: bottom right; pointer-events: none; }
+@media (hover: hover) and (pointer: fine) {
+  button.boton[data-motivo]:disabled:hover::after { display: block; transition: opacity 125ms var(--ease-out), transform 125ms var(--ease-out); }
+  @starting-style { button.boton[data-motivo]:disabled:hover::after { opacity: 0; transform: scale(0.97); } }
+}
+@container (max-width: 40rem) { .bj button.boton[data-motivo]:disabled::after { left: 0; width: auto; } }
+@media (prefers-reduced-motion: reduce) { button.boton[data-motivo]:disabled:hover::after { transition: none; } }
+
 /* ---------- Marca B2B (D92) ---------- */
 /* Banner de marca (D103): un solo estilo para los encabezados de Inicio y de Agentes (componente BandaMarca). Prefijo mb-.
    La capa oscura va sobre el banner para que el texto blanco cumpla AA; la onda queda limpia a la derecha. */
@@ -1418,7 +1429,6 @@ button { font-size: 0.8667rem; }
 .mb-banda .migas a:focus-visible { outline-color: #fff; }
 .mb-banda .migas li + li::before { color: rgba(255, 255, 255, 0.6); }
 .mb-banda .migas-icono { background: rgba(255, 255, 255, 0.18); color: #fff; }
-.mb-banda .migas li > * { display: inline-flex; align-items: center; }
 .mb-pila .chips-cabecera { margin-top: 1.0667rem; }
 .b2b-encabezado { display: flex; align-items: center; gap: 1.3333rem; }
 .b2b-saludo { min-width: 0; }

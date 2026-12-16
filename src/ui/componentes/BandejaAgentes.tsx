@@ -94,7 +94,7 @@ export function BandejaAgentes({ filas, internos, nombres, configCobranza, puede
     setFiltro(f);
     setCompletas([]);
   };
-  const bloqueado = { disabled: ocupado || !puedeAprobar, title: sinPermiso, 'aria-describedby': puedeAprobar ? undefined : `${idBase}-permiso` };
+  const bloqueado = { disabled: ocupado || !puedeAprobar, 'data-motivo': sinPermiso, 'aria-describedby': puedeAprobar ? undefined : `${idBase}-permiso` };
 
   const tarjeta = (f: FilaBandeja) => (
     <li key={f.clave} className="bj-tarjeta" data-tipo={tipoDeMensaje(f.partes)}>

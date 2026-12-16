@@ -226,7 +226,7 @@ export function EnvioMensual({ clienteId, nombre, fechaCorte, destinatario, info
                         </div>
                         <small>{formatearFechaLarga(e.fecha)} · {ETIQUETA_CANAL[e.canal]} · {e.destinatario}</small>
                         {e.estado === 'pendiente_aprobacion' && (
-                          <button type="button" className="boton boton-primario" disabled={enviando !== null || !puedeAprobar} title={puedeAprobar ? undefined : motivoSinPermiso('aprobar_envios')} onClick={() => enviar(e.id, e.mes, e.canal, true, (g, fecha) => aprobar(g, e.id, fecha))}>
+                          <button type="button" className="boton boton-primario" disabled={enviando !== null || !puedeAprobar} data-motivo={puedeAprobar ? undefined : motivoSinPermiso('aprobar_envios')} onClick={() => enviar(e.id, e.mes, e.canal, true, (g, fecha) => aprobar(g, e.id, fecha))}>
                             Aprobar y enviar
                           </button>
                         )}
