@@ -1413,6 +1413,11 @@ button { font-size: 0.8667rem; }
   min-height: 6.4rem; margin: -1.8667rem -1.8667rem 0; padding: 1.0667rem 1.8667rem; border-radius: calc(1.0667rem - 1px) calc(1.0667rem - 1px) 0 0;
   background: linear-gradient(90deg, var(--fx-velo) 0%, var(--fx-velo) 68%, rgba(6, 14, 30, 0.12) 100%), #0b1426 var(--fx-foto-tarjeta) var(--fx-ancla, right) center / cover no-repeat;
 }
+.tarjeta-rubro .fx-cabeza.sector-agropecuario, .tarjeta-rubro .fx-cabeza.sector-turismo {
+  background-image: linear-gradient(90deg, var(--fx-velo) 0%, var(--fx-velo) 58%, rgba(6, 14, 30, 0) 92%), var(--fx-foto-tarjeta);
+}
+/* El atardecer es la zona más clara de todas las fotos: la capa acompaña al nombre hasta más lejos. */
+.tarjeta-rubro .fx-cabeza.sector-turismo { background-image: linear-gradient(90deg, var(--fx-velo) 0%, var(--fx-velo) 74%, rgba(6, 14, 30, 0) 100%), var(--fx-foto-tarjeta); }
 .fx-cabeza .rubro-icono { background: var(--tono); color: #fff; border: 1px solid color-mix(in srgb, var(--tono-claro) 70%, transparent); }
 .fx-cabeza .rubro-sub { color: #e8f0fc; }
 /* La franja del sector queda sobre la foto. */
@@ -1420,14 +1425,14 @@ button { font-size: 0.8667rem; }
 .tarjeta-rubro .rubro-franja { z-index: 1; border-radius: 1.0667rem 1.0667rem 0 0; height: 0.3333rem; }
 
 .cabecera-sector .banda.fx-banda {
-  display: flex; flex-direction: column; justify-content: flex-end; min-height: 11.3333rem; border-color: transparent;
-  background: linear-gradient(90deg, var(--fx-velo) 0%, var(--fx-velo) 34%, rgba(6, 14, 30, 0.08) 85%), #0b1426 var(--fx-foto) var(--fx-ancla, right) center / cover no-repeat;
+  display: flex; flex-direction: column; justify-content: flex-end; min-height: 15.3333rem; border-color: transparent;
+  background: linear-gradient(90deg, var(--fx-velo) 0%, var(--fx-velo) max(34%, 21rem), rgba(6, 14, 30, 0.58) max(39%, 24rem), rgba(6, 14, 30, 0.46) max(44%, 27rem), rgba(6, 14, 30, 0.3) max(49%, 30rem), rgba(6, 14, 30, 0.16) max(55%, 34rem), rgba(6, 14, 30, 0.05) max(61%, 38rem), rgba(6, 14, 30, 0) max(68%, 42rem)), #0b1426 var(--fx-foto) var(--fx-ancla, right) center / cover no-repeat;
 }
 .fx-banda .migas ol, .fx-banda .migas a:hover, .fx-banda .miga-actual { color: #fff; }
 .fx-banda .migas li + li::before { color: #cbd5e1; }
 .fx-banda .migas-icono { background: var(--tono); color: #fff; }
 .fx-banda .migas a:focus-visible, .fx-banda .fd-chip:focus-visible { outline-color: #fff; }
-.fx-banda .chip-dato { border-color: rgba(255, 255, 255, 0.32); background: rgba(6, 14, 30, 0.56); color: #fff; }
+.fx-banda .chip-dato { border-color: rgba(255, 255, 255, 0.32); background: rgba(6, 14, 30, 0.64); color: #fff; }
 .fx-banda .fd-chip[aria-expanded='true'] { border-color: #fff; }
 @media (hover: hover) and (pointer: fine) { .fx-banda .fd-chip:hover { border-color: #fff; background: rgba(6, 14, 30, 0.76); } }
 
@@ -1439,8 +1444,8 @@ button { font-size: 0.8667rem; }
 /* El texto suelto sobre el fondo usa un gris más oscuro. */
 .pagina-inicio .subtitulo { color: #45453f; }
 
-/* En pantallas angostas el título y los chips ocupan todo el ancho: capa pareja. */
-@media (max-width: 640px) { .cabecera-sector .banda.fx-banda { background-image: linear-gradient(var(--fx-velo), var(--fx-velo)), var(--fx-foto); } }
+/* En pantallas angostas el texto ocupa todo el ancho y va abajo: la capa cubre solo la parte de abajo. */
+@media (max-width: 640px) { .cabecera-sector .banda.fx-banda { background-image: linear-gradient(180deg, rgba(6, 14, 30, 0) 18%, var(--fx-velo) 42%), var(--fx-foto); } }
 
 /* Con la barra más ancha, la tercera casilla no entra en tarjetas angostas: pasa a un renglón propio. */
 .tarjeta-rubro { container-type: inline-size; }

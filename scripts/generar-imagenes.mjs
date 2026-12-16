@@ -12,9 +12,30 @@ await sharp(ruta('banner.jpeg')).webp({ quality: 84 }).toFile(ruta('banner.webp'
 await sharp(ruta('barra.jpeg')).webp({ quality: 82 }).toFile(ruta('barra.webp')); // fondo de la barra lateral (D93)
 
 // Fotos de sector y fondo de Inicio (D94). Cada foto sale en dos tamaños: el encabezado de Sector y la tarjeta (96 px de alto a doble densidad).
-for (const sector of ['agropecuario', 'gastronomia', 'servicios', 'minorista', 'salud', 'turismo']) {
-  await sharp(ruta(`sector-${sector}.jpeg`)).resize({ width: 2400 }).webp({ quality: 76 }).toFile(ruta(`sector-${sector}.webp`));
-  await sharp(ruta(`sector-${sector}.jpeg`)).resize({ width: 1600 }).webp({ quality: 74 }).toFile(ruta(`sector-${sector}-tarjeta.webp`));
+// El lado derecho se aclara al generar (D95): `encabezado` y `tarjeta` son el brillo de cada versión; 1 la deja como el original.
+const BRILLO = {
+  agropecuario: { encabezado: 1.75, tarjeta: 1.75 },
+  turismo: { encabezado: 1.6, tarjeta: 1.6 },
+  gastronomia: { encabezado: 1.35, tarjeta: 1 },
+  servicios: { encabezado: 1.25, tarjeta: 1 },
+  minorista: { encabezado: 1.3, tarjeta: 1 },
+  salud: { encabezado: 1.2, tarjeta: 1 },
+};
+
+/** La foto con el brillo subido de forma gradual: nada hasta el 35% del ancho y entero desde el 65%. */
+async function aclarada(archivo, brillo) {
+  const original = sharp(ruta(archivo));
+  if (brillo === 1) return original.toBuffer();
+  const { width, height } = await original.metadata();
+  const rampa = Buffer.from(`<svg width="${width}" height="${height}"><defs><linearGradient id="r"><stop offset="0.35" stop-color="#fff" stop-opacity="0"/><stop offset="0.65" stop-color="#fff"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#r)"/></svg>`);
+  const clara = await sharp(ruta(archivo)).modulate({ brightness: brillo }).ensureAlpha().composite([{ input: rampa, blend: 'dest-in' }]).png().toBuffer();
+  return original.composite([{ input: clara }]).png().toBuffer();
+}
+
+for (const [sector, brillo] of Object.entries(BRILLO)) {
+  const archivo = `sector-${sector}.jpeg`;
+  await sharp(await aclarada(archivo, brillo.encabezado)).webp({ quality: 76 }).toFile(ruta(`sector-${sector}.webp`));
+  await sharp(await aclarada(archivo, brillo.tarjeta)).resize({ width: 1600 }).webp({ quality: 74 }).toFile(ruta(`sector-${sector}-tarjeta.webp`));
 }
 await sharp(ruta('fondo-general.jpeg')).webp({ quality: 80 }).toFile(ruta('fondo-general.webp'));
 
