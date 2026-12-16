@@ -23,6 +23,7 @@ function cabecera(doc: Doc, r: ResumenCartera): void {
 
 function mensual(doc: Doc, r: ResumenCartera): void {
   titulo(doc, 'Cómo le fue a la cartera', r.parcial ? 'contra el mismo tramo del mes anterior' : undefined);
+  if (r.entrada !== undefined) parrafo(doc, r.entrada);
   doc.font('Helvetica-Bold').fontSize(12).fillColor(TONO[r.tono]).text(r.titular, MARGEN, doc.y, { width: ANCHO });
   doc.moveDown(0.5);
   for (const p of r.puntos) parrafo(doc, `•  ${p.texto}`);
@@ -103,6 +104,7 @@ export function generarResumenCarteraPdf(r: ResumenCartera, { comprimir = true }
     riesgos(doc, r);
     acciones(doc, r);
     proyeccion(doc, r);
+    if (r.cierre !== undefined) parrafo(doc, r.cierre);
     doc.moveDown(0.8);
     parrafo(doc, `Resumen con datos al ${formatearFechaLarga(r.corte)}. ${r.origen.etiqueta}. Las proyecciones son estimaciones, no una garantía: no consideran tendencia, estacionalidad ni feriados. Datos de demostración.`, { suave: true });
 

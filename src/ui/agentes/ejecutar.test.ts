@@ -231,7 +231,7 @@ test('un mensaje a un comercio lleva en la solicitud el texto visto; al rechazar
   const visto = await textoDelMensaje(d, amable, { config });
   await resolverPedidos('supervisor', 'aprobar', [amable], { config }, d);
   assert.ok(visto.ok);
-  assert.deepEqual(clientes[0]!.texto, { asunto: visto.asunto, cuerpo: visto.cuerpo });
+  assert.deepEqual(clientes[0]!.texto, { asunto: visto.asunto, cuerpo: visto.cuerpo, origenLineas: visto.origenLineas });
 
   const guardadoAntes = { asunto: 'Texto guardado', cuerpo: 'Lo que se aprobó.' };
   await d.textos.guardar(claveDeMensaje(amable), guardadoAntes);

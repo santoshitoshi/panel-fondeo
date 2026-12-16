@@ -17,7 +17,7 @@ import { accionesDeHoy, type ResumenCartera } from '../../core/resumenCartera.ts
 import type { AlmacenTextos, Destinatario, DestinoInterno, RedaccionProvider, ResultadoEnvio, SolicitudEnvio, SolicitudInterna } from '../../providers/interfaces.ts';
 import { cargarCartera, destinatarioDe, destinatarioInternoDe, enviarCorreoInterno, enviarInforme, resumirCartera, almacenDeAprobados, redaccion, type CarteraCargada } from '../datos/cargarCartera.ts';
 import { AVISO_SIN_REVISAR, congelarTexto, sinRevisar, textoDeCliente } from '../datos/congelarTexto.ts';
-import { claveDeMensaje } from '../../core/textoAprobado.ts';
+import { claveDeMensaje, type TextoMensaje } from '../../core/textoAprobado.ts';
 
 export type Dependencias = {
   cartera: (fecha: string | null) => Promise<CarteraCargada>;
@@ -108,7 +108,7 @@ const AVISOS = ['recordatorio', 'amable', 'firme'] as const;
 
 type Armado =
   | { ok: false; error: string }
-  | { ok: true; destino: 'prestamista'; solicitud: SolicitudInterna }
+  | { ok: true; destino: 'prestamista'; solicitud: SolicitudInterna; texto: TextoMensaje }
   | { ok: true; destino: 'cliente'; solicitud: SolicitudEnvio; /** Texto de IA que nadie vio todavía (D126). */ sinRevisar: boolean };
 
 /**
@@ -121,8 +121,9 @@ async function armarEnvio(p: PedidoMensaje, cartera: CarteraCargada, config: Con
 
   if (p.clienteId === null) {
     const resumen = await d.resumir(cartera);
-    const { texto: { asunto, cuerpo } } = await congelarTexto(d.textos, claveDeMensaje(p), () => textoParaPrestamista(resumen));
-    return { ok: true, destino: 'prestamista', solicitud: { destino: 'prestamista', destinatario: await d.destinatarioInterno('prestamista'), asunto, cuerpo, adjunto: `resumen-cartera-${p.fecha}.pdf`, fecha: p.fecha } };
+    const { texto } = await congelarTexto(d.textos, claveDeMensaje(p), () => textoParaPrestamista(resumen));
+    const { asunto, cuerpo } = texto;
+    return { ok: true, destino: 'prestamista', texto, solicitud: { destino: 'prestamista', destinatario: await d.destinatarioInterno('prestamista'), asunto, cuerpo, adjunto: `resumen-cartera-${p.fecha}.pdf`, fecha: p.fecha } };
   }
 
   const cliente = cartera.clientes.find((c) => c.clienteId === p.clienteId);
@@ -153,15 +154,15 @@ async function enviarPedido(p: PedidoMensaje, cartera: CarteraCargada, config: C
   return { origenes: p.origenes, ok: true, fecha: r.fecha };
 }
 
-export type TextoDelMensaje = { ok: true; destinatario: string; asunto: string; cuerpo: string; adjunto: string | null; conIA?: true } | { ok: false; error: string };
+export type TextoDelMensaje = { ok: true; destinatario: string; asunto: string; cuerpo: string; adjunto: string | null; origenLineas?: TextoMensaje['origenLineas']; conIA?: true } | { ok: false; error: string };
 
 /** "Ver mensaje" de la bandeja: el texto exacto que recibiría el destinatario. No envía ni guarda nada. */
 export async function textoDelMensaje(d: Dependencias, p: PedidoMensaje, { config }: Opciones): Promise<TextoDelMensaje> {
   const armado = await armarEnvio(p, await d.cartera(p.fecha), config, d);
   if (!armado.ok) return armado;
   if (armado.destino === 'prestamista') {
-    const { destinatario, asunto, cuerpo, adjunto } = armado.solicitud;
-    return { ok: true, destinatario, asunto, cuerpo, adjunto };
+    const { destinatario, adjunto } = armado.solicitud;
+    return { ok: true, destinatario, ...armado.texto, adjunto };
   }
   const { destinatario, texto } = armado.solicitud;
   return { ok: true, destinatario, ...texto, adjunto: null };

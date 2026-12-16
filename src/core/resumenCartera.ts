@@ -65,6 +65,9 @@ export type ResumenCartera = {
   /** 30, 60 y 90 días; vacía si faltan semanas con cuotas para estimar la tasa. */
   proyecciones: ProyeccionCobranza[];
   origen: { tipo: 'demo' | 'claude'; etiqueta: string };
+  /** Cortesía que redacta Claude antes y después; no afirman nada (D128). */
+  entrada?: string;
+  cierre?: string;
 };
 
 const plural = (n: number, uno: string, varios: string): string => `${n} ${n === 1 ? uno : varios}`;

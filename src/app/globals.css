@@ -805,6 +805,10 @@ body:has(.panel-ia[open]) { overflow: hidden; }
 .correo-datos dd { margin: 0.2667rem 0 0; font-size: 1rem; font-weight: 700; overflow-wrap: anywhere; }
 .correo-datos small { display: block; color: var(--texto-suave); font-size: 0.8667rem; font-weight: 400; }
 .correo-texto { margin: 0; white-space: pre-line; font-size: 0.9333rem; line-height: 1.55; }
+/* Origen de cada línea de un mensaje de la bandeja (D128): lo de los datos resaltado, lo de Claude subrayado con puntos. */
+.tx-datos { background: #fdeeb5; color: inherit; border-radius: 0.2rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.tx-ia { border-bottom: 2px dotted var(--indigo-oscuro); color: var(--indigo-oscuro); }
+.tx-leyenda { display: flex; flex-wrap: wrap; gap: 0.3333rem 0.9333rem; margin: 0 0 0.6667rem; font-size: 0.8rem; color: var(--texto-suave); }
 @media (max-width: 460px) { .correo-datos { grid-template-columns: 1fr; } }
 
 .chat { margin: 0 0 0.8rem; border-radius: 0.8rem; overflow: hidden; border: 1px solid var(--borde); }

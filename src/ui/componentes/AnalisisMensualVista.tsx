@@ -10,11 +10,13 @@ export const TEMAS: Record<TemaPunto, string> = {
 export function AnalisisMensualVista({ analisis }: { analisis: AnalisisMensual }) {
   return (
     <article className="analisis">
+      {analisis.entrada !== undefined && <p className="resumen-intro">{analisis.entrada}</p>}
       <TitularTarjeta etiquetaOrigen={analisis.origen.etiqueta} tono="neutro">{analisis.titular}</TitularTarjeta>
       <ul className="hallazgos">
         {analisis.puntos.map((p) => <PuntoClave key={p.tema} tema={p.tema} etiqueta={TEMAS[p.tema]} clave={p.clave} matiz={matizDelPunto(p.tema, p.clave.tono)}>{p.texto}</PuntoClave>)}
       </ul>
       <RecomendacionTarjeta estado={analisis.recomendacion.estado}>{analisis.recomendacion.texto}</RecomendacionTarjeta>
+      {analisis.cierre !== undefined && <p className="resumen-intro">{analisis.cierre}</p>}
     </article>
   );
 }

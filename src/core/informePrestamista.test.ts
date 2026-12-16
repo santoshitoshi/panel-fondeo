@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cargarCartera } from '../ui/datos/cargarCartera.ts';
 import { itemPrestamista, textoParaPrestamista } from './informePrestamista.ts';
+import { lineasDe } from './textoAprobado.ts';
 import { redactarResumenCarteraDemo } from './resumenCartera.ts';
 
 test('el correo al prestamista sale del ResumenCartera tal cual: titular, puntos, riesgos y proyecciones, sin cálculos propios', async () => {
@@ -36,4 +37,15 @@ test('itemPrestamista: una fila de la bandeja para el inversor, sin comercio, co
     id: 'informe_prestamista:2026-12-13', agente: 'informe_prestamista', clienteId: null, fecha: '2026-12-13', canal: 'email',
     partes: ['informe_prestamista'], mes: null, titulo: 'Prestamista', resumen: 'Informe de la cartera · diciembre 2026', estado: 'pendiente',
   });
+});
+
+test('con entrada y cierre de IA el correo queda marcado y los hechos no cambian', async () => {
+  const resumen = redactarResumenCarteraDemo(await cargarCartera());
+  const base = textoParaPrestamista(resumen);
+  const texto = textoParaPrestamista({ ...resumen, entrada: 'Te compartimos el informe.', cierre: 'Quedamos a la orden.' });
+  const delTipo = (t: typeof texto, origen: string) => lineasDe(t).filter((l) => l.origen === origen).map((l) => l.texto);
+  assert.equal(base.conIA, undefined);
+  assert.equal(texto.conIA, true);
+  assert.deepEqual(delTipo(texto, 'ia'), ['Te compartimos el informe.', 'Quedamos a la orden.']);
+  assert.deepEqual(delTipo(texto, 'datos'), delTipo(base, 'datos'));
 });

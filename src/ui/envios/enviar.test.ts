@@ -25,7 +25,7 @@ test('con plantillas, el envío directo y el aprobado salen como hoy', async () 
   for (const esAprobacion of [true, false]) {
     const { d, enviados } = deps();
     assert.deepEqual(await enviarInformeAlCliente(d, pedido, esAprobacion), { ok: true, fecha: informe.alCorte });
-    assert.deepEqual(enviados[0]!.texto, textoParaCliente(informe));
+    assert.equal(enviados[0]!.texto.cuerpo, textoParaCliente(informe).cuerpo);
     assert.equal(await textoParaRevisar(d, pedido), null);
   }
 });

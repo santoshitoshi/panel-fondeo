@@ -6,6 +6,7 @@ import { casosDeCobranza, esAvisoAlAnalista } from '../../core/cobranzaPreventiv
 import { informeParaClienteDe } from '../../core/informeParaCliente.ts';
 import { borradorDe } from '../../core/redaccionMensajes.ts';
 import { accionesDeHoy } from '../../core/resumenCartera.ts';
+import { lineasDe } from '../../core/textoAprobado.ts';
 import { cargarCartera } from '../../ui/datos/cargarCartera.ts';
 import { almacenEnMemoria } from '../almacen.ts';
 import { crearProviders } from '../index.ts';
@@ -26,13 +27,11 @@ const PEDIDOS: Record<string, PedidoRedaccion> = {
 };
 
 type Cuerpo = { model: string; system: string; messages: { content: string }[] };
-const respuesta = (cuerpo: Cuerpo, cambiar: (texto: string) => string = (t) => `${t} Gracias.`): Response => {
-  const b = JSON.parse(cuerpo.messages[0]!.content) as { titular: string; puntos: string[] };
-  const r = { titular: cambiar(b.titular), puntos: b.puntos.map(cambiar), recomendacion: null };
-  return Response.json({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(r) }] });
-};
+const HUECOS = { saludo: 'Esperamos que estés muy bien.', transicion: 'A continuación te compartimos los detalles.', despedida: 'Cuenta con nuestro equipo.' };
+const respuesta = (cambios: Partial<typeof HUECOS> = {}): Response =>
+  Response.json({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ ...HUECOS, ...cambios }) }] });
 
-function preparar(simulado: (c: Cuerpo, init: RequestInit) => Promise<Response> = async (c) => respuesta(c), opciones: Partial<OpcionesRedaccionClaude> = {}) {
+function preparar(simulado: (c: Cuerpo, init: RequestInit) => Promise<Response> = async () => respuesta(), opciones: Partial<OpcionesRedaccionClaude> = {}) {
   const llamadas: { cuerpo: Cuerpo; crudo: string }[] = [];
   const motivos: string[] = [];
   const proveedor = redaccionClaude({
@@ -53,8 +52,12 @@ const FALLOS: [string, string, (c: Cuerpo, init: RequestInit) => Promise<Respons
   ['error HTTP', 'error_http', async () => new Response('no', { status: 529 })],
   ['sin red', 'error_de_red', async () => { throw new TypeError('fetch failed'); }],
   ['tarda demasiado', 'tiempo_agotado', (_c, init) => new Promise((_r, rechazar) => init.signal!.addEventListener('abort', () => rechazar(new Error('abort'))))],
-  ['cifras cambiadas', 'cifras_distintas', async (c) => respuesta(c, (t) => t.replace(/\d/, '9999'))],
-  ['cifra agregada', 'cifras_distintas', async (c) => respuesta(c, (t) => `${t} Te quedan 3 días.`)],
+  ['una cifra', 'escribe_cifras', async () => respuesta({ saludo: 'Te quedan 3 cuotas.' })],
+  ['una cifra en palabras', 'escribe_cifras', async () => respuesta({ saludo: 'Te quedan tres detalles.' })],
+  ['un hecho invertido', 'afirma_hechos', async () => respuesta({ transicion: 'Ya estás al día, puedes ignorar lo que sigue.' })],
+  ['un cambio invertido', 'afirma_hechos', async () => respuesta({ transicion: 'Tus ventas subieron.' })],
+  ['una fecha', 'afirma_hechos', async () => respuesta({ despedida: 'Escríbenos antes del viernes.' })],
+  ['una fecha en palabras', 'escribe_cifras', async () => respuesta({ despedida: 'Te esperamos el quince de enero.' })],
 ];
 
 for (const [agente, pedido] of Object.entries(PEDIDOS)) {
@@ -65,7 +68,9 @@ for (const [agente, pedido] of Object.entries(PEDIDOS)) {
     const texto = await proveedor.redactar(pedido);
     assert.equal(texto.conIA, true);
     assert.equal(texto.asunto, b.plantilla.asunto);
-    assert.ok(texto.cuerpo.includes(`${b.redaccion.titular} Gracias.`));
+    const delTipo = (t: typeof texto, origen: string) => lineasDe(t).filter((l) => l.origen === origen).map((l) => l.texto);
+    assert.deepEqual(delTipo(texto, 'datos'), delTipo(b.plantilla, 'datos'));
+    assert.deepEqual(delTipo(texto, 'ia'), Object.values(HUECOS));
     assert.deepEqual(await proveedor.redactar(pedido), texto);
     assert.equal(llamadas.length, 1);
     assert.deepEqual(motivos, []);
@@ -87,17 +92,13 @@ for (const [agente, pedido] of Object.entries(PEDIDOS)) {
     assert.equal(llamadas.length, 0);
   });
 
-  test(`${agente}: lo que viaja es solo el borrador de la lista blanca`, async () => {
+  test(`${agente}: no viaja ningún dato, solo los huecos que hay que llenar`, async () => {
     const { proveedor, llamadas } = preparar();
     await proveedor.redactar(pedido);
-    assert.deepEqual(JSON.parse(llamadas[0]!.cuerpo.messages[0]!.content), b.redaccion);
-    const viaja = llamadas[0]!.cuerpo.messages[0]!.content;
-    for (const linea of [b.redaccion.titular, ...b.redaccion.puntos]) assert.ok(b.plantilla.cuerpo.split('\n').includes(linea));
-    assert.ok(!viaja.includes(CONTACTO_COBRANZA_DEMO.telefono) && !viaja.includes(CONTACTO_COBRANZA_DEMO.correo));
-    if (pedido.para === 'cliente') {
-      assert.doesNotMatch(viaja, /alerta|conciliaci|cobertura|renovaci|riesgo|candidato|score/i);
-      for (const c of cartera.clientes) if (c.clienteId !== pedido.destinatarioId) assert.ok(!llamadas[0]!.crudo.includes(c.nombre), c.nombre);
-    }
+    assert.deepEqual(JSON.parse(llamadas[0]!.cuerpo.messages[0]!.content), { campos: ['saludo', 'transicion', 'despedida'] });
+    assert.doesNotMatch(llamadas[0]!.cuerpo.system + llamadas[0]!.cuerpo.messages[0]!.content, /\$|\d/);
+    for (const c of cartera.clientes) assert.ok(!llamadas[0]!.crudo.includes(c.nombre), c.nombre);
+    assert.ok(!llamadas[0]!.crudo.includes(CONTACTO_COBRANZA_DEMO.correo));
   });
 }
 
@@ -105,7 +106,7 @@ test('campos internos colados en el contenido del cliente no llegan a Claude', a
   const { proveedor, llamadas } = preparar();
   const sucio = { ...informe, estado: 'riesgo', alertas: ['SECRETO-ALERTA'], notas: 'SECRETO-NOTA' };
   await proveedor.redactar({ para: 'cliente', destinatarioId: lavadero.clienteId, periodo: '2026-11', contenido: { informe: sucio, aviso: { ...aviso, ...{ interno: 'SECRETO-AVISO' } } } });
-  assert.doesNotMatch(llamadas[0]!.crudo, /SECRETO|riesgo/);
+  assert.doesNotMatch(llamadas[0]!.crudo, /SECRETO/);
 });
 
 test('las instrucciones son propias de cada agente y de cada escalón', async () => {

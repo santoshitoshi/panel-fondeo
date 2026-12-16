@@ -24,6 +24,7 @@ function cabecera(doc: Doc, c: InformeCliente, origen: string): void {
 
 function mensual(doc: Doc, a: AnalisisMensual): void {
   titulo(doc, `Análisis mensual · ${a.etiquetaMes}`, a.parcial ? 'mes en curso' : undefined);
+  if (a.entrada !== undefined) parrafo(doc, a.entrada);
   doc.font('Helvetica-Bold').fontSize(12).fillColor(COLOR.texto).text(a.titular, MARGEN, doc.y, { width: ANCHO });
   doc.moveDown(0.5);
   for (const p of a.puntos) parrafo(doc, `•  ${p.texto}`);
@@ -37,6 +38,7 @@ function mensual(doc: Doc, a: AnalisisMensual): void {
   doc.font('Helvetica-Bold').fontSize(8).fillColor(fuerte).text('RECOMENDACIÓN', MARGEN + 16, y + 10, { characterSpacing: 0.6 });
   doc.font('Helvetica').fontSize(10).fillColor(COLOR.texto).text(a.recomendacion.texto, MARGEN + 16, y + 22, { width: ANCHO - 30 });
   doc.y = y + alto + 4;
+  if (a.cierre !== undefined) parrafo(doc, a.cierre);
 }
 
 const ALTO_GRAFICO = 130;

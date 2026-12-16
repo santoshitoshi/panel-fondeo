@@ -19,6 +19,7 @@ const TEMAS: Record<TemaResumen, string> = { cobranza: 'Cobranza', saldo: 'Saldo
 export function Mensual({ resumen, momento }: { resumen: ResumenCartera; momento: string }) {
   return (
     <article className="analisis">
+      {resumen.entrada !== undefined && <p className="resumen-intro">{resumen.entrada}</p>}
       <TitularTarjeta etiquetaOrigen={resumen.origen.etiqueta} tono={resumen.tono}>{resumen.titular}</TitularTarjeta>
       <ul className="hallazgos">
         {resumen.puntos.map((p) => <PuntoClave key={p.tema} tema={p.tema} etiqueta={TEMAS[p.tema]} clave={p.clave}>{p.texto}</PuntoClave>)}
@@ -41,6 +42,7 @@ export function Mensual({ resumen, momento }: { resumen: ResumenCartera; momento
           </ul>
         )}
       </TarjetaPanel>
+      {resumen.cierre !== undefined && <p className="resumen-intro">{resumen.cierre}</p>}
     </article>
   );
 }

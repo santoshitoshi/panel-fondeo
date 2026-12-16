@@ -62,6 +62,9 @@ export function avisoParaClienteDe(caso: CasoCobranza, contacto: ContactoDeCobra
   return armarAvisoParaCliente(caso, contacto);
 }
 
+/** La única línea del aviso, además del contacto y el cierre, que no dice nada de los datos. */
+export const LINEA_DE_APOYO = 'Queremos ayudarte a ponerte al día.';
+
 const plural = (n: number, uno: string, varios: string): string => `${n} ${n === 1 ? uno : varios}`;
 
 function lineasDelAviso(a: AvisoDeCobranzaParaCliente, conSaldo: boolean): string[] {
@@ -78,7 +81,7 @@ function lineasDelAviso(a: AvisoDeCobranzaParaCliente, conSaldo: boolean): strin
     case 'firme': {
       const atraso = a.atraso;
       const resumen = atraso === null ? '' : ` Hoy suman ${plural(atraso.cuotas, 'cuota pendiente', 'cuotas pendientes')} por ${formatearCentavos(atraso.monto)}, ${atraso.dias} días después de esa fecha.`;
-      return [`Tu cuota de ${cuota} del ${fecha} sigue pendiente.${resumen}`, 'Queremos ayudarte a ponerte al día.', ...saldo];
+      return [`Tu cuota de ${cuota} del ${fecha} sigue pendiente.${resumen}`, LINEA_DE_APOYO, ...saldo];
     }
   }
 }

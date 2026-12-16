@@ -206,20 +206,34 @@ La conexión está implementada: **para activarla solo hay que cargar la clave**
 ### Qué queda por hacer
 1. Crea una clave en la [consola de Anthropic](https://platform.claude.com/), con saldo o facturación activa.
 2. Cárgala en el servidor como `ANTHROPIC_API_KEY` y pon `PROVIDERS=claude`: en `.env` en tu máquina, o en las variables de entorno del hosting. **La clave nunca va al navegador** ni al repo; no le pongas el prefijo `NEXT_PUBLIC_`.
-3. Reinicia la app, abre el **Informe IA** de un comercio y confirma que diga "Análisis generado con IA". Si dice "Análisis de demostración", el registro del servidor tiene el motivo. Revisa el texto y el consumo real en la consola: es la primera prueba contra la API.
+3. Reinicia la app, abre el **Informe IA** de un comercio y confirma que diga "Entrada y cierre redactados con IA". Si dice "Análisis de demostración", el registro del servidor tiene el motivo. Revisa el texto y el consumo real en la consola: es la primera prueba contra la API.
 
 Antes de usar datos reales, ver "Antes de usar datos reales".
 
 ### Cómo funciona
-- **Los números los calcula `core/`.** Se arma el análisis de demostración y a Claude se le mandan solo sus textos (titular, puntos y recomendación) para que los reescriba. No van el nombre ni el id del comercio; sí van sus cifras y nombres de productos. Los valores destacados y sus colores, la cobranza, las acciones y las proyecciones salen siempre del código.
-- **Validación.** La respuesta se rechaza si trae, campo por campo, una cifra, un número en palabras o un "subió/bajó" que no coincida con el original. No comprueba el sentido completo: dos cifras intercambiadas dentro de la misma frase, o un "al día" cambiado por "atrasado", pasarían.
-- **Respaldo.** Sin clave, con error de red o de la API, después de 15 segundos, con una respuesta incompleta o mal formada, o con cifras distintas, sale el análisis de demostración. El panel y los PDF siguen funcionando. El motivo queda en el registro del servidor (`[claude]`), sin la clave. Tras un fallo no se vuelve a llamar por 5 minutos.
-- **Se genera una vez y se reutiliza.** Cada texto se guarda por comercio (o cartera), mes y contenido: un mes cerrado se genera una sola vez y el mes en curso solo cuando cambian sus cifras. La pantalla y el PDF muestran el mismo texto. Si cambias las instrucciones a Claude, borra `.datos/analisis` y `.datos/mensajes`.
-- **Se envía lo que se aprobó.** El primer texto que se muestra o prepara de cada mensaje queda guardado y es el que se envía, aunque después cambie el análisis. Al rechazarlo se descarta.
+**Los hechos los escribe el código; Claude solo pone la cortesía alrededor.** Todo lo que afirma algo (cifras, fechas, cantidad de cuotas, estado, si subió o bajó) se arma en `core/` con los datos y sale tal cual. Claude no recibe ningún dato: ni cifras, ni nombres, ni las frases ya armadas. Solo llena huecos:
+
+| Texto | Huecos que llena Claude |
+|---|---|
+| Análisis de un comercio y resumen de la cartera | Una entrada y un cierre |
+| Mensajes de los agentes | Saludo, transición y despedida |
+
+- **Control de cada hueco** (`core/redaccion.ts`). Se rechaza si trae una cifra (en dígitos o en palabras), una fecha o un plazo, un nombre propio, una palabra sobre pagos, cuotas, préstamos, ventas o cambios, un verbo con el que se afirma algo ("es", "está", "tienes", "vas"), una negación ("no", "ya", "nada"), presión ("consecuencias", "urgente") o una palabra interna ("riesgo", "alerta"). También si pasa de 200 caracteres o usa otra cosa que letras y puntuación. Ante un solo rechazo sale la plantilla completa.
+- **En la bandeja se ve el origen de cada línea.** "Ver mensaje" resalta lo que viene de los datos y subraya con puntos lo que redactó Claude; lo que no lleva marca es texto fijo de la plantilla.
+- **Respaldo.** Sin clave, con error de red o de la API, después de 15 segundos, con una respuesta incompleta o mal formada, o con un texto rechazado, sale el análisis de demostración o la plantilla. El motivo queda en el registro del servidor (`[claude]`), sin la clave. Tras un fallo no se vuelve a llamar por 5 minutos.
+- **Se genera una vez y se reutiliza.** Los huecos se guardan por comercio (o cartera), período e instrucciones. La pantalla y el PDF muestran el mismo texto.
+- **Se envía lo que se aprobó.** El primer texto que se muestra o prepara de cada mensaje queda guardado y es el que se envía. Al rechazarlo se descarta.
+
+### Qué no se puede garantizar
+- **El control mira palabras, no el significado.** Es una lista de lo prohibido: una frase que afirme algo con otras palabras pasa. Por ejemplo, "Tu negocio marcha de maravilla" no usa ninguna.
+- **El tono no se comprueba.** Un saludo frío, demasiado alegre para un aviso de atraso o mal escrito pasa. Eso lo cubre la aprobación de una persona, obligatoria para lo que va a clientes.
+- **El resumen diario no se aprueba** (es interno): sus huecos solo pasan el control automático. Lo mismo la entrada y el cierre del análisis en pantalla y en los PDF.
+- **Los hechos son tan buenos como los datos.** Que salgan del código no corrige un dato mal cargado.
+- **El control puede rechazar de más** (una cortesía normal con una palabra de la lista); entonces sale la plantilla. Cuántas veces pasa con el modelo real no se ha medido.
 
 ### Antes de publicarla
 - **Guardado en disco.** Con `PROVIDERS=claude` los textos se guardan en `.datos/`, fuera de git, sin cifrar y sin limpieza automática. En un hosting sin disco persistente (serverless) o con varias instancias hace falta una base de datos que implemente `AlmacenTextos` (`src/providers/interfaces.ts`); si no, se paga de nuevo y se puede perder el texto aprobado.
-- **Combinar con datos reales.** `PROVIDERS` elige el conjunto completo y el caso `claude` usa los datos de la demostración. Cuando exista `real`, ese caso debe usar `analisisClaude()` y un almacén en base de datos.
+- **Combinar con datos reales.** `PROVIDERS` elige el conjunto completo y el caso `claude` usa los datos de la demostración. Cuando exista `real`, ese caso debe usar `analisisClaude()`, `redaccionClaude()` y un almacén en base de datos.
 
 ### Modelo y costo
 Usa **Claude Haiku 5.5** (`claude-haiku-5-5`) con esfuerzo bajo. Precios en USD por millón de tokens, a diciembre de 2026; confírmalos en la [página oficial de precios](https://platform.claude.com/docs/en/about-claude/pricing).
@@ -242,24 +256,23 @@ Están conectados y **se activan con la misma clave**, sin pasos extra. Igual qu
 
 | Agente | Qué redacta Claude | Aprobación |
 |---|---|---|
-| Informe al prestamista | Titular y puntos del resumen de la cartera | Obligatoria, como hoy |
-| Informe mensual al cliente | Las líneas del resumen del mes | Obligatoria con IA |
-| Cobranza preventiva | El aviso, con el tono de su escalón | Obligatoria con IA |
-| Resumen diario del analista | Las líneas de cada acción | No la lleva: es interno |
+| Informe al prestamista | Entrada y cierre del resumen de la cartera | Obligatoria, como hoy |
+| Informe mensual al cliente | Saludo, transición y despedida | Obligatoria con IA |
+| Cobranza preventiva | Saludo, transición y despedida, con el tono de su escalón | Obligatoria con IA |
+| Resumen diario del analista | Saludo, transición y despedida | No la lleva: es interno |
 
-- **Solo la lista blanca.** De un cliente viajan las líneas de su informe o aviso (con el nombre del comercio y sus cifras); del analista, las de su resumen. El asunto, el contacto y el cierre no viajan y no cambian.
-- **Validación más estricta.** Si en una línea cambia, falta o sobra una cifra o un mes, si desaparece el nombre del comercio o del producto, o si aparece presión ("consecuencias", "legal", "urgente") o una palabra interna ("riesgo", "alerta"), sale la plantilla.
+- **No viaja ningún dato.** Claude recibe las instrucciones (qué agente es y, en cobranza, qué escalón) y los nombres de los huecos.
 - **Aprobar lo que se vio.** La cobranza se redacta al prepararla. En la bandeja, el informe mensual y los mensajes combinados se redactan al abrir "Ver mensaje" o al primer intento de aprobarlos, que no envía y pide revisarlos.
 - **Costo.** Preparar la cobranza hace una llamada por comercio con aviso (5 en la demo), y su vista previa hasta 3. Lo ya redactado se reutiliza.
 
 Qué falta para usarlos de verdad:
-1. La primera prueba contra la API: revisar el tono de cada escalón con casos reales y ajustar las instrucciones (`core/redaccionMensajes.ts`).
+1. La primera prueba contra la API: revisar el tono de cada escalón, medir cuántas respuestas rechaza el control y ajustar las instrucciones (`core/redaccionMensajes.ts`).
 2. Que alguien de la empresa apruebe el tono de cobranza (legal/compliance).
-3. La validación no comprueba el sentido completo: hay que leer cada mensaje antes de aprobarlo. Para el resumen diario, que no se aprueba, conviene cotejarlo con "Acciones de hoy".
+3. Leer cada mensaje antes de aprobarlo: ver "Qué no se puede garantizar".
 4. Envíos reales (email y WhatsApp) y guardado en base de datos, como se explica arriba.
 
 ### Antes de usar datos reales
-La empresa debe **aprobar el envío de datos de sus clientes a un proveedor externo** (legal/compliance: contrato, retención y aviso a los clientes). Envía solo lo que el análisis necesita; en Salud, nunca datos de pacientes.
+Hoy a Claude no le llega ningún dato de clientes. Aun así, la empresa debe **aprobar el uso de un proveedor externo** para redactar mensajes a sus clientes (legal/compliance). Si más adelante se le mandan datos, eso se revisa aparte (contrato, retención y aviso a los clientes); en Salud, nunca datos de pacientes.
 
 ## Qué falta para producción
 - **Autenticación real.** Hacen falta usuarios y claves en una base (o un proveedor de identidad), el conteo de intentos en un servicio y claves nuevas.

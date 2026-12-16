@@ -43,8 +43,8 @@ export function MensajeDeBandeja({ fila, configCobranza }: Props) {
         {texto !== null && texto.ok && (
           <VistaPreviaCorreo
             para={`${fila.clienteId === null ? 'Prestamista' : fila.titulo} <${texto.destinatario}> · ${fila.clienteId === null ? 'Correo interno' : ETIQUETA_CANAL[fila.canal]}`}
-            asunto={texto.asunto} cuerpo={texto.cuerpo}
-            pie={texto.conIA ? <p className="ag-adjunto">Texto redactado con IA</p> : texto.adjunto === null ? undefined : <p className="ag-adjunto">Adjunto: {texto.adjunto}</p>}
+            asunto={texto.asunto} cuerpo={texto.cuerpo} origenLineas={texto.origenLineas}
+            pie={texto.adjunto === null ? undefined : <p className="ag-adjunto">Adjunto: {texto.adjunto}</p>}
           />
         )}
       </div>

@@ -15,14 +15,13 @@ const demo = redactarAnalisisDemo(informe, mes);
 type Cuerpo = { model: string; max_tokens: number; system: string; messages: { content: string }[]; output_config: unknown };
 type Llamada = { url: string; init: RequestInit; cuerpo: Cuerpo };
 
-/** El borrador que recibió el modelo, reescrito con `cambiar` (por defecto, con las mismas cifras). */
-const respuesta = (cuerpo: Cuerpo, cambiar: (texto: string) => string = (t) => `Dicho de otra forma: ${t}`): Response => {
-  const b = JSON.parse(cuerpo.messages[0]!.content) as { titular: string; puntos: string[]; recomendacion: string | null };
-  const r = { titular: cambiar(b.titular), puntos: b.puntos.map(cambiar), recomendacion: b.recomendacion === null ? null : cambiar(b.recomendacion) };
-  return Response.json({ stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: JSON.stringify(r) }] });
-};
+const HUECOS = { entrada: 'Te compartimos este resumen.', cierre: 'Gracias por tu confianza.' };
 
-function preparar(simulado: (l: Llamada) => Promise<Response> = async (l) => respuesta(l.cuerpo), opciones: Partial<OpcionesClaude> = {}) {
+/** Los textos que "escribe" Claude para los huecos pedidos; `cambios` sustituye alguno. */
+const respuesta = (cambios: Partial<typeof HUECOS> = {}): Response =>
+  Response.json({ stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: JSON.stringify({ ...HUECOS, ...cambios }) }] });
+
+function preparar(simulado: (l: Llamada) => Promise<Response> = async () => respuesta(), opciones: Partial<OpcionesClaude> = {}) {
   const llamadas: Llamada[] = [];
   const motivos: string[] = [];
   const proveedor = analisisClaude({
@@ -39,14 +38,10 @@ function preparar(simulado: (l: Llamada) => Promise<Response> = async (l) => res
   return { proveedor, llamadas, motivos };
 }
 
-test('respuesta correcta: usa el texto de Claude y las cifras, claves y tonos de core', async () => {
+test('respuesta correcta: Claude solo agrega entrada y cierre; todo lo que afirma algo sale de core', async () => {
   const { proveedor, llamadas, motivos } = preparar();
   const a = await proveedor.analizarMes(informe, mes);
-  assert.equal(a.titular, `Dicho de otra forma: ${demo.titular}`);
-  assert.equal(a.recomendacion.texto, `Dicho de otra forma: ${demo.recomendacion.texto}`);
-  assert.equal(a.recomendacion.estado, demo.recomendacion.estado);
-  assert.deepEqual(a.puntos.map((p) => [p.tema, p.clave]), demo.puntos.map((p) => [p.tema, p.clave]));
-  assert.deepEqual(a.origen, { tipo: 'claude', etiqueta: 'Análisis generado con IA' });
+  assert.deepEqual(a, { ...demo, ...HUECOS, origen: { tipo: 'claude', etiqueta: 'Entrada y cierre redactados con IA' } });
   assert.deepEqual(motivos, []);
 
   const l = llamadas[0]!;
@@ -55,17 +50,17 @@ test('respuesta correcta: usa el texto de Claude y las cifras, claves y tonos de
   assert.equal(h.get('x-api-key'), 'clave-de-prueba');
   assert.equal(h.get('anthropic-version'), '2026-10-21');
   assert.equal(l.cuerpo.model, 'claude-haiku-5-5');
-  // Solo viajan los borradores: ni el nombre ni el id del comercio.
+  // No viaja ningún dato: ni nombre, ni id, ni cifras.
+  assert.deepEqual(JSON.parse(l.cuerpo.messages[0]!.content), { campos: ['entrada', 'cierre'] });
   assert.ok(!String(l.init.body).includes(informe.clienteId) && !String(l.init.body).includes(informe.nombre));
+  assert.doesNotMatch(l.cuerpo.system + l.cuerpo.messages[0]!.content, /\d/);
 });
 
-test('resumen de la cartera: Claude redacta titular y puntos; riesgos, acciones y proyecciones salen de core', async () => {
+test('resumen de la cartera: lo mismo, con los hechos intactos', async () => {
   const { proveedor } = preparar();
   const r = await proveedor.resumirCartera(cartera);
-  const base = redactarResumenCarteraDemo(cartera);
-  assert.equal(r.titular, `Dicho de otra forma: ${base.titular}`);
+  assert.deepEqual(r, { ...redactarResumenCarteraDemo(cartera), ...HUECOS, origen: r.origen });
   assert.equal(r.origen.tipo, 'claude');
-  assert.deepEqual([r.riesgos, r.acciones, r.proyecciones, r.cobranza], [base.riesgos, base.acciones, base.proyecciones, base.cobranza]);
 });
 
 test('sin clave: análisis de demostración, sin llamar a la red, y queda el motivo', async () => {
@@ -84,7 +79,9 @@ const FALLOS: [string, string, (l: Llamada) => Promise<Response>][] = [
   ['respuesta cortada', 'respuesta_incompleta', async () => Response.json({ stop_reason: 'max_tokens', content: [{ type: 'text', text: '{' }] })],
   ['JSON roto', 'respuesta_invalida', async () => Response.json({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'hola' }] })],
   ['cuerpo que no es JSON', 'respuesta_invalida', async () => new Response('<html>')],
-  ['cifras inventadas', 'cifras_distintas', async (l) => respuesta(l.cuerpo, (t) => `${t} Debe $999,999.00.`)],
+  ['una cifra', 'escribe_cifras', async () => respuesta({ cierre: 'Debe $999,999.00.' })],
+  ['un hecho con el sentido invertido', 'afirma_hechos', async () => respuesta({ entrada: 'Las ventas subieron.' })],
+  ['una fecha', 'afirma_hechos', async () => respuesta({ cierre: 'Escríbenos antes del viernes.' })],
 ];
 
 for (const [nombre, motivo, simulado] of FALLOS) {
@@ -123,9 +120,9 @@ test('se genera una vez: pedidos repetidos y simultáneos, y otra instancia con 
 test('un fallo no se guarda para siempre: se recuerda unos minutos (pantalla y PDF coinciden) y después se reintenta', async () => {
   let ahora = 0;
   let falla = true;
-  const { proveedor, llamadas } = preparar(async (l) => {
+  const { proveedor, llamadas } = preparar(async () => {
     if (falla) throw new TypeError('sin red');
-    return respuesta(l.cuerpo);
+    return respuesta();
   }, { ahora: () => ahora });
   await proveedor.analizarMes(informe, mes);
   falla = false;
