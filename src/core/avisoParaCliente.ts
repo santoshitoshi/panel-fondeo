@@ -64,21 +64,21 @@ export function avisoParaClienteDe(caso: CasoCobranza, contacto: ContactoDeCobra
 
 const plural = (n: number, uno: string, varios: string): string => `${n} ${n === 1 ? uno : varios}`;
 
-function lineasDelAviso(a: AvisoDeCobranzaParaCliente): string[] {
+function lineasDelAviso(a: AvisoDeCobranzaParaCliente, conSaldo: boolean): string[] {
   const cuota = formatearCentavos(a.cuota.monto);
   const fecha = formatearFechaLarga(a.cuota.fecha);
-  const saldo = `Saldo de tu préstamo al ${formatearFechaLarga(a.alCorte)}: ${formatearCentavos(a.saldo)}.`;
+  const saldo = conSaldo ? [`Saldo de tu préstamo al ${formatearFechaLarga(a.alCorte)}: ${formatearCentavos(a.saldo)}.`] : [];
   switch (a.tipo) {
     case 'recordatorio': {
       const cuando = a.diasParaVencer === null ? '' : a.diasParaVencer === 0 ? ' (hoy)' : ` (${a.diasParaVencer === 1 ? 'mañana' : `en ${a.diasParaVencer} días`})`;
-      return [`Te recordamos que tu próxima cuota de ${cuota} vence el ${fecha}${cuando}.`, saldo];
+      return [`Te recordamos que tu próxima cuota de ${cuota} vence el ${fecha}${cuando}.`, ...saldo];
     }
     case 'amable':
-      return [`Notamos que la cuota de ${cuota} que vencía el ${fecha} todavía no aparece pagada. Si ya la pagaste, gracias y puedes ignorar este aviso.`, saldo];
+      return [`Notamos que la cuota de ${cuota} que vencía el ${fecha} todavía no aparece pagada. Si ya la pagaste, gracias y puedes ignorar este aviso.`, ...saldo];
     case 'firme': {
       const atraso = a.atraso;
       const resumen = atraso === null ? '' : ` Hoy suman ${plural(atraso.cuotas, 'cuota pendiente', 'cuotas pendientes')} por ${formatearCentavos(atraso.monto)}, ${atraso.dias} días después de esa fecha.`;
-      return [`Tu cuota de ${cuota} del ${fecha} sigue pendiente.${resumen}`, 'Queremos ayudarte a ponerte al día.', saldo];
+      return [`Tu cuota de ${cuota} del ${fecha} sigue pendiente.${resumen}`, 'Queremos ayudarte a ponerte al día.', ...saldo];
     }
   }
 }
@@ -94,13 +94,13 @@ const ASUNTO: Record<TipoAviso, (comercio: string) => string> = {
 
 /** El mensaje de un aviso de cobranza solo. Solo usa campos del aviso. */
 export function textoAvisoCobranza(a: AvisoDeCobranzaParaCliente): { asunto: string; cuerpo: string } {
-  const lineas = [`Hola, este es un aviso sobre tu préstamo de ${a.comercio}.`, '', ...lineasDelAviso(a), '', lineaDeContacto(a.contacto), '', CIERRE_CLIENTE];
+  const lineas = [`Hola, este es un aviso sobre tu préstamo de ${a.comercio}.`, '', ...lineasDelAviso(a, true), '', lineaDeContacto(a.contacto), '', CIERRE_CLIENTE];
   return { asunto: ASUNTO[a.tipo](a.comercio), cuerpo: lineas.join('\n') };
 }
 
 /**
  * El único mensaje del día para un cliente (D87): el informe mensual, el aviso de cobranza o los dos juntos, con un solo saludo de
- * cierre. Con los dos, el aviso va como bloque debajo del informe y el asunto es el del informe.
+ * cierre. Con los dos, el aviso va como bloque debajo del informe (sin repetir el saldo que el informe ya dice) y el asunto es el del informe.
  */
 export function textoMensajeDelDia(informe: InformeParaCliente | null, aviso: AvisoDeCobranzaParaCliente | null): { asunto: string; cuerpo: string } {
   if (informe === null && aviso === null) throw new RangeError('un mensaje necesita el informe, el aviso o los dos');
@@ -111,6 +111,6 @@ export function textoMensajeDelDia(informe: InformeParaCliente | null, aviso: Av
   const sinCierre = cuerpo.endsWith(cierre) ? cuerpo.slice(0, -cierre.length) : cuerpo;
   return {
     asunto: `${asunto} · incluye aviso de tu cuota`,
-    cuerpo: [sinCierre, '', ...lineasDelAviso(aviso), '', lineaDeContacto(aviso.contacto), '', CIERRE_CLIENTE].join('\n'),
+    cuerpo: [sinCierre, '', ...lineasDelAviso(aviso, informe.saldo === 0), '', lineaDeContacto(aviso.contacto), '', CIERRE_CLIENTE].join('\n'),
   };
 }

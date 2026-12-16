@@ -82,6 +82,18 @@ test('mensaje del día: informe mensual y aviso en UN solo texto, con el contact
   assert.equal(textoMensajeDelDia(null, aviso).cuerpo, textoAvisoCobranza(aviso).cuerpo);
 });
 
+test('en el mensaje combinado el saldo sale una sola vez, la del informe (con los tres pasos)', async () => {
+  const { informe, avisos: lista } = await avisos();
+  const veces = (texto: string) => texto.match(/Saldo de tu préstamo/g)?.length ?? 0;
+  for (const aviso of lista) {
+    const cliente = informe.clientes.find((c) => c.nombre === aviso.comercio)!;
+    const informeCliente = informeParaClienteDe(cliente, mesParaEnviar(cliente.meses)!);
+    assert.equal(veces(textoMensajeDelDia(informeCliente, aviso).cuerpo), 1, aviso.tipo);
+    // Solo, el aviso lo sigue diciendo.
+    assert.equal(veces(textoAvisoCobranza(aviso).cuerpo), 1, aviso.tipo);
+  }
+});
+
 test('textoMensajeDelDia exige al menos una de las dos partes', () => {
   assert.throws(() => textoMensajeDelDia(null, null), RangeError);
 });
