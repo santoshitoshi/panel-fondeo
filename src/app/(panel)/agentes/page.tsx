@@ -2,6 +2,7 @@ import { carteraDeLaPeticion } from '../../../ui/datos/carteraDeLaPeticion.ts';
 import { destinatariosDe } from '../../../ui/datos/cargarCartera.ts';
 import { sesionActual } from '../../../ui/sesion/sesionActual.ts';
 import { ChipTexto, IconoAgentes, Migas, migaInicio } from '../../../ui/componentes/Cabecera.tsx';
+import { BandaMarca } from '../../../ui/componentes/BandaMarca.tsx';
 import { PanelAgentes } from '../../../ui/componentes/PanelAgentes.tsx';
 import { SelectorFecha } from '../../../ui/componentes/SelectorFecha.tsx';
 import type { ComercioEnvio, Contacto } from '../../../core/centralEnvios.ts';
@@ -21,16 +22,14 @@ export default async function Agentes() {
   const contactos: Record<string, Contacto> = Object.fromEntries(Object.entries(destinatarios).map(([id, d]) => [id, { email: d.email, whatsapp: d.whatsapp }]));
   return (
     <main className="pagina pagina-agentes">
-      <header className="banda ag-banda">
+      <BandaMarca className="mb-pila">
         <Migas items={[migaInicio, { texto: 'Agentes', icono: <IconoAgentes /> }]} />
-        <div className="banda-titulo">
-          <h1>Agentes</h1>
-          <div className="chips-cabecera">
-            <ChipTexto>Todo simulado: no se envía nada real</ChipTexto>
-            <SelectorFecha fecha={fechaCorte} desde={fechasHabilitadas.desde} hasta={fechasHabilitadas.hasta} />
-          </div>
+        <h1>Agentes</h1>
+        <div className="chips-cabecera">
+          <ChipTexto>Todo simulado: no se envía nada real</ChipTexto>
+          <SelectorFecha fecha={fechaCorte} desde={fechasHabilitadas.desde} hasta={fechasHabilitadas.hasta} />
         </div>
-      </header>
+      </BandaMarca>
       <PanelAgentes fecha={fechaCorte} momento={momentoDeFecha(fechaCorte, fechasHabilitadas.hasta)} comercios={comercios} contactos={contactos} puedeAprobar={puede(sesion.rol, 'aprobar_envios')} persona={{ usuario: sesion.usuario, rol: sesion.rol }} />
     </main>
   );

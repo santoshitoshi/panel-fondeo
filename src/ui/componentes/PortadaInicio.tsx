@@ -2,6 +2,7 @@ import Image from 'next/image';
 import logo from '../../../public/fondos/logo-b2b-fondo-oscuro.png';
 import type { ComercioEnvio, Contacto } from '../../core/centralEnvios.ts';
 import type { Persona } from '../../core/actividad.ts';
+import { BandaMarca } from './BandaMarca.tsx';
 import { CentralEnvios } from './CentralEnvios.tsx';
 import { SelectorFecha } from './SelectorFecha.tsx';
 import { momentoDeFecha } from '../../core/cobranza.ts';
@@ -23,7 +24,7 @@ type Props = {
 /** Portada de Inicio: saludo, frase resumen y corte sobre el banner de la marca (D92), con el logo, y los botones "Informe IA" (resumen de la cartera) y "Agentes" (central de envíos). */
 export function PortadaInicio({ saludo, nombre, frase, fechas, comercios, contactos, puedeAprobar, persona }: Props) {
   return (
-    <header className="portada b2b-portada">
+    <BandaMarca className="portada">
       <div className="portada-texto b2b-encabezado">
         <Image src={logo} alt="B2B" className="b2b-logo-portada" priority />
         <span className="b2b-separador" aria-hidden="true" />
@@ -37,6 +38,6 @@ export function PortadaInicio({ saludo, nombre, frase, fechas, comercios, contac
         <ResumenCarteraPanel corte={fechas.fecha} momento={momentoDeFecha(fechas.fecha, fechas.hasta)} />
         <CentralEnvios comercios={comercios} contactos={contactos} fechaCorte={fechas.fecha} puedeAprobar={puedeAprobar} persona={persona} />
       </div>
-    </header>
+    </BandaMarca>
   );
 }

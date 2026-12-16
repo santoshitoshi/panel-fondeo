@@ -919,11 +919,9 @@ body:has(.panel-ia[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .ver-todos { transition-property: background-color; } .ver-todos:active { transform: none; } }
 
 /* ---------- Inicio con más vida (D66) ---------- */
-.portada { position: relative; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.3333rem 1.6rem; margin: 0 0 1.6rem; padding: 2.1333rem 2.1333rem 1.8667rem; overflow: hidden; border-radius: 1.0667rem; color: #fff; }
+.portada { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.3333rem 1.6rem; }
 .portada-texto { position: relative; z-index: 1; flex: 1 1 25.3333rem; min-width: 0; }
-.portada h1 { margin: 0; font-size: 2rem; line-height: 1.15; letter-spacing: -0.015em; }
 .portada-frase { margin: 0.5333rem 0 1.0667rem; font-size: 1.0667rem; font-weight: 500; }
-.portada .chip-dato { border-color: rgba(255, 255, 255, 0.28); background: rgba(15, 23, 42, 0.28); color: #fff; }
 .portada-acciones { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 0.8rem; }
 
 .tendencia { display: block; width: 100%; height: 2rem; margin-top: 2px; overflow: visible; }
@@ -939,11 +937,6 @@ body:has(.panel-ia[open]) { overflow: hidden; }
 
 .tarjeta-rubro { position: relative; overflow: hidden; }
 .rubro-franja { position: absolute; inset: 0 0 auto 0; height: 0.2667rem; background: var(--tono, var(--indigo)); }
-
-@media (max-width: 640px) {
-  .portada { padding: 1.6rem 1.3333rem; }
-  .portada h1 { font-size: 1.6rem; }
-}
 
 /* ---------- Cobranza semanal: selector de semanas y línea de % (D68) ---------- */
 .grafico-porcentaje { fill: none; stroke: #1e1b4b; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; opacity: 0.85; pointer-events: none; }
@@ -1120,9 +1113,7 @@ button { font-size: 0.8667rem; }
 .fd-chip:active { transform: scale(0.97); }
 .fd-chip:focus-visible { outline: 2px solid var(--indigo); outline-offset: 0.2rem; }
 .fd-chip[aria-expanded='true'] { border-color: var(--indigo); }
-.portada .fd-chip:focus-visible { outline-color: #fff; }
-.portada .fd-chip[aria-expanded='true'] { border-color: #fff; }
-@media (hover: hover) and (pointer: fine) { .fd-chip:hover { border-color: var(--indigo); } .portada .fd-chip:hover { background: rgba(15, 23, 42, 0.42); border-color: rgba(255, 255, 255, 0.6); } }
+@media (hover: hover) and (pointer: fine) { .fd-chip:hover { border-color: var(--indigo); } }
 
 .fd-popover { position: fixed; z-index: 60; padding: 0.8rem; background: var(--superficie); color: var(--texto); border: 1px solid var(--borde); border-radius: 0.9333rem; box-shadow: 0 0.2667rem 0.5333rem rgba(16, 24, 40, 0.08), 0 1.0667rem 2.1333rem rgba(16, 24, 40, 0.16);
   opacity: 1; transform: scale(1); transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out); }
@@ -1170,7 +1161,6 @@ button { font-size: 0.8667rem; }
 /* ---------- Sección "Agentes" (D87, D88). Prefijo ag-: ninguna clase repite una base (lección de D76); .lista-inicio, .cinta-lista, .kb-kpi y .casillas-prestamo se reutilizan sin redefinirlas. ---------- */
 .rubro-agentes { --tono: #155e75; --tono-suave: #cffafe; --tono-claro: #67e8f9; }
 .pagina-agentes { padding: 2.1333rem 2.1333rem 3.7333rem; }
-.ag-banda { --tono: #0891b2; }
 .ag-resumen { margin: 0 0 1.3333rem; grid-template-columns: repeat(auto-fit, minmax(13.3333rem, 1fr)); }
 .ag-resumen dd small { color: var(--texto-suave); font-size: 0.9333rem; font-weight: 500; letter-spacing: 0; }
 
@@ -1314,12 +1304,26 @@ button { font-size: 0.8667rem; }
 @media (prefers-reduced-motion: reduce) { .ag-ver, .ag-ver svg, .ag-pestania { transition: none; } .ag-ver:active, .ag-pestania:active { transform: none; } }
 
 /* ---------- Marca B2B (D92) ---------- */
-/* La capa oscura va sobre el banner para que el texto blanco cumpla AA; la onda queda limpia a la derecha. */
-.b2b-portada {
+/* Banner de marca (D103): un solo estilo para los encabezados de Inicio y de Agentes (componente BandaMarca). Prefijo mb-.
+   La capa oscura va sobre el banner para que el texto blanco cumpla AA; la onda queda limpia a la derecha. */
+.mb-banda {
+  position: relative; margin: 0 0 1.6rem; padding: 2.1333rem 2.1333rem 1.8667rem; overflow: hidden; border-radius: 1.0667rem; color: #fff;
   background: linear-gradient(90deg, rgba(6, 16, 34, 0.66) 0%, rgba(6, 16, 34, 0.6) 55%, rgba(6, 16, 34, 0) 82%),
     #0b2038 url('../../public/fondos/banner.webp') right center / cover no-repeat;
   box-shadow: 0 0.6667rem 2rem rgba(11, 32, 56, 0.22), var(--sombra);
 }
+.mb-banda h1 { margin: 0; font-size: 2rem; line-height: 1.15; letter-spacing: -0.015em; }
+.mb-banda .chip-dato { border-color: rgba(255, 255, 255, 0.28); background: rgba(15, 23, 42, 0.28); color: #fff; }
+.mb-banda .fd-chip:focus-visible { outline-color: #fff; }
+.mb-banda .fd-chip[aria-expanded='true'] { border-color: #fff; }
+@media (hover: hover) and (pointer: fine) { .mb-banda .fd-chip:hover { background: rgba(15, 23, 42, 0.42); border-color: rgba(255, 255, 255, 0.6); } }
+.mb-banda .migas ol, .mb-banda .migas a { color: rgba(255, 255, 255, 0.82); }
+.mb-banda .migas a:hover, .mb-banda .miga-actual { color: #fff; }
+.mb-banda .migas a:focus-visible { outline-color: #fff; }
+.mb-banda .migas li + li::before { color: rgba(255, 255, 255, 0.6); }
+.mb-banda .migas-icono { background: rgba(255, 255, 255, 0.18); color: #fff; }
+.mb-banda .migas li > * { display: inline-flex; align-items: center; }
+.mb-pila .chips-cabecera { margin-top: 1.0667rem; }
 .b2b-encabezado { display: flex; align-items: center; gap: 1.3333rem; }
 .b2b-saludo { min-width: 0; }
 .b2b-logo-portada { flex: none; width: auto; height: 3.7333rem; }
@@ -1341,9 +1345,11 @@ button { font-size: 0.8667rem; }
 
 /* Con la portada angosta el texto llega hasta la onda: la capa cubre todo el ancho. El recorte se corre para que la onda siga a la vista. */
 @media (max-width: 1100px) {
-  .b2b-portada { background-image: linear-gradient(rgba(6, 16, 34, 0.6), rgba(6, 16, 34, 0.6)), url('../../public/fondos/banner.webp'); background-position: 66% center; }
+  .mb-banda { background-image: linear-gradient(rgba(6, 16, 34, 0.6), rgba(6, 16, 34, 0.6)), url('../../public/fondos/banner.webp'); background-position: 66% center; }
 }
 @media (max-width: 640px) {
+  .mb-banda { padding: 1.6rem 1.3333rem; }
+  .mb-banda h1 { font-size: 1.6rem; }
   .b2b-encabezado { flex-direction: column; align-items: flex-start; gap: 0.8rem; }
   .b2b-logo-portada { height: 2.6667rem; }
   .b2b-separador { display: none; }
